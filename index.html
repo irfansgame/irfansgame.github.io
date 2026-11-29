@@ -741,74 +741,6 @@
     .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
     @media (max-width: 600px) { .icon-grid { grid-template-columns: repeat(5, 1fr); } }
 
-    /* ===== Educatie ===== */
-    .edu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
-    .edu-card {
-      display: flex; flex-direction: column; gap: 8px; text-align: left; padding: 22px;
-      border-radius: 22px; color: #fff; cursor: pointer; transition: 0.18s;
-      background: linear-gradient(135deg, rgba(31,111,229,0.3), rgba(124,58,237,0.22));
-      border: 1px solid rgba(255,255,255,0.14);
-    }
-    .edu-card:hover { transform: translateY(-4px); border-color: var(--acc); box-shadow: 0 14px 30px rgba(0,0,0,0.45); }
-    .edu-card strong { font-size: 1.3rem; }
-    .edu-card span:last-child { color: #cbd5e1; font-size: 0.92rem; }
-    .edu-emoji { font-size: 2.4rem; }
-    .edu-overlay { display: none; position: fixed; inset: 0; z-index: 75; background: #05070d; flex-direction: column; }
-    .edu-overlay.open { display: flex; }
-    .edu-bar { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: #0a1020; border-bottom: 1px solid var(--border); }
-    .edu-body { flex: 1; overflow-y: auto; padding: 26px 16px 70px; }
-    .edu-inner { max-width: 720px; margin: 0 auto; }
-    .edu-inner h2 { font-size: 1.8rem; margin-bottom: 6px; }
-    .edu-sub { color: var(--muted); margin-bottom: 8px; }
-    .theme-list { display: grid; gap: 12px; margin-top: 16px; }
-    .theme-btn {
-      display: grid; grid-template-columns: 52px 1fr; column-gap: 14px; align-items: center; text-align: left;
-      padding: 16px 18px; border-radius: 18px; color: #fff; cursor: pointer; transition: 0.15s;
-      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
-    }
-    .theme-btn span { grid-row: 1 / 3; font-size: 2rem; }
-    .theme-btn b { font-size: 1.1rem; }
-    .theme-btn small { color: var(--muted); }
-    .theme-btn:hover { border-color: var(--acc); background: rgba(31,111,229,0.18); }
-    .quiz-top { display: flex; justify-content: space-between; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
-    .quiz-bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; margin-bottom: 24px; }
-    .quiz-bar div { height: 100%; background: var(--acc); transition: width 0.3s; }
-    .quiz-q { display: flex; gap: 12px; align-items: flex-start; font-size: 1.5rem; font-weight: 800; line-height: 1.3; margin-bottom: 22px; }
-    .speak-btn {
-      flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; font-size: 1.2rem; cursor: pointer;
-      background: rgba(255,255,255,0.1); border: 1px solid var(--border); color: #fff;
-    }
-    .speak-btn:hover { background: rgba(255,255,255,0.2); }
-    .quiz-opts { display: grid; gap: 10px; }
-    .quiz-opt {
-      text-align: left; padding: 16px 18px; border-radius: 16px; cursor: pointer; transition: 0.15s;
-      border: 2px solid var(--border); background: rgba(255,255,255,0.05); color: #fff; font-size: 1.05rem; font-weight: 600;
-    }
-    .quiz-opt:hover:not(:disabled) { border-color: var(--acc); }
-    .quiz-opt:disabled { cursor: default; }
-    .quiz-opt.right { border-color: #22c55e; background: rgba(34,197,94,0.18); }
-    .quiz-opt.wrong { border-color: #ef4444; background: rgba(239,68,68,0.18); }
-    .quiz-fb { margin: 18px 0 14px; padding: 14px 16px; border-radius: 14px; line-height: 1.45; }
-    .quiz-fb.good { background: rgba(34,197,94,0.14); }
-    .quiz-fb.bad { background: rgba(239,68,68,0.14); }
-    .btn.big { padding: 14px 26px; font-size: 1.05rem; }
-    .quiz-result { text-align: center; }
-    .score-ring {
-      width: 150px; height: 150px; border-radius: 50%; border: 9px solid var(--acc); margin: 10px auto 18px;
-      display: flex; align-items: center; justify-content: center; font-size: 2.3rem; font-weight: 900;
-    }
-    .wrong-list { text-align: left; display: grid; gap: 10px; margin: 14px 0 24px; }
-    .wrong-list div { padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,0.05); line-height: 1.45; }
-    .talk-card {
-      padding: 34px 24px; border-radius: 24px; text-align: center; margin-bottom: 16px;
-      background: linear-gradient(135deg, rgba(31,111,229,0.3), rgba(124,58,237,0.22));
-      border: 1px solid rgba(255,255,255,0.14);
-    }
-    .talk-card p { font-size: 1.7rem; font-weight: 800; line-height: 1.3; margin-bottom: 20px; }
-    .talk-input {
-      width: 100%; min-height: 110px; margin-bottom: 14px; padding: 12px; font-size: 1rem; outline: none;
-      background: #050914; border: 1px solid var(--border); border-radius: 14px; color: #fff;
-    }
     .btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
     /* ===== SVG-iconen ===== */
@@ -874,6 +806,10 @@
     #noticeText { width: 100%; background: #050914; border: 1px solid var(--border); color: #fff; border-radius: 12px; padding: 10px 12px; font-family: inherit; }
 
     .emo { display: inline-block; filter: brightness(1.9) saturate(1.15) drop-shadow(0 0 3px rgba(255,255,255,0.35)); font-size: 1.15em; line-height: 1; }
+
+    .sec-edit { display: none; margin-left: auto; padding: 6px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; cursor: pointer; color: #fff; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); }
+    .sec-edit:hover { border-color: var(--acc); background: rgba(255,255,255,0.16); }
+    body.admin-unlocked .sec-edit { display: inline-flex; }
   </style>
 </head>
 <body>
@@ -933,15 +869,6 @@
 
     <div id="contentArea"></div>
     <footer class="site-footer">Gemaakt door Irfan · IrfanGames Hub</footer>
-  </div>
-
-  <!-- Educatie -->
-  <div class="edu-overlay" id="eduOverlay">
-    <div class="edu-bar">
-      <strong id="eduTitle">Educatie</strong>
-      <button type="button" class="btn pri" onclick="closeEdu()">✕ Sluiten</button>
-    </div>
-    <div class="edu-body" id="eduBody"><div class="edu-inner" id="eduInner"></div></div>
   </div>
 
   <!-- Admin Unlock Modal -->
@@ -1388,7 +1315,6 @@
     const LOG_KEY = "irfanhub_log_v1";
     const TABS_KEY = "irfanhub_tabs_v2";
     const TABS_KEY_V1 = "irfanhub_tabs_v1";
-    const QUIZ_BEST_KEY = "irfanhub_quiz_best_v1";
     const BANNER_COLOR_KEY = "irfanhub_banner_color_v1";
     const SEARCH_KEY = "irfanhub_search_visible_v1";
 
@@ -1396,10 +1322,9 @@
       { id: "all",   name: "Alles",      icon: "svg:home", visible: true, type: "all",     builtin: true },
       { id: "games", name: "Games",      icon: "svg:controller", visible: true, type: "content", builtin: true },
       { id: "apps",  name: "Apps",       icon: "svg:apps", visible: true, type: "content", builtin: true },
-      { id: "edu",   name: "Educatie",   icon: "svg:learn", visible: true, type: "edu",     builtin: true },
       { id: "favs",  name: "Favorieten", icon: "svg:heart", visible: true, type: "favs",    builtin: true }
     ];
-    const BUILTIN_TYPES = { all: "all", favs: "favs", edu: "edu" };
+    const BUILTIN_TYPES = { all: "all", favs: "favs" };
     // ===== Iconen (SVG) voor de tabs =====
     const sq = (x, y) => `<rect x="${x}" y="${y}" width="4.4" height="4.4" rx="1.2"/>`;
     const ICON_LIB = [
@@ -2526,6 +2451,15 @@
       block.className = "section-block";
       const h2 = document.createElement("h2");
       h2.innerHTML = `${titleText} <small>${items.length} ${items.length === 1 ? "item" : "items"}</small>`;
+      if (addCategory) {
+        const eb = document.createElement("button");
+        eb.type = "button";
+        eb.className = "sec-edit";
+        eb.textContent = "✎ Bewerk";
+        eb.title = "Bewerk alles in deze tab";
+        eb.onclick = () => editTabContent(addCategory);
+        h2.appendChild(eb);
+      }
       block.appendChild(h2);
 
       if (!items.length) {
@@ -2595,9 +2529,7 @@
 
       const area = document.getElementById("contentArea");
       area.innerHTML = "";
-      if (currentTab === "edu") {
-        renderEducation(area);
-      } else if (currentTab === "favs") {
+      if (currentTab === "favs") {
         area.appendChild(renderSection(title(favTab), favs, "Je hebt nog geen favorieten. Tik op het hartje bij een game."));
       } else {
         if (currentTab === "all" && favs.length) {
@@ -2609,361 +2541,10 @@
           const list = searched.filter(item => itemTabId(item) === t.id);
           area.appendChild(renderSection(title(t), list, `Nog niets in ${t.name}.`, t.id));
         });
-        const eduTab = getTab("edu");
-        if (currentTab === "all" && eduTab && eduTab.visible) area.appendChild(makeEduPromo());
       }
       renderAdminItems();
     }
 
-
-    // ===== Educatie: A1-quiz en spreekoefening =====
-    const QUIZ_THEMES = {
-      werk:  { icon: "💼", name: "Werk, opleiding en vervoer" },
-      vrij:  { icon: "🌞", name: "Vrije tijd" },
-      wonen: { icon: "🏠", name: "Wonen" },
-      alg:   { icon: "🌍", name: "Algemene kennis" }
-    };
-
-    // Het eerste antwoord in "o" is steeds het goede; de volgorde wordt in de quiz door elkaar gehusseld.
-    const QUIZ_BANK = [
-      { t: "werk", q: "Wat is een goed antwoord op de vraag ‘Hebt u werk?’", o: ["Ja, ik werk in een winkel.", "Ja, ik heb een rode jas.", "Nee, het is woensdag.", "Ik woon in een groot huis."], e: "Bij ‘Hebt u werk?’ zeg je ja of nee. Daarna vertel je wat voor werk je doet." },
-      { t: "werk", q: "Welke vraag past bij het antwoord: ‘Ik werk al drie jaar in een ziekenhuis.’?", o: ["Hoe lang doet u dat werk al?", "Waar woont u?", "Hebt u een rijbewijs?", "Wat is uw favoriete kleur?"], e: "‘Hoe lang’ gaat over de tijd. Het antwoord is ‘drie jaar’." },
-      { t: "werk", q: "Wat is ‘vrijwilligerswerk’?", o: ["Werk doen om anderen te helpen, zonder loon", "Werk met heel veel geld", "Een nieuwe baan zoeken", "Een dag vrij hebben"], e: "Een vrijwilliger werkt zonder loon, omdat hij of zij anderen wil helpen." },
-      { t: "werk", q: "Wat is een ‘rijbewijs’?", o: ["Een kaart waarmee je mag autorijden", "Een kaartje voor de trein", "Een soort school", "Een boodschappenlijst"], e: "Met een rijbewijs mag je auto rijden." },
-      { t: "werk", q: "Welke zin is goed?", o: ["Ik ben vroeger naar school gegaan.", "Ik heb vroeger naar school gegaan.", "Ik word vroeger naar school gegaan.", "Ik ga vroeger naar school gegaan."], e: "Bij ‘gaan’ gebruik je in het verleden ‘ben … gegaan’." },
-      { t: "werk", q: "Welk antwoord past bij de vraag ‘Wat kunt u goed?’", o: ["Ik kan goed koken.", "Ik woon in Almere.", "Het is koud vandaag.", "Ik ben om negen uur thuis."], e: "Bij ‘Wat kunt u goed?’ vertel je iets wat je goed kunt, bijvoorbeeld koken of fietsen." },
-      { t: "werk", q: "Waar stap je in de trein?", o: ["Op het station", "In de supermarkt", "In de bibliotheek", "Op het strand"], e: "Treinen vertrekken van een station." },
-      { t: "werk", q: "Welke zin is goed?", o: ["Ik ga met de bus naar mijn werk.", "Ik ga met de boek naar mijn werk.", "Ik ga met de water naar mijn werk.", "Ik ga met de rood naar mijn werk."], e: "Een bus is een vervoermiddel. Daarmee kun je naar je werk gaan." },
-      { t: "werk", q: "Wat is een ‘opleiding’?", o: ["Een studie of cursus waarin je iets leert", "Een lange wandeling", "Een soort restaurant", "Een nieuwe fiets"], e: "In een opleiding leer je een vak of een taal." },
-      { t: "werk", q: "Bij welk beroep werk je met zieke mensen?", o: ["Arts", "Bakker", "Chauffeur", "Kapper"], e: "Een arts (dokter) helpt zieke mensen." },
-
-      { t: "vrij", q: "Welk antwoord past bij ‘Wat doet u graag in uw vrije tijd?’", o: ["Ik wandel graag in het park.", "Ik ben vijftig jaar.", "Ik woon op de tweede verdieping.", "Ik heet Fatima."], e: "Je vertelt wat je leuk vindt om te doen als je vrij bent." },
-      { t: "vrij", q: "In welk seizoen kan het sneeuwen in Nederland?", o: ["In de winter", "In de zomer", "In juli", "In augustus"], e: "Sneeuw valt meestal in de winter." },
-      { t: "vrij", q: "Wat doe je op het ijs?", o: ["Schaatsen", "Zwemmen", "Wandelen", "Koken"], e: "Op het ijs kun je schaatsen." },
-      { t: "vrij", q: "Het regent. Wat neem je mee?", o: ["Een paraplu", "Een zonnebril", "Een badpak", "Een ijsje"], e: "Met een paraplu blijf je droog." },
-      { t: "vrij", q: "Wat is de goede zin in het verleden? ‘Ik ga op vakantie.’", o: ["Ik ben op vakantie geweest.", "Ik zal op vakantie.", "Ik ga op vakantie geweest.", "Ik ben op vakantie gaan."], e: "Het verleden is ‘Ik ben op vakantie geweest.’" },
-      { t: "vrij", q: "Welk antwoord past bij ‘Kunt u zwemmen?’", o: ["Ja, ik kan goed zwemmen.", "Ja, ik heb een groene broek.", "Nee, het is kwart over drie.", "Ik woon in de stad."], e: "Je antwoordt met ja of nee en je zegt iets over zwemmen." },
-      { t: "vrij", q: "Welke maanden horen bij de zomer?", o: ["Juni, juli en augustus", "December, januari en februari", "Maart, april en mei", "September, oktober en november"], e: "De zomer is de warmste tijd van het jaar." },
-      { t: "vrij", q: "Hoeveel seizoenen heeft een jaar?", o: ["Vier", "Twee", "Drie", "Zes"], e: "Lente, zomer, herfst en winter: vier seizoenen." },
-      { t: "vrij", q: "Wat doe je met een telefoon?", o: ["Bellen en berichten sturen", "Soep eten", "Schaatsen", "Fietsen"], e: "Met een telefoon kun je bellen en appen." },
-      { t: "vrij", q: "Je mengt rood en geel. Welke kleur krijg je?", o: ["Oranje", "Groen", "Paars", "Zwart"], e: "Rood en geel samen maken oranje." },
-
-      { t: "wonen", q: "Welk antwoord past bij ‘Hoeveel kamers heeft uw huis?’", o: ["Mijn huis heeft vier kamers.", "Ik heb twee fietsen.", "Ik werk in een winkel.", "Het is zomer."], e: "Je noemt het aantal kamers." },
-      { t: "wonen", q: "In welke kamer zit je op de bank en kijk je tv?", o: ["De woonkamer", "De badkamer", "De keuken", "De slaapkamer"], e: "Op de bank zit je in de woonkamer." },
-      { t: "wonen", q: "In welke kamer slaap je?", o: ["De slaapkamer", "De keuken", "De gang", "De badkamer"], e: "In de slaapkamer staat je bed." },
-      { t: "wonen", q: "Wie zijn je buren?", o: ["De mensen die naast je wonen", "De mensen in je familie", "De mensen op je werk", "De mensen in de winkel"], e: "Buren wonen naast of dicht bij jou." },
-      { t: "wonen", q: "Waar doe je boodschappen?", o: ["In de supermarkt", "In het ziekenhuis", "Op school", "In de bioscoop"], e: "Brood en melk koop je in de supermarkt." },
-      { t: "wonen", q: "‘De straat is druk.’ Wat betekent dat?", o: ["Er zijn veel mensen en auto’s", "Er is niemand", "Het is een nieuwe straat", "De straat is mooi"], e: "Druk betekent: veel mensen of veel verkeer." },
-      { t: "wonen", q: "Wat is het tegenovergestelde van ‘rustig’?", o: ["Druk", "Stil", "Klein", "Mooi"], e: "Rustig is stil. Het tegenovergestelde is druk." },
-      { t: "wonen", q: "Welk antwoord past bij ‘Met wie woont u?’", o: ["Ik woon met mijn man en mijn kinderen.", "Ik woon in Almere.", "Ik woon sinds 2020 hier.", "Ik woon in een groot huis."], e: "‘Met wie’ gaat over personen." },
-      { t: "wonen", q: "Hoe heet de plek waar je kookt?", o: ["De keuken", "De slaapkamer", "De tuin", "De garage"], e: "In de keuken kook je het eten." },
-
-      { t: "alg", q: "Wat is de hoofdstad van Nederland?", o: ["Amsterdam", "Rotterdam", "Utrecht", "Eindhoven"], e: "Amsterdam is de hoofdstad. De regering zit in Den Haag." },
-      { t: "alg", q: "Welke kleuren heeft de Nederlandse vlag?", o: ["Rood, wit en blauw", "Rood, geel en groen", "Oranje, wit en groen", "Blauw, geel en zwart"], e: "De vlag is rood, wit en blauw." },
-      { t: "alg", q: "Welk nummer bel je bij een noodgeval?", o: ["112", "100", "911", "0800"], e: "In Nederland bel je 112 voor politie, brandweer en ambulance." },
-      { t: "alg", q: "Welke munt gebruiken ze in Nederland?", o: ["De euro", "De dollar", "Het pond", "De frank"], e: "In Nederland betaal je met euro’s." },
-      { t: "alg", q: "Welk vervoermiddel gebruiken heel veel mensen in Nederland?", o: ["De fiets", "Het paard", "De kameel", "De ezel"], e: "Nederland is een echt fietsland." },
-      { t: "alg", q: "Hoeveel dagen heeft een week?", o: ["Zeven", "Vijf", "Zes", "Tien"], e: "Een week heeft zeven dagen." },
-      { t: "alg", q: "Hoeveel minuten heeft een uur?", o: ["Zestig", "Dertig", "Honderd", "Twaalf"], e: "Een uur is zestig minuten." },
-      { t: "alg", q: "Welk land ligt ten oosten van Nederland?", o: ["Duitsland", "België", "Frankrijk", "Spanje"], e: "Duitsland ligt aan de oostkant van Nederland." },
-      { t: "alg", q: "Hoeveel is 8 + 7?", o: ["15", "14", "16", "17"], e: "8 + 7 = 15." },
-      { t: "alg", q: "Op welke dag is het Koningsdag in Nederland?", o: ["27 april", "1 januari", "5 mei", "25 december"], e: "Koningsdag is elk jaar op 27 april." }
-    ];
-
-    const TALK_THEMES = {
-      werk: { icon: "💼", name: "Werk, opleiding en vervoer", cards: [
-        "Hebt u werk?",
-        "Wat voor werk doet u? Leg uit wat u doet op uw werk.",
-        "Werkt u alleen, of werkt u samen met mensen? Wat vindt u daarvan?",
-        "Hoe lang doet u dat werk al?",
-        "Wat doet u meestal overdag?",
-        "Wat doet u normaal in de middag?",
-        "Zou u vrijwilligerswerk willen doen? Wat wilt u doen?",
-        "Wat voor werk vindt u leuk?",
-        "Hebt u een opleiding gedaan?",
-        "Vertel eens iets over uw opleiding.",
-        "Zou u een opleiding willen doen? Waarom?",
-        "Wat kunt u goed?",
-        "Wat kunt u minder goed?",
-        "Wat wilt u beter kunnen?",
-        "Bent u vroeger naar school geweest?",
-        "Wat leerde u daar?",
-        "Hoe ging u naar school?",
-        "Wat vond u van de leraren?",
-        "Wat deed u vroeger overdag?",
-        "Wat deed u vroeger in de ochtend of de middag?",
-        "Wat deed u vroeger in de avond?",
-        "Gaat u weleens met de bus? Waarheen?",
-        "Gaat u weleens met de trein? Waarheen?",
-        "Hebt u een rijbewijs?",
-        "Waarheen rijdt u met de auto?"
-      ] },
-      vrij: { icon: "🌞", name: "Vrije tijd", cards: [
-        "Wat doet u graag in uw vrije tijd?",
-        "Vindt u het leuk om te koken? Waarom (niet)?",
-        "Vindt u het fijn om uit eten te gaan? Waarom (niet)?",
-        "Houdt u meer van de lente, of meer van de zomer? Waarom?",
-        "Gaat u op vakantie? Waar naartoe?",
-        "Gaat u met de auto, de trein, het vliegtuig, de bus of de boot?",
-        "Hoe lang bent u dan onderweg? Hoe lang moet u reizen?",
-        "Wat gaat u daar doen?",
-        "Bent u vroeger op vakantie geweest?",
-        "Hoe ging u daar naartoe? Hoe lang was u onderweg?",
-        "Wat hebt u daar gedaan?",
-        "Wandelt u weleens? Waar wandelt u graag? Wanneer doet u dat?",
-        "Wat vindt u fijn om te doen als het zomer is? Hoe vaak doet u dat?",
-        "Kunt u zwemmen? Waar doet u dat?",
-        "Zwemt u graag in de zee? Waarom (niet)?",
-        "Wilt u leren zwemmen? Waarom (niet)?",
-        "Bent u weleens naar het strand geweest? Hoe vond u dat?",
-        "Wat vond u (niet) leuk aan het strand?",
-        "Wat vindt u van de winter? Wat vindt u (niet) fijn aan de winter?",
-        "Wat doet u het liefst in de winter?",
-        "Kunt u schaatsen? Hoe vaak doet u dat? Waar hebt u dat geleerd?",
-        "Zou u willen leren schaatsen? Waarom (niet)?",
-        "Wat doet u als het regent?",
-        "Is het weer in Nederland anders dan in uw geboorteland? Leg uit wat er anders is.",
-        "Welke kleren draagt u als het koud is?",
-        "Hebt u een favoriete kleur? Welke kleur is dat?",
-        "Welke kleuren hebben uw kleren vandaag?",
-        "Gebruikt u de telefoon vaak? Waarvoor?",
-        "Gebruikt u het internet vaak? Waarvoor gebruikt u het?",
-        "Welk feest vierde u het liefst in uw geboorteland? Hoe deed u dat?"
-      ] },
-      wonen: { icon: "🏠", name: "Wonen", cards: [
-        "Waar woont u nu?",
-        "Hoe ziet uw huis eruit? Vindt u het mooi?",
-        "Met wie woont u daar?",
-        "Vindt u het een fijn huis, of wilt u liever in een ander huis wonen? Waarom?",
-        "Hoeveel kamers heeft uw huis?",
-        "Beschrijf uw woonkamer. Hoe ziet uw woonkamer eruit?",
-        "Is de straat waar u woont druk of rustig? Wat vindt u daarvan?",
-        "Is er veel lawaai in uw straat?",
-        "Zijn er veel mensen en auto’s in de straat?",
-        "Wat vindt u van de mensen die in uw straat wonen? Waarom?",
-        "Wat vindt u (niet) leuk aan de mensen in uw straat?",
-        "Praat u weleens Nederlands met de mensen uit uw straat?",
-        "Kent u uw buren? Vertel ook hoe vaak u ze spreekt.",
-        "Praat u soms met uw buren? Hoe vaak?",
-        "Waar doet u boodschappen? Vertel ook waarom u daar boodschappen doet.",
-        "Zijn er veel winkels in de buurt? Wat voor winkels?",
-        "Zijn er veel winkels dichtbij uw huis?"
-      ] }
-    };
-
-    let quiz = null;
-    let talk = null;
-
-    function shuffle(arr) {
-      const a = arr.slice();
-      for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
-      }
-      return a;
-    }
-
-    function speakText(text) {
-      try {
-        if (!("speechSynthesis" in window)) return alert("Voorlezen werkt niet in deze browser.");
-        speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = "nl-NL";
-        u.rate = 0.85;
-        speechSynthesis.speak(u);
-      } catch (_) {}
-    }
-
-    function makeEduPromo() {
-      const t = getTab("edu");
-      const box = document.createElement("div");
-      box.className = "section-block";
-      box.innerHTML = `
-        <h2>${iconHtml(t.icon)} ${escapeHtml(t.name)} <small>Nederlands A1</small></h2>
-        <div class="edu-grid">
-          <button type="button" class="edu-card" onclick="openQuizSetup()">
-            <span class="edu-emoji">📝</span><strong>A1-quiz</strong>
-            <span>Kies het juiste antwoord, met uitleg.</span>
-          </button>
-          <button type="button" class="edu-card" onclick="openTalkSetup()">
-            <span class="edu-emoji">🗣️</span><strong>Spreekoefening</strong>
-            <span>Alle vragen over werk, vrije tijd en wonen.</span>
-          </button>
-        </div>`;
-      return box;
-    }
-
-    function renderEducation(area) {
-      area.appendChild(makeEduPromo());
-    }
-
-    function openEdu(title) {
-      document.getElementById("eduTitle").textContent = title;
-      document.getElementById("eduOverlay").classList.add("open");
-    }
-
-    function closeEdu() {
-      try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (_) {}
-      document.getElementById("eduOverlay").classList.remove("open");
-    }
-
-    function eduHtml(html) {
-      document.getElementById("eduInner").innerHTML = html;
-      document.getElementById("eduBody").scrollTop = 0;
-    }
-
-    function openQuizSetup() {
-      openEdu("A1-quiz");
-      const best = readJson(QUIZ_BEST_KEY, {});
-      const bestTxt = (id) => (best[id] != null ? ` · beste score: ${best[id]}` : "");
-      eduHtml(`
-        <h2>Kies een onderwerp</h2>
-        <p class="edu-sub">Elke quiz heeft maximaal 10 vragen. Na elk antwoord zie je meteen of het goed is.</p>
-        <div class="theme-list">
-          <button type="button" class="theme-btn" onclick="startQuiz('mix')"><span>🎲</span><b>Alles door elkaar</b><small>10 vragen${bestTxt("mix")}</small></button>
-          ${Object.entries(QUIZ_THEMES).map(([id, t]) => {
-            const n = QUIZ_BANK.filter(q => q.t === id).length;
-            return `<button type="button" class="theme-btn" onclick="startQuiz('${id}')"><span>${t.icon}</span><b>${escapeHtml(t.name)}</b><small>${Math.min(10, n)} vragen${bestTxt(id)}</small></button>`;
-          }).join("")}
-        </div>`);
-    }
-
-    function startQuiz(theme) {
-      const pool = theme === "mix" ? QUIZ_BANK : QUIZ_BANK.filter(q => q.t === theme);
-      const list = shuffle(pool).slice(0, 10).map(q => ({
-        q: q.q,
-        e: q.e,
-        opts: shuffle(q.o.map((text, i) => ({ text, ok: i === 0 })))
-      }));
-      quiz = { theme, list, i: 0, score: 0, answered: false, wrong: [] };
-      showQuizQuestion();
-    }
-
-    function showQuizQuestion() {
-      const q = quiz.list[quiz.i];
-      const pct = Math.round((quiz.i / quiz.list.length) * 100);
-      eduHtml(`
-        <div class="quiz-top"><span>Vraag ${quiz.i + 1} van ${quiz.list.length}</span><span>Score: ${quiz.score}</span></div>
-        <div class="quiz-bar"><div style="width:${pct}%"></div></div>
-        <div class="quiz-q"><span>${escapeHtml(q.q)}</span><button type="button" class="speak-btn" title="Lees voor" onclick="speakQuizQuestion()">🔊</button></div>
-        <div class="quiz-opts">
-          ${q.opts.map((o, k) => `<button type="button" class="quiz-opt" onclick="answerQuiz(${k})">${escapeHtml(o.text)}</button>`).join("")}
-        </div>
-        <div id="quizFeedback"></div>`);
-    }
-
-    function speakQuizQuestion() {
-      if (quiz) speakText(quiz.list[quiz.i].q);
-    }
-
-    function answerQuiz(k) {
-      if (!quiz || quiz.answered) return;
-      quiz.answered = true;
-      const q = quiz.list[quiz.i];
-      const ok = q.opts[k].ok;
-      if (ok) quiz.score++;
-      else quiz.wrong.push({ q: q.q, correct: q.opts.find(o => o.ok).text });
-      document.querySelectorAll(".quiz-opt").forEach((b, idx) => {
-        b.disabled = true;
-        if (q.opts[idx].ok) b.classList.add("right");
-        else if (idx === k) b.classList.add("wrong");
-      });
-      const last = quiz.i === quiz.list.length - 1;
-      document.getElementById("quizFeedback").innerHTML = `
-        <div class="quiz-fb ${ok ? "good" : "bad"}">
-          <b>${ok ? "Goed zo! 🎉" : "Helaas, dat is niet goed."}</b>
-          <div>${escapeHtml(q.e || "")}</div>
-        </div>
-        <button type="button" class="btn white big" onclick="nextQuiz()">${last ? "Bekijk je score" : "Volgende vraag →"}</button>`;
-    }
-
-    function nextQuiz() {
-      quiz.answered = false;
-      quiz.i++;
-      if (quiz.i >= quiz.list.length) showQuizResult();
-      else showQuizQuestion();
-    }
-
-    function showQuizResult() {
-      const total = quiz.list.length;
-      const s = quiz.score;
-      const best = readJson(QUIZ_BEST_KEY, {});
-      if (best[quiz.theme] == null || s > best[quiz.theme]) {
-        best[quiz.theme] = s;
-        localStorage.setItem(QUIZ_BEST_KEY, JSON.stringify(best));
-      }
-      const msg = s === total ? "Perfect! Alles goed! 🏆"
-        : s >= total * 0.7 ? "Heel goed gedaan! 👏"
-        : s >= total * 0.5 ? "Goed bezig, blijf oefenen! 💪"
-        : "Oefen nog even, je kunt het! 🌱";
-      eduHtml(`
-        <div class="quiz-result">
-          <div class="score-ring">${s}/${total}</div>
-          <h2>${msg}</h2>
-          ${quiz.wrong.length ? `
-            <h3>Dit ging fout:</h3>
-            <div class="wrong-list">
-              ${quiz.wrong.map(w => `<div><b>${escapeHtml(w.q)}</b><br>Goed antwoord: ${escapeHtml(w.correct)}</div>`).join("")}
-            </div>` : ""}
-          <div class="inline-row" style="justify-content:center;">
-            <button type="button" class="btn white big" onclick="startQuiz('${quiz.theme}')">Opnieuw</button>
-            <button type="button" class="btn big" onclick="openQuizSetup()">Ander onderwerp</button>
-          </div>
-        </div>`);
-    }
-
-    function openTalkSetup() {
-      openEdu("Spreekoefening");
-      eduHtml(`
-        <h2>Kies een onderwerp</h2>
-        <p class="edu-sub">Lees de vraag, zeg je antwoord hardop en typ het eventueel op. Met de knop 🔊 hoor je de vraag.</p>
-        <div class="theme-list">
-          ${Object.entries(TALK_THEMES).map(([id, t]) =>
-            `<button type="button" class="theme-btn" onclick="startTalk('${id}')"><span>${t.icon}</span><b>${escapeHtml(t.name)}</b><small>${t.cards.length} vragen</small></button>`
-          ).join("")}
-        </div>`);
-    }
-
-    function startTalk(id) {
-      talk = { id, list: TALK_THEMES[id].cards.slice(), i: 0 };
-      showTalkCard();
-    }
-
-    function showTalkCard() {
-      const t = TALK_THEMES[talk.id];
-      const total = talk.list.length;
-      eduHtml(`
-        <div class="quiz-top"><span>${t.icon} ${escapeHtml(t.name)}</span><span>${talk.i + 1} / ${total}</span></div>
-        <div class="quiz-bar"><div style="width:${Math.round(((talk.i + 1) / total) * 100)}%"></div></div>
-        <div class="talk-card">
-          <p>${escapeHtml(talk.list[talk.i])}</p>
-          <button type="button" class="btn big" onclick="speakTalk()">🔊 Lees voor</button>
-        </div>
-        <textarea class="talk-input" placeholder="Typ hier je antwoord (je mag het ook alleen hardop zeggen)..."></textarea>
-        <div class="inline-row">
-          <button type="button" class="btn" onclick="talkStep(-1)" ${talk.i === 0 ? "disabled" : ""}>← Vorige</button>
-          <button type="button" class="btn" onclick="shuffleTalk()">🔀 Door elkaar</button>
-          <button type="button" class="btn white" onclick="talkStep(1)">${talk.i === total - 1 ? "Klaar" : "Volgende →"}</button>
-        </div>`);
-    }
-
-    function talkStep(dir) {
-      const n = talk.i + dir;
-      if (n < 0) return;
-      if (n >= talk.list.length) { openTalkSetup(); return; }
-      talk.i = n;
-      showTalkCard();
-    }
-
-    function shuffleTalk() {
-      talk.list = shuffle(talk.list);
-      talk.i = 0;
-      showTalkCard();
-    }
-
-    function speakTalk() {
-      if (talk) speakText(talk.list[talk.i]);
-    }
 
     // ===== Online opslag (Firebase Realtime Database via REST) =====
     const CLOUD_ON = Boolean(FIREBASE_DB_URL);
@@ -3714,7 +3295,7 @@
       list.forEach(t => {
         if (!t || typeof t.id !== "string") return;
         const id = t.id.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40);
-        if (!id || seen.has(id)) return;
+        if (!id || seen.has(id) || id === "edu") return;
         if (t.removed === true) {
           if (id !== "all" && DEFAULT_TAB_LIST.some(d => d.id === id)) { removed.push(id); seen.add(id); }
           return;
