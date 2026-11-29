@@ -872,6 +872,8 @@
     .chat-msg small { display: block; opacity: 0.65; font-size: 0.7rem; margin-bottom: 2px; }
     #adminChatBox .chat-msgs { max-height: 260px; background: rgba(255,255,255,0.03); border-radius: 12px; }
     #noticeText { width: 100%; background: #050914; border: 1px solid var(--border); color: #fff; border-radius: 12px; padding: 10px 12px; font-family: inherit; }
+
+    .emo { display: inline-block; filter: brightness(1.9) saturate(1.15) drop-shadow(0 0 3px rgba(255,255,255,0.35)); font-size: 1.15em; line-height: 1; }
   </style>
 </head>
 <body>
@@ -1092,6 +1094,7 @@
             <p class="admin-note">Klik op een symbool om een ander symbool te kiezen (50 om uit te kiezen). In de balk bovenaan zie je alleen de symbolen. Vergeet niet op Opslaan te drukken.</p>
             <div class="toolbar">
               <button type="button" class="btn" onclick="addTabDraft()">+ Nieuwe tab</button>
+              <button type="button" class="btn" onclick="restoreDefaultTabs()">Standaardtabs terugzetten</button>
               <button type="button" class="btn white" onclick="saveTabs()">Opslaan</button>
             </div>
             <div id="tabsList"></div>
@@ -1100,6 +1103,7 @@
           <!-- Apps & games -->
           <div id="sec-apps" style="display:none;">
             <div class="toolbar">
+              <select class="mini-select" id="itemFilter" onchange="itemFilterValue = this.value; renderAdminItems()" title="Toon alleen één tab"></select>
               <button type="button" class="btn white" onclick="toggleAddForm(true)">+ App / game</button>
             </div>
 
@@ -1469,7 +1473,7 @@
       if (icon.startsWith("data:image/") || /^https?:\/\//.test(icon)) {
         return `<img class="ico-img" src="${escapeHtml(icon)}" alt="">`;
       }
-      return escapeHtml(icon);
+      return `<span class="emo">${escapeHtml(icon)}</span>`;
     }
     const BANNER_COLORS = ["#1f6fe5", "#ef4444", "#ec4899", "#a855f7", "#22c55e", "#f59e0b"];
     const SECTION_INFO = {
@@ -1512,6 +1516,7 @@
     let bans = readJson(BAN_KEY, []);
     let adminLog = readJson(LOG_KEY, []);
     let selectedBannerColor = localStorage.getItem(BANNER_COLOR_KEY) || BANNER_COLORS[0];
+    let removedTabs = [];
     let tabsConfig = normalizeTabs(readJson(TABS_KEY, null) || readJson(TABS_KEY_V1, null));
 
     function logAction(text) {
@@ -1741,7 +1746,8 @@
           </label>
           <button type="button" class="icon-btn" title="Omhoog" onclick="moveTab(${i}, -1)" ${i === 0 ? "disabled" : ""}>↑</button>
           <button type="button" class="icon-btn" title="Omlaag" onclick="moveTab(${i}, 1)" ${i === tabsDraft.length - 1 ? "disabled" : ""}>↓</button>
-          ${t.builtin ? "" : `<button type="button" class="icon-btn del-btn" title="Verwijderen" onclick="removeTabDraft(${i})">✕</button>`}
+          ${contentTabs().some(c => c.id === t.id) ? `<button type="button" class="icon-btn" title="Bekijk en bewerk wat erin staat" onclick="editTabContent('${t.id}')">☰</button>` : ""}
+          ${t.id === "all" ? "" : `<button type="button" class="icon-btn del-btn" title="Verwijderen" onclick="removeTabDraft(${i})">✕</button>`}
         </div>
       `).join("");
     }
@@ -1797,20 +1803,33 @@
 
     function removeTabDraft(i) {
       const t = tabsDraft[i];
-      if (!t || t.builtin) return;
-      if (!confirm(`Tab "${t.name}" verwijderen? Games en apps in deze tab verhuizen naar Games.`)) return;
+      if (!t || t.id === "all") return;
+      if (!confirm(`Tab "${t.name}" verwijderen? Games en apps in deze tab verhuizen naar de eerste andere tab.${t.builtin ? " Je kunt hem terughalen met \"Standaardtabs terugzetten\"." : ""}`)) return;
       tabsDraft.splice(i, 1);
       renderTabsEditor();
     }
 
+    function restoreDefaultTabs() {
+      removedTabs = [];
+      tabsDraft = normalizeTabs(tabsDraft.filter(t => !t.removed));
+      renderTabsEditor();
+    }
+
+    function editTabContent(id) {
+      itemFilterValue = id;
+      openPanel("apps");
+    }
+
     function saveTabs() {
-      tabsConfig = normalizeTabs(tabsDraft);
+      const gone = DEFAULT_TAB_LIST.filter(d => d.id !== "all" && !tabsDraft.some(t => t.id === d.id)).map(d => ({ id: d.id, removed: true }));
+      tabsConfig = normalizeTabs([...tabsDraft, ...gone]);
       let moved = 0;
+      const fallbackTab = (contentTabs()[0] || {}).id || "games";
       customItems.forEach(it => {
-        if (!contentTabs().some(t => t.id === it.category)) { it.category = "games"; moved++; }
+        if (!contentTabs().some(t => t.id === it.category)) { it.category = fallbackTab; moved++; }
       });
       if (moved) localStorage.setItem(STORAGE_KEY, JSON.stringify(customItems));
-      localStorage.setItem(TABS_KEY, JSON.stringify(tabsConfig));
+      localStorage.setItem(TABS_KEY, JSON.stringify(serializeTabs()));
       tabsDraft = JSON.parse(JSON.stringify(tabsConfig));
       logAction("Tabs aangepast");
       renderNav();
@@ -1819,10 +1838,22 @@
       render();
     }
 
+    let itemFilterValue = "all";
+
+    function fillItemFilter() {
+      const el = document.getElementById("itemFilter");
+      if (!el) return;
+      if (itemFilterValue !== "all" && !contentTabs().some(t => t.id === itemFilterValue)) itemFilterValue = "all";
+      el.innerHTML = `<option value="all">Alle tabs</option>` +
+        contentTabs().map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join("");
+      el.value = itemFilterValue;
+    }
+
     function renderAdminItems() {
       const el = document.getElementById("itemList");
       if (!el) return;
-      const all = getAllItems();
+      fillItemFilter();
+      const all = getAllItems().filter(i => itemFilterValue === "all" || itemTabId(i) === itemFilterValue);
       if (!all.length) {
         el.innerHTML = `<div class="empty-note">Nog geen games of apps. Klik op "+ App / game" om er een toe te voegen.</div>`;
         return;
@@ -1918,7 +1949,7 @@
         banner: localStorage.getItem(BANNER_KEY),
         bannerColor: localStorage.getItem(BANNER_COLOR_KEY),
         accent: localStorage.getItem(ACCENT_KEY),
-        tabs: tabsConfig,
+        tabs: serializeTabs(),
         log: adminLog
       };
       const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
@@ -3122,16 +3153,35 @@
     const NOTICE_SEEN_KEY = "irfanhub_notice_seen_v1";
     const ADMIN_READ_KEY = "irfanhub_admin_read_v1";
 
+    const VID_COOKIE = "ig_vid";
+    const BAN_CACHE_KEY = "irfanhub_ban_cache_v1";
+    function readCookie(name) {
+      const m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+      return m ? decodeURIComponent(m[1]) : "";
+    }
+    function writeCookie(name, value) {
+      try { document.cookie = name + "=" + encodeURIComponent(value) + "; max-age=31536000; path=/; SameSite=Lax"; } catch (_) {}
+    }
     let visitorId = (function () {
-      let v = localStorage.getItem(VID_KEY) || "";
-      if (!/^[a-z0-9]{10,24}$/.test(v)) {
-        v = randomText(16);
-        localStorage.setItem(VID_KEY, v);
-      }
+      // Het ID staat in opslag én in een cookie, zodat het ook een nieuw tabblad of leeggemaakte opslag overleeft
+      let v = localStorage.getItem(VID_KEY) || readCookie(VID_COOKIE) || "";
+      if (!/^[a-z0-9]{10,24}$/.test(v)) v = randomText(16);
+      localStorage.setItem(VID_KEY, v);
+      writeCookie(VID_COOKIE, v);
       return v;
     })();
+    function loadBanCache() {
+      try {
+        const b = JSON.parse(localStorage.getItem(BAN_CACHE_KEY) || "null");
+        return b && typeof b === "object" && (!b.until || b.until > Date.now()) ? b : null;
+      } catch (_) { return null; }
+    }
+    function saveBanCache(ban) {
+      if (ban) localStorage.setItem(BAN_CACHE_KEY, JSON.stringify(ban));
+      else localStorage.removeItem(BAN_CACHE_KEY);
+    }
     let visitorName = localStorage.getItem(VNAME_KEY) || "";
-    let activeBan = null;
+    let activeBan = loadBanCache();
     let siteSettings = { maintenance: false, maintenanceText: "", chat: true };
     let bansCache = {};
     let visitorsCache = {};
@@ -3159,14 +3209,17 @@
       if (!show) document.getElementById("chatPanel").classList.remove("open");
     }
 
-    async function visitorTick() {
-      if (!CLOUD_ON || document.hidden) return;
+    async function visitorTick(force) {
+      if (!CLOUD_ON || (document.hidden && force !== true)) return;
       try {
         const [banRes, setRes, noticeRes] = await Promise.all([
           pubFetch("/bans/" + visitorId), pubFetch("/settings"), pubFetch("/notice")
         ]);
-        const ban = banRes.ok ? await banRes.json() : null;
-        activeBan = ban && typeof ban === "object" && (!ban.until || ban.until > Date.now()) ? ban : null;
+        if (banRes.ok) {
+          const ban = await banRes.json();
+          activeBan = ban && typeof ban === "object" && (!ban.until || ban.until > Date.now()) ? ban : null;
+          saveBanCache(activeBan);
+        }
         const st = setRes.ok ? await setRes.json() : null;
         siteSettings = {
           maintenance: Boolean(st && st.maintenance),
@@ -3657,10 +3710,15 @@
       }
       const out = [];
       const seen = new Set();
+      const removed = [];
       list.forEach(t => {
         if (!t || typeof t.id !== "string") return;
         const id = t.id.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40);
         if (!id || seen.has(id)) return;
+        if (t.removed === true) {
+          if (id !== "all" && DEFAULT_TAB_LIST.some(d => d.id === id)) { removed.push(id); seen.add(id); }
+          return;
+        }
         seen.add(id);
         const def = DEFAULT_TAB_LIST.find(d => d.id === id);
         out.push({
@@ -3672,6 +3730,7 @@
           builtin: Boolean(def)
         });
       });
+      removedTabs = removed;
       DEFAULT_TAB_LIST.forEach((d, i) => {
         if (seen.has(d.id)) return;
         const copy = { ...d };
@@ -3691,6 +3750,10 @@
       if (icon.startsWith("data:image/")) return icon.length <= 120000 ? icon : fallback;
       if (/^https?:\/\//.test(icon)) return icon.slice(0, 500);
       return icon.slice(0, 12);
+    }
+
+    function serializeTabs() {
+      return [...tabsConfig, ...removedTabs.map(id => ({ id, removed: true }))];
     }
 
     function getTab(id) {
@@ -3728,7 +3791,7 @@
         bannerColor: localStorage.getItem(BANNER_COLOR_KEY) || null,
         accent: localStorage.getItem(ACCENT_KEY) || null,
         gotd: localStorage.getItem(GOTD_KEY) || null,
-        tabs: tabsConfig,
+        tabs: serializeTabs(),
         punish: until > Date.now() ? { until, reason: localStorage.getItem(PUNISH_REASON_KEY) || "" } : null,
         updated: Date.now()
       };
@@ -3751,7 +3814,7 @@
       }
       if (d.tabs) {
         tabsConfig = normalizeTabs(d.tabs);
-        localStorage.setItem(TABS_KEY, JSON.stringify(tabsConfig));
+        localStorage.setItem(TABS_KEY, JSON.stringify(serializeTabs()));
       }
       if (d.punish && Number(d.punish.until) > Date.now()) {
         localStorage.setItem(PUNISH_KEY, String(d.punish.until));
@@ -3911,8 +3974,8 @@
     const cloudInit = loadCloud();
     setInterval(() => { if (!isAdmin && !document.hidden) loadCloud(); }, 20000);
     setInterval(adminTick, 20000);
-    visitorTick();
-    setInterval(visitorTick, 20000);
+    visitorTick(true);
+    setInterval(() => visitorTick(), 20000);
 
     // Laadscherm: weg zodra de pagina en de online games klaar zijn
     (function hideLoader() {
