@@ -997,6 +997,14 @@
     @media (prefers-reduced-motion: reduce) {
       .glow::before, .glow::after, .gotd-play::after, body .section-block, .tile { animation: none !important; }
     }
+
+    .dropzone {
+      padding: 28px 18px; text-align: center; cursor: pointer; border-radius: 18px;
+      border: 2px dashed rgba(255,255,255,0.28); background: rgba(255,255,255,0.03); transition: 0.2s;
+    }
+    .dropzone div { font-weight: 700; font-size: 1.02rem; }
+    .dropzone small { color: var(--muted); }
+    .dropzone:hover, .dropzone.over { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 14%, transparent); }
   </style>
 </head>
 <body>
@@ -1221,6 +1229,28 @@
               <button type="button" class="btn white" onclick="toggleAddForm(true)">+ App / game</button>
             </div>
 
+            <div class="box-card" id="quickBox">
+              <h4>⚡ Snel toevoegen</h4>
+              <p class="admin-note">Geen copy-paste meer: sleep een of meer <b>.html</b>-bestanden hierheen, of plak een lijst met links. De naam en het plaatje worden zo veel mogelijk automatisch ingevuld. Daarna kun je alles nog aanpassen met ✎.</p>
+              <div class="field">
+                <label for="quickTab">Zet ze in tab</label>
+                <select id="quickTab"></select>
+              </div>
+              <div class="dropzone" id="quickDrop">
+                <div>📂 Sleep .html-bestanden hierheen</div>
+                <small>of klik om bestanden te kiezen (je mag er meer tegelijk kiezen)</small>
+              </div>
+              <input type="file" id="quickFile" accept=".html,.htm,text/html" multiple style="display:none;">
+              <div class="field" style="margin-top:14px;">
+                <label for="quickLinks">Of plak links, één per regel. Een naam is optioneel: <code>Naam | https://…</code></label>
+                <textarea id="quickLinks" style="min-height:90px;" placeholder="Slope | https://voorbeeld.nl/slope/&#10;https://voorbeeld.nl/chess/&#10;games/tetris.html"></textarea>
+              </div>
+              <div class="inline-row">
+                <button type="button" class="btn pri" onclick="quickAddLinks()">Links toevoegen</button>
+                <span id="quickStatus" class="admin-note" style="margin:0;"></span>
+              </div>
+            </div>
+
             <div class="box-card" id="addForm" style="display:none;">
               <div class="mode-switch">
                 <button type="button" class="mode-btn active" id="modeLinkBtn" onclick="setMode('link')">Via Link (URL)</button>
@@ -1250,12 +1280,12 @@
 
               <div class="field" id="linkField">
                 <label for="itemUrl">Game / App Link (URL)</label>
-                <input type="url" id="itemUrl" placeholder="https://voorbeeld.nl/game">
+                <input type="url" id="itemUrl" placeholder="https://voorbeeld.nl/game" onchange="autoFillFromUrl()">
               </div>
 
               <div class="field" id="htmlField" style="display:none;">
                 <label for="itemHtml">Plak hier je HTML-code</label>
-                <textarea id="itemHtml" placeholder="Plak hier je eigen HTML-code..."></textarea>
+                <textarea id="itemHtml" placeholder="Plak hier je eigen HTML-code..." oninput="autoFillFromHtml()"></textarea>
               </div>
 
               <div class="dialog-actions">
@@ -1752,7 +1782,7 @@
       if (section === "beheerders") renderHelperList();
       if (section === "bezoekers") renderVisitorsPanel();
       if (section === "tabs") { tabsDraft = []; iconPickerFor = -1; renderTabsEditor(); }
-      if (section === "apps") { renderAdminItems(); toggleAddForm(openForm); }
+      if (section === "apps") { fillCategorySelects(); renderAdminItems(); toggleAddForm(openForm); }
       if (section === "banners") {
         document.getElementById("bannerInput").value = localStorage.getItem(BANNER_KEY) || "";
         renderColorDots();
@@ -3542,9 +3572,146 @@
       return category === "apps" ? "⚡" : "🎮";
     }
 
+
+    // ===== Snel toevoegen: bestanden slepen en links plakken =====
+    const MAX_QUICK_HTML = 3 * 1024 * 1024;
+
+    function prettyName(text) {
+      return String(text).replace(/\.html?$/i, "").replace(/[-_+]+/g, " ").replace(/\s+/g, " ").trim()
+        .replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function titleFromHtml(html) {
+      const m = String(html).match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      if (!m) return "";
+      return m[1].replace(/\s+/g, " ").trim().replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"').slice(0, 60);
+    }
+
+    function faviconFor(url) {
+      try { return "https://www.google.com/s2/favicons?domain=" + encodeURIComponent(new URL(url).hostname) + "&sz=128"; }
+      catch (_) { return ""; }
+    }
+
+    function nameFromUrl(url) {
+      try {
+        const u = new URL(url, "https://example.com/");
+        const seg = u.pathname.split("/").filter(Boolean).pop();
+        return prettyName(seg ? decodeURIComponent(seg) : u.hostname.replace(/^www\./, "").split(".")[0]) || "Nieuwe game";
+      } catch (_) { return "Nieuwe game"; }
+    }
+
+    function readFileText(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result));
+        r.onerror = () => reject(new Error("lezen mislukt"));
+        r.readAsText(file);
+      });
+    }
+
+    function newItemId() {
+      return "c-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+    }
+
+    function finishQuickAdd(newItems, skipped, bigBytes) {
+      const status = document.getElementById("quickStatus");
+      if (newItems.length) {
+        customItems = [...newItems, ...customItems];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(customItems));
+        logAction(`Snel toegevoegd: ${newItems.length} ${newItems.length === 1 ? "item" : "items"}`);
+        render();
+      }
+      let msg = newItems.length ? `✅ ${newItems.length} toegevoegd. ` : "";
+      if (skipped.length) msg += `Overgeslagen: ${skipped.join(", ")}. `;
+      if (bigBytes > 1500000) msg += "Let op: veel grote HTML-games maken je site trager. Zet ze liever als bestand op GitHub en voeg ze toe met een link (bijv. games/naam.html).";
+      status.textContent = msg || "Niets toegevoegd.";
+    }
+
+    async function quickAddFiles(files) {
+      if (!isAdmin) return;
+      const status = document.getElementById("quickStatus");
+      const list = Array.from(files || []).filter(f => /\.html?$/i.test(f.name) || f.type === "text/html");
+      if (!list.length) { status.textContent = "Geen .html-bestanden gevonden."; return; }
+      const category = document.getElementById("quickTab").value || "games";
+      status.textContent = "Bezig met lezen...";
+      const newItems = [];
+      const skipped = [];
+      let bytes = 0;
+      for (const f of list) {
+        if (f.size > MAX_QUICK_HTML) { skipped.push(f.name + " (te groot)"); continue; }
+        try {
+          const html = await readFileText(f);
+          if (!html.trim()) { skipped.push(f.name + " (leeg)"); continue; }
+          bytes += html.length;
+          newItems.push({ id: newItemId(), title: titleFromHtml(html) || prettyName(f.name), category, icon: defaultIconFor(category), type: "html", url: "", html });
+        } catch (_) { skipped.push(f.name); }
+      }
+      finishQuickAdd(newItems, skipped, bytes);
+    }
+
+    function quickAddLinks() {
+      if (!isAdmin) return;
+      const ta = document.getElementById("quickLinks");
+      const category = document.getElementById("quickTab").value || "games";
+      const newItems = [];
+      const skipped = [];
+      ta.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(line => {
+        let name = "";
+        let url = line;
+        const parts = line.split(/\s*[|\t]\s*/);
+        if (parts.length >= 2) { name = parts[0]; url = parts[parts.length - 1]; }
+        const isRelative = /^(?!https?:)[\w\-./]+\.html?$/i.test(url);
+        if (!isRelative && !/^https?:\/\//i.test(url)) {
+          if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(url)) url = "https://" + url;
+          else { skipped.push(line.slice(0, 30)); return; }
+        }
+        if (!isRelative) { try { new URL(url); } catch (_) { skipped.push(line.slice(0, 30)); return; } }
+        if (customItems.some(i => i.type === "link" && i.url === url) || newItems.some(i => i.url === url)) {
+          skipped.push((name || url) + " (bestaat al)");
+          return;
+        }
+        newItems.push({
+          id: newItemId(), title: name || nameFromUrl(url), category,
+          icon: isRelative ? defaultIconFor(category) : (faviconFor(url) || defaultIconFor(category)),
+          type: "link", url, html: ""
+        });
+      });
+      if (newItems.length) ta.value = "";
+      finishQuickAdd(newItems, skipped, 0);
+    }
+
+    function autoFillFromHtml() {
+      const t = document.getElementById("itemTitle");
+      if (t.value.trim()) return;
+      const found = titleFromHtml(document.getElementById("itemHtml").value);
+      if (found) t.value = found;
+    }
+
+    function autoFillFromUrl() {
+      const url = document.getElementById("itemUrl").value.trim();
+      if (!/^https?:\/\//i.test(url)) return;
+      const t = document.getElementById("itemTitle");
+      if (!t.value.trim()) t.value = nameFromUrl(url);
+      const icon = document.getElementById("itemIcon");
+      if (!icon.value.trim() && !uploadedImageData) { icon.value = faviconFor(url); updateAddPreview(); }
+    }
+
+    (function wireQuickDrop() {
+      const dz = document.getElementById("quickDrop");
+      const fi = document.getElementById("quickFile");
+      if (!dz || !fi) return;
+      dz.addEventListener("click", () => fi.click());
+      fi.addEventListener("change", () => { quickAddFiles(fi.files); fi.value = ""; });
+      ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("over"); }));
+      ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("over"); }));
+      dz.addEventListener("drop", e => quickAddFiles(e.dataTransfer && e.dataTransfer.files));
+      window.addEventListener("dragover", e => e.preventDefault());
+      window.addEventListener("drop", e => e.preventDefault());
+    })();
+
     function fillCategorySelects() {
       const opts = contentTabs().map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join("");
-      ["itemCat", "editCat"].forEach(id => {
+      ["itemCat", "editCat", "quickTab"].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         const cur = el.value;
