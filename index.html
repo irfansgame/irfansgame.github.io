@@ -1005,6 +1005,58 @@
     .dropzone div { font-weight: 700; font-size: 1.02rem; }
     .dropzone small { color: var(--muted); }
     .dropzone:hover, .dropzone.over { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 14%, transparent); }
+
+    /* ===== Extra: snel zoeken, level, toast ===== */
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .kbd-hint, .palette kbd {
+      margin-left: 8px; padding: 2px 8px; border-radius: 7px; font-size: 0.72rem; font-weight: 700; color: var(--muted);
+      background: rgba(255,255,255,0.07); border: 1px solid var(--line); font-family: inherit;
+    }
+    .level-chip {
+      position: relative; overflow: hidden; height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+      font-weight: 800; font-size: 0.9rem; color: #fff; border: 1px solid var(--line-2);
+      background:
+        linear-gradient(90deg, color-mix(in srgb, var(--acc) 55%, transparent) var(--pct, 0%), rgba(255,255,255,0.05) var(--pct, 0%));
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .level-chip:hover { transform: translateY(-1px); border-color: var(--acc); }
+    .gotd-fav#heroRandomBtn { font-size: 1.3rem; }
+    .palette-overlay { align-items: flex-start; padding-top: 12vh; z-index: 110; }
+    .palette {
+      width: 100%; max-width: 620px; border-radius: 24px; overflow: hidden;
+      background: linear-gradient(180deg, rgba(21,25,46,0.98), rgba(10,12,24,0.98));
+      border: 1px solid var(--line-2); box-shadow: var(--shadow-lg);
+    }
+    .palette-input { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+    .palette-input input { flex: 1; background: none; border: 0; outline: 0; color: #fff; font-size: 1.1rem; }
+    .palette-list { max-height: 46vh; overflow-y: auto; padding: 8px; }
+    .pal-row { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 14px; cursor: pointer; }
+    .pal-row.sel, .pal-row:hover { background: color-mix(in srgb, var(--acc) 22%, rgba(255,255,255,0.04)); }
+    .pal-ico { width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; background: #0f1325 center / cover no-repeat; border: 1px solid var(--line); }
+    .pal-ico .ico, .pal-ico .ico-img { width: 20px; height: 20px; }
+    .pal-title { font-weight: 700; }
+    .pal-sub { color: var(--muted); font-size: 0.8rem; }
+    .palette-foot { padding: 10px 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.78rem; }
+    .lvl-top { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+    .lvl-num { width: 74px; height: 74px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 900 1.9rem 'Outfit', sans-serif; background: linear-gradient(135deg, var(--acc), var(--acc-2)); box-shadow: 0 12px 30px -10px color-mix(in srgb, var(--acc) 85%, transparent); }
+    .lvl-bar { height: 12px; border-radius: 999px; background: rgba(255,255,255,0.09); overflow: hidden; margin: 6px 0; }
+    .lvl-bar > i { display: block; height: 100%; width: var(--pct, 0%); border-radius: 999px; background: linear-gradient(90deg, var(--acc), var(--acc-2)); transition: width 0.5s; }
+    .lvl-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+    .lvl-stats div { padding: 12px; border-radius: 16px; text-align: center; background: rgba(255,255,255,0.05); border: 1px solid var(--line); }
+    .lvl-stats b { display: block; font-size: 1.4rem; }
+    .lvl-stats span { color: var(--muted); font-size: 0.78rem; }
+    .badges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .badge-card { padding: 12px 6px; border-radius: 16px; text-align: center; font-size: 0.78rem; background: rgba(255,255,255,0.05); border: 1px solid var(--line); }
+    .badge-card i { display: block; font-style: normal; font-size: 1.8rem; margin-bottom: 4px; }
+    .badge-card.locked { opacity: 0.35; filter: grayscale(1); }
+    #toast {
+      position: fixed; left: 50%; bottom: 28px; z-index: 300; transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
+      padding: 12px 22px; border-radius: 999px; font-weight: 700; color: #fff; white-space: nowrap;
+      background: rgba(14,17,34,0.92); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg);
+      -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: opacity 0.3s, transform 0.3s;
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+    @media (max-width: 900px) { .kbd-hint { display: none; } .header-right { width: 100%; } .header-right .srch { flex: 1; } }
   </style>
 </head>
 <body>
@@ -1043,10 +1095,14 @@
         <button class="btn admin-only" onclick="lockAdmin()">🔒 Klaar</button>
       </div>
       <nav class="pill-nav" id="pillNav"></nav>
-      <label class="srch">
-        <span style="margin-right:8px;">🔍</span>
-        <input type="search" id="search" placeholder="Zoeken..." oninput="render()">
-      </label>
+      <div class="header-right">
+        <button type="button" class="level-chip" id="levelChip" onclick="openLevelCard()" title="Jouw level en streak"></button>
+        <label class="srch">
+          <span style="margin-right:8px;">🔍</span>
+          <input type="search" id="search" placeholder="Zoeken..." oninput="render()">
+          <kbd class="kbd-hint" title="Druk op / voor snel zoeken">/</kbd>
+        </label>
+      </div>
     </header>
 
     <!-- Game van de dag -->
@@ -1057,6 +1113,7 @@
         <div class="gotd-actions">
           <button class="gotd-play" id="heroPlayBtn">Nu spelen</button>
           <button class="gotd-fav" id="heroFavBtn" title="Favoriet">♥</button>
+          <button class="gotd-fav" id="heroRandomBtn" onclick="playRandom()" title="Verras me met een willekeurige game">🎲</button>
         </div>
       </div>
       <div class="gotd-preview" id="heroPreview">🎮</div>
@@ -1484,6 +1541,27 @@
     <div class="chat-form" id="chatForm">
       <input type="text" id="chatInput" maxlength="300" placeholder="Typ een bericht..." class="mini-input" style="flex:1;" onkeydown="if(event.key==='Enter')sendChat()">
       <button type="button" class="btn pri" onclick="sendChat()">Sturen</button>
+    </div>
+  </div>
+
+  <!-- Snel zoeken (Ctrl + K) -->
+  <div class="overlay palette-overlay" id="palette" onclick="if (event.target === this) closePalette()">
+    <div class="palette">
+      <div class="palette-input">
+        <span>🔍</span>
+        <input id="paletteInput" type="text" placeholder="Zoek een game of tab..." autocomplete="off" oninput="renderPalette()">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="palette-list" id="paletteList"></div>
+      <div class="palette-foot">↑ ↓ kiezen &nbsp;·&nbsp; Enter openen &nbsp;·&nbsp; Esc sluiten</div>
+    </div>
+  </div>
+
+  <!-- Level en badges -->
+  <div class="overlay" id="levelModal" onclick="if (event.target === this) closeLevelCard()">
+    <div class="dialog" style="max-width: 440px;">
+      <div id="levelBody"></div>
+      <div class="dialog-actions"><button type="button" class="btn pri" onclick="closeLevelCard()">Sluiten</button></div>
     </div>
   </div>
 
@@ -2576,7 +2654,215 @@
       }
     }
 
+
+    // ===== Extra: level, streak, badges, snel zoeken, willekeurige game =====
+    const RECENT_KEY = "irfanhub_recent_v1";
+    const XP_KEY = "irfanhub_xp_v1";
+    const BADGES = [
+      { icon: "🎮", name: "Eerste game", ok: s => s.plays >= 1 },
+      { icon: "🔟", name: "10 games", ok: s => s.plays >= 10 },
+      { icon: "🏅", name: "50 games", ok: s => s.plays >= 50 },
+      { icon: "🔥", name: "3 dagen op rij", ok: s => s.best >= 3 },
+      { icon: "⚡", name: "7 dagen op rij", ok: s => s.best >= 7 },
+      { icon: "👑", name: "Level 5", ok: s => levelInfo(s.xp).lvl >= 5 }
+    ];
+
+    function xpState() {
+      const s = readJson(XP_KEY, {});
+      return { xp: Number(s.xp) || 0, plays: Number(s.plays) || 0, streak: Number(s.streak) || 0, best: Number(s.best) || 0, lastDay: typeof s.lastDay === "string" ? s.lastDay : "" };
+    }
+
+    function levelInfo(xp) {
+      const lvl = 1 + Math.floor(Math.sqrt(xp / 100));
+      const lo = 100 * (lvl - 1) * (lvl - 1);
+      const hi = 100 * lvl * lvl;
+      return { lvl, lo, hi, pct: Math.round(((xp - lo) / (hi - lo)) * 100) };
+    }
+
+    function showToast(text) {
+      let el = document.getElementById("toast");
+      if (!el) { el = document.createElement("div"); el.id = "toast"; document.body.appendChild(el); }
+      el.textContent = text;
+      el.classList.add("show");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => el.classList.remove("show"), 3400);
+    }
+
+    function updateLevelChip() {
+      const chip = document.getElementById("levelChip");
+      if (!chip) return;
+      const st = xpState();
+      const info = levelInfo(st.xp);
+      chip.style.setProperty("--pct", info.pct + "%");
+      chip.textContent = `⚡ ${info.lvl}` + (st.streak >= 2 ? `  🔥 ${st.streak}` : "");
+    }
+
+    function recordPlay(item) {
+      try {
+        let recent = readJson(RECENT_KEY, []).filter(id => id !== item.id);
+        recent.unshift(item.id);
+        localStorage.setItem(RECENT_KEY, JSON.stringify(recent.slice(0, 12)));
+
+        const st = xpState();
+        const before = levelInfo(st.xp).lvl;
+        const today = new Date().toLocaleDateString("sv-SE");
+        const yesterday = new Date(Date.now() - 86400000).toLocaleDateString("sv-SE");
+        let gain = 10;
+        let msg = "";
+        if (st.lastDay !== today) {
+          st.streak = st.lastDay === yesterday ? st.streak + 1 : 1;
+          st.best = Math.max(st.best, st.streak);
+          gain += 25 + Math.min(st.streak, 7) * 5;
+          msg = `🔥 ${st.streak} ${st.streak === 1 ? "dag" : "dagen"} op rij! +${gain} XP`;
+          st.lastDay = today;
+        }
+        st.xp += gain;
+        st.plays += 1;
+        localStorage.setItem(XP_KEY, JSON.stringify(st));
+        const after = levelInfo(st.xp).lvl;
+        if (after > before) msg = `🎉 Level ${after} bereikt!`;
+        updateLevelChip();
+        if (msg) showToast(msg);
+        if (document.getElementById("search").value === "" && currentTab === "all") render();
+      } catch (_) {}
+    }
+
+    function getRecentItems() {
+      const all = getVisibleItems();
+      return readJson(RECENT_KEY, []).map(id => all.find(i => i.id === id)).filter(Boolean).slice(0, 8);
+    }
+
+    function openLevelCard() {
+      const st = xpState();
+      const info = levelInfo(st.xp);
+      document.getElementById("levelBody").innerHTML = `
+        <div class="lvl-top">
+          <div class="lvl-num">${info.lvl}</div>
+          <div style="flex:1;">
+            <div style="font:800 1.4rem 'Outfit',sans-serif;">Level ${info.lvl}</div>
+            <div class="lvl-bar" style="--pct:${info.pct}%;"><i></i></div>
+            <div class="pal-sub">${st.xp - info.lo} / ${info.hi - info.lo} XP naar level ${info.lvl + 1}</div>
+          </div>
+        </div>
+        <div class="lvl-stats">
+          <div><b>🔥 ${st.streak}</b><span>dagen op rij</span></div>
+          <div><b>🏆 ${st.best}</b><span>beste reeks</span></div>
+          <div><b>🎮 ${st.plays}</b><span>games gespeeld</span></div>
+        </div>
+        <div class="badges">
+          ${BADGES.map(b => `<div class="badge-card ${b.ok(st) ? "" : "locked"}"><i>${b.icon}</i>${escapeHtml(b.name)}</div>`).join("")}
+        </div>
+        <p class="admin-note" style="margin:14px 0 0;">Speel elke dag een game om je reeks en level te laten groeien. Dit blijft op dit apparaat bewaard.</p>`;
+      document.getElementById("levelModal").classList.add("open");
+    }
+
+    function closeLevelCard() {
+      document.getElementById("levelModal").classList.remove("open");
+    }
+
+    function playRandom() {
+      const list = getVisibleItems();
+      if (!list.length) return showToast("Er zijn nog geen games.");
+      const item = list[Math.floor(Math.random() * list.length)];
+      showToast(`🎲 ${item.title}`);
+      launchItem(item);
+    }
+
+    let paletteRows = [];
+    let paletteIndex = 0;
+
+    function openPalette() {
+      document.getElementById("palette").classList.add("open");
+      const input = document.getElementById("paletteInput");
+      input.value = "";
+      renderPalette();
+      setTimeout(() => input.focus(), 30);
+    }
+
+    function closePalette() {
+      document.getElementById("palette").classList.remove("open");
+    }
+
+    function paletteRow(item) {
+      const tab = getTab(itemTabId(item));
+      return { title: item.title, sub: tab ? tab.name : "", item, run: () => launchItem(item) };
+    }
+
+    function renderPalette() {
+      const q = document.getElementById("paletteInput").value.trim().toLowerCase();
+      const items = getVisibleItems();
+      const cmds = [{ title: "Verras me", sub: "Open een willekeurige game", icon: "🎲", run: playRandom }];
+      tabsConfig.filter(t => t.visible).forEach(t => cmds.push({ title: t.name, sub: "Ga naar tab", icon: t.icon, run: () => setTab(t.id) }));
+      if (!q) {
+        const seen = new Set();
+        paletteRows = [cmds[0], ...getRecentItems().slice(0, 5).map(paletteRow), ...items.slice(0, 4).map(paletteRow)]
+          .filter(r => { const k = r.item ? r.item.id : r.title; if (seen.has(k)) return false; seen.add(k); return true; });
+      } else {
+        paletteRows = [
+          ...cmds.filter(c => c.title.toLowerCase().includes(q)),
+          ...items.filter(i => i.title.toLowerCase().includes(q)).slice(0, 8).map(paletteRow)
+        ];
+      }
+      paletteIndex = 0;
+      drawPalette();
+    }
+
+    function drawPalette() {
+      const list = document.getElementById("paletteList");
+      if (!paletteRows.length) { list.innerHTML = `<div class="empty-note" style="padding:18px;">Niets gevonden.</div>`; return; }
+      list.innerHTML = paletteRows.map((r, i) => {
+        let ico;
+        if (r.item) {
+          const isImg = r.item.icon.startsWith("http") || r.item.icon.startsWith("data:image/");
+          ico = isImg ? `<span class="pal-ico" style="background-image:url('${cssUrl(r.item.icon)}')"></span>` : `<span class="pal-ico">${iconHtml(r.item.icon)}</span>`;
+        } else {
+          ico = `<span class="pal-ico">${iconHtml(r.icon)}</span>`;
+        }
+        return `<div class="pal-row ${i === paletteIndex ? "sel" : ""}" data-i="${i}">${ico}<div><div class="pal-title">${escapeHtml(r.title)}</div><div class="pal-sub">${escapeHtml(r.sub)}</div></div></div>`;
+      }).join("");
+      const sel = list.querySelector(".sel");
+      if (sel) sel.scrollIntoView({ block: "nearest" });
+    }
+
+    function runPaletteRow(i) {
+      const row = paletteRows[i];
+      if (!row) return;
+      closePalette();
+      row.run();
+    }
+
+    (function wirePalette() {
+      const list = document.getElementById("paletteList");
+      const input = document.getElementById("paletteInput");
+      list.addEventListener("click", e => {
+        const el = e.target.closest("[data-i]");
+        if (el) runPaletteRow(Number(el.dataset.i));
+      });
+      input.addEventListener("keydown", e => {
+        if (e.key === "ArrowDown") { e.preventDefault(); paletteIndex = Math.min(paletteRows.length - 1, paletteIndex + 1); drawPalette(); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); paletteIndex = Math.max(0, paletteIndex - 1); drawPalette(); }
+        else if (e.key === "Enter") { e.preventDefault(); runPaletteRow(paletteIndex); }
+        else if (e.key === "Escape") { e.preventDefault(); closePalette(); }
+      });
+      document.addEventListener("keydown", e => {
+        const tag = document.activeElement && document.activeElement.tagName;
+        const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (document.activeElement && document.activeElement.isContentEditable);
+        const open = document.getElementById("palette").classList.contains("open");
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          if (open) closePalette(); else openPalette();
+        } else if (e.key === "/" && !typing && !open && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          openPalette();
+        } else if (e.key === "Escape") {
+          if (open) closePalette();
+          closeLevelCard();
+        }
+      });
+    })();
+
     function launchItem(item) {
+      recordPlay(item);
       // Websites die niet in de hub passen (bijv. Google Sites) openen meteen in een nieuw tabblad
       if (isNoEmbedItem(item)) {
         const w = window.open(item.url, "_blank");
@@ -2709,6 +2995,7 @@
       const favBtn = document.getElementById("heroFavBtn");
       const playBtn = document.getElementById("heroPlayBtn");
       const prev = document.getElementById("heroPreview");
+      document.getElementById("heroRandomBtn").style.display = all.length ? "inline-flex" : "none";
 
       if (gotd) {
         document.getElementById("heroTitle").textContent = gotd.title;
@@ -2751,6 +3038,10 @@
       if (currentTab === "favs") {
         area.appendChild(renderSection(title(favTab), favs, "Je hebt nog geen favorieten. Tik op het hartje bij een game."));
       } else {
+        if (currentTab === "all" && !q) {
+          const recentItems = getRecentItems();
+          if (recentItems.length) area.appendChild(renderSection(`${iconHtml("🕘")} Zojuist gespeeld`, recentItems, ""));
+        }
         if (currentTab === "all" && favs.length) {
           area.appendChild(renderSection(title(favTab), favs, ""));
         }
@@ -3902,6 +4193,7 @@
     applySearchVisible();
     fillCategorySelects();
     renderNav();
+    updateLevelChip();
     renderBanner();
     render();
     checkLockout();
