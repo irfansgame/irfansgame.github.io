@@ -1060,6 +1060,25 @@
 
     /* ===== Irfan AI ===== */
     #aiModal { z-index: 105; }
+    .ai-plus {
+      width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%;
+      background: rgba(255,255,255,0.08); border: 1px solid var(--line-2);
+      color: #fff; font-size: 1.5rem; font-weight: 700; line-height: 1;
+      display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.15s;
+    }
+    .ai-plus:hover { border-color: var(--acc); background: rgba(31,111,229,0.24); }
+    .ai-attach { display: none; padding: 8px 22px 0; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .ai-attach.show { display: flex; }
+    .ai-preview-chip {
+      display: inline-flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 14px;
+      background: rgba(255,255,255,0.07); border: 1px solid var(--line-2); font-size: 0.85rem;
+    }
+    .ai-preview-chip img, .ai-preview-chip video {
+      width: 44px; height: 44px; object-fit: cover; border-radius: 10px; background: #000;
+    }
+    .ai-bubble img, .ai-bubble video {
+      display: block; max-width: 100%; max-height: 240px; border-radius: 14px; margin-bottom: 8px; background: #000;
+    }
     .ai-panel {
       width: 100%; max-width: 760px; height: min(84vh, 760px); display: flex; flex-direction: column; overflow: hidden;
       border-radius: 30px; border: 1px solid var(--line-2); box-shadow: var(--shadow-lg);
@@ -1596,7 +1615,10 @@
       </div>
       <div class="ai-msgs" id="aiMsgs"></div>
       <div class="ai-chips" id="aiChips"></div>
+      <div class="ai-attach" id="aiAttach"></div>
       <div class="ai-input">
+        <input type="file" id="aiFile" accept="image/*,video/*" style="display:none;" onchange="handleAiFile(event)">
+     <button type="button" class="ai-plus" id="aiPlusBtn" onclick="document.getElementById('aiFile').click()" title="Foto of video kiezen">+</button>
         <textarea id="aiInput" rows="1" maxlength="600" placeholder="Typ je vraag..." onkeydown="aiKey(event)" oninput="aiGrow(this)"></textarea>
         <button type="button" class="btn pri" id="aiSend" onclick="sendAi()">Stuur</button>
       </div>
@@ -2939,12 +2961,13 @@
     })();
 
 
-    // ===== Irfan AI (praat met de Worker; de API-sleutel staat daar, niet hier) =====
+   // ===== Irfan AI (praat met de Worker; de API-sleutel staat daar, niet hier) =====
     const AI_CHAT_KEY = "irfanhub_ai_chat_v1";
     const AI_CHIPS = ["Raad een game aan 🎮", "Vertel een grapje 😄", "Help me met mijn huiswerk 📚", "Wat kun jij allemaal?"];
     let aiMessages = readJson(AI_CHAT_KEY, []).filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string").slice(-30);
     let aiBusy = false;
     let aiLastSend = 0;
+    let aiPendingMedia = null;
 
     function formatAi(text) {
       return String(text).split(/(```[\s\S]*?```)/g).map(part => {
@@ -2958,14 +2981,137 @@
       }).join("");
     }
 
+    function renderAiAttach(loadingText) {
+      const box = document.getElementById("aiAttach");
+      if (!box) return;
+      if (loadingText) {
+        box.classList.add("show");
+        box.innerHTML = `<div class="ai-preview-chip"><span>${escapeHtml(loadingText)}</span></div>`;
+        return;
+      }
+      if (!aiPendingMedia) {
+        box.classList.remove("show");
+        box.innerHTML = "";
+        return;
+      }
+      box.classList.add("show");
+      const thumb = aiPendingMedia.kind === "video"
+        ? `<video src="${escapeHtml(aiPendingMedia.preview)}" muted playsinline></video>`
+        : `<img src="${escapeHtml(aiPendingMedia.preview)}" alt="">`;
+      const label = aiPendingMedia.kind === "video"
+        ? `🎬 Video (${aiPendingMedia.duration || 0}s)`
+        : `📷 ${aiPendingMedia.name || "Foto"}`;
+      box.innerHTML = `
+        <div class="ai-preview-chip">
+          ${thumb}
+          <span>${escapeHtml(label)}</span>
+          <button type="button" class="icon-btn" onclick="clearAiMedia()" title="Verwijderen">✕</button>
+        </div>`;
+    }
+
+    function clearAiMedia() {
+      aiPendingMedia = null;
+      const f = document.getElementById("aiFile");
+      if (f) f.value = "";
+      renderAiAttach();
+    }
+
+    function resizeAiImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Kon foto niet lezen"));
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Ongeldige afbeelding"));
+          img.onload = () => {
+            const scale = Math.min(1, 800 / Math.max(img.width || 1, img.height || 1));
+            const c = document.createElement("canvas");
+            c.width = Math.max(1, Math.round(img.width * scale));
+            c.height = Math.max(1, Math.round(img.height * scale));
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            resolve(c.toDataURL("image/jpeg", 0.82));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function extractVideoFrames(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const vid = document.createElement("video");
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.preload = "auto";
+        vid.src = url;
+        vid.onerror = () => reject(new Error("Video kan niet worden afgespeeld (probeer MP4 of WebM)."));
+        vid.onloadedmetadata = async () => {
+          try {
+            const dur = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 1;
+            const marks = dur < 1.5 ? [dur * 0.25, dur * 0.75] : [dur * 0.1, dur * 0.35, dur * 0.65, dur * 0.9];
+            const frames = [];
+            for (const t of marks) {
+              await new Promise((res, rej) => {
+                const timer = setTimeout(() => rej(new Error("Video laden duurde te lang.")), 5000);
+                vid.onseeked = () => { clearTimeout(timer); res(); };
+                vid.currentTime = Math.min(dur - 0.05, Math.max(0, t));
+              });
+              const w = vid.videoWidth || 480;
+              const h = vid.videoHeight || 270;
+              const scale = Math.min(1, 512 / Math.max(w, h));
+              const c = document.createElement("canvas");
+              c.width = Math.max(1, Math.round(w * scale));
+              c.height = Math.max(1, Math.round(h * scale));
+              c.getContext("2d").drawImage(vid, 0, 0, c.width, c.height);
+              frames.push(c.toDataURL("image/jpeg", 0.74));
+            }
+            resolve({ preview: url, duration: Math.round(dur), frames });
+          } catch (err) {
+            reject(err);
+          }
+        };
+      });
+    }
+
+    async function handleAiFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        if (file.type.startsWith("image/")) {
+          renderAiAttach("📷 Foto voorbereiden...");
+          const dataUrl = await resizeAiImage(file);
+          aiPendingMedia = { kind: "image", name: file.name, frames: [dataUrl], preview: dataUrl };
+        } else if (file.type.startsWith("video/")) {
+          if (file.size > 60 * 1024 * 1024) throw new Error("Kies een video kleiner dan 60 MB.");
+          renderAiAttach("🎬 Video voorbereiden...");
+          const v = await extractVideoFrames(file);
+          aiPendingMedia = { kind: "video", name: file.name, duration: v.duration, frames: v.frames, preview: v.preview };
+        } else {
+          throw new Error("Kies alleen een foto of video.");
+        }
+        renderAiAttach();
+        document.getElementById("aiInput").focus();
+      } catch (err) {
+        clearAiMedia();
+        showToast("⚠️ " + err.message);
+      }
+    }
+
     function renderAi(typing, errorText) {
       const box = document.getElementById("aiMsgs");
       let html = "";
       if (!aiMessages.length && !typing) {
-        html = `<div class="ai-welcome"><div class="big">✨</div><b>Hoi! Ik ben Irfan AI</b>Stel me een vraag, vraag om een game-tip of laat me iets uitleggen.</div>`;
+        html = `<div class="ai-welcome"><div class="big">✨</div><b>Hoi! Ik ben Irfan AI</b>Stel me een vraag, of klik op <b>+</b> om over een foto of video te praten.</div>`;
       }
       aiMessages.forEach(m => {
-        html += `<div class="ai-row ${m.role === "user" ? "user" : "bot"}"><div class="ai-bubble">${formatAi(m.content)}</div></div>`;
+        let mediaHtml = "";
+        if (m.media && m.media.kind === "image") {
+          mediaHtml = `<img src="${escapeHtml(m.media.preview)}" alt="Foto">`;
+        } else if (m.media && m.media.kind === "video") {
+          mediaHtml = `<video src="${escapeHtml(m.media.preview)}" controls playsinline></video>`;
+        }
+        html += `<div class="ai-row ${m.role === "user" ? "user" : "bot"}"><div class="ai-bubble">${mediaHtml}${formatAi(m.content)}</div></div>`;
       });
       if (typing) html += `<div class="ai-row bot"><div class="ai-bubble"><span class="ai-typing"><i></i><i></i><i></i></span></div></div>`;
       if (errorText) html += `<div class="ai-row err"><div class="ai-bubble">${escapeHtml(errorText)}</div></div>`;
@@ -2979,6 +3125,7 @@
       if (!AI_ENDPOINT) return showToast("Irfan AI is nog niet ingesteld.");
       document.getElementById("aiModal").classList.add("open");
       renderAi(false);
+      renderAiAttach();
       setTimeout(() => document.getElementById("aiInput").focus(), 60);
     }
 
@@ -2988,6 +3135,7 @@
 
     function clearAi() {
       aiMessages = [];
+      clearAiMedia();
       localStorage.removeItem(AI_CHAT_KEY);
       renderAi(false);
     }
@@ -3008,27 +3156,53 @@
       return "Er ging iets mis. Probeer het nog eens.";
     }
 
+    function saveAiHistory() {
+      try {
+        const slim = aiMessages.slice(-30).map(m => ({
+          role: m.role,
+          content: m.media ? `[${m.media.kind === "video" ? "🎬 Video" : "📷 Foto"}] ${m.content}` : m.content
+        }));
+        localStorage.setItem(AI_CHAT_KEY, JSON.stringify(slim));
+      } catch (_) {}
+    }
+
     async function sendAi(preset) {
       if (activeBan) return;
       const input = document.getElementById("aiInput");
-      const text = String(typeof preset === "string" ? preset : input.value).trim().slice(0, 600);
-      if (!text || aiBusy) return;
+      const rawText = String(typeof preset === "string" ? preset : input.value).trim().slice(0, 600);
+      const media = typeof preset === "string" ? null : aiPendingMedia;
+      if ((!rawText && !media) || aiBusy) return;
       if (Date.now() - aiLastSend < 1200) return;
+
+      const text = rawText || (media.kind === "video" ? "Bekijk deze video en leg uit wat je ziet." : "Bekijk deze foto en leg uit wat je ziet.");
       aiLastSend = Date.now();
       aiBusy = true;
       document.getElementById("aiSend").disabled = true;
       input.value = "";
       aiGrow(input);
-      aiMessages.push({ role: "user", content: text });
+      if (media) clearAiMedia();
+
+      aiMessages.push({ role: "user", content: text, media });
       aiMessages = aiMessages.slice(-30);
       renderAi(true);
+
       let errorText = "";
       try {
+        const payloadMsgs = aiMessages.slice(-8).map((m, idx, arr) => {
+          const keepMedia = idx >= arr.length - 2;
+          return {
+            role: m.role,
+            content: m.content,
+            images: keepMedia && m.media ? m.media.frames : undefined,
+            videoSec: keepMedia && m.media && m.media.kind === "video" ? m.media.duration : undefined
+          };
+        });
+
         const res = await fetch(AI_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            messages: aiMessages.slice(-12),
+            messages: payloadMsgs,
             games: getVisibleItems().map(i => i.title).slice(0, 80)
           })
         });
@@ -3043,13 +3217,12 @@
       } catch (_) {
         errorText = "Geen verbinding met Irfan AI. Controleer je internet en probeer het opnieuw.";
       }
-      localStorage.setItem(AI_CHAT_KEY, JSON.stringify(aiMessages));
+      saveAiHistory();
       aiBusy = false;
       document.getElementById("aiSend").disabled = false;
       renderAi(false, errorText);
       input.focus();
     }
-
     function launchItem(item) {
       recordPlay(item);
       // Websites die niet in de hub passen (bijv. Google Sites) openen meteen in een nieuw tabblad
