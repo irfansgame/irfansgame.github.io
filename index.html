@@ -1057,6 +1057,46 @@
     }
     #toast.show { opacity: 1; transform: translate(-50%, 0); }
     @media (max-width: 900px) { .kbd-hint { display: none; } .header-right { width: 100%; } .header-right .srch { flex: 1; } }
+
+    /* ===== Irfan AI ===== */
+    #aiModal { z-index: 105; }
+    .ai-panel {
+      width: 100%; max-width: 760px; height: min(84vh, 760px); display: flex; flex-direction: column; overflow: hidden;
+      border-radius: 30px; border: 1px solid var(--line-2); box-shadow: var(--shadow-lg);
+      background: radial-gradient(520px 260px at 90% 0%, color-mix(in srgb, var(--acc) 20%, transparent), transparent 70%), linear-gradient(180deg, rgba(21,25,46,0.98), rgba(9,11,22,0.98));
+    }
+    .ai-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+    .ai-title { display: flex; align-items: center; gap: 14px; }
+    .ai-title b { display: block; font: 800 1.3rem 'Outfit', sans-serif; }
+    .ai-title small { color: var(--muted); }
+    .ai-badge { width: 46px; height: 46px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; background: linear-gradient(135deg, var(--acc), var(--acc-2)); box-shadow: 0 10px 26px -8px color-mix(in srgb, var(--acc) 85%, transparent); }
+    .ai-head-actions { display: flex; align-items: center; gap: 10px; }
+    .ai-msgs { flex: 1; overflow-y: auto; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+    .ai-row { display: flex; gap: 10px; max-width: 100%; }
+    .ai-row.user { justify-content: flex-end; }
+    .ai-bubble { max-width: 82%; padding: 12px 16px; border-radius: 20px; line-height: 1.55; font-size: 0.97rem; word-wrap: break-word; overflow-wrap: anywhere; }
+    .ai-row.user .ai-bubble { background: linear-gradient(135deg, var(--acc), var(--acc-2)); border-bottom-right-radius: 6px; }
+    .ai-row.bot .ai-bubble { background: rgba(255,255,255,0.07); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+    .ai-row.err .ai-bubble { background: rgba(239,68,68,0.14); border: 1px solid rgba(248,113,113,0.4); }
+    .ai-bubble pre { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: #050914; overflow-x: auto; font-size: 0.85rem; }
+    .ai-bubble code { padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,0.1); font-size: 0.88em; }
+    .ai-bubble pre code { padding: 0; background: none; }
+    .ai-typing { display: inline-flex; gap: 5px; padding: 4px 2px; }
+    .ai-typing i { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; animation: aiDot 1.1s infinite ease-in-out; }
+    .ai-typing i:nth-child(2) { animation-delay: 0.15s; }
+    .ai-typing i:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes aiDot { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-4px); } }
+    .ai-welcome { margin: auto; text-align: center; color: var(--muted); max-width: 420px; }
+    .ai-welcome .big { font-size: 2.6rem; margin-bottom: 8px; }
+    .ai-welcome b { display: block; color: #fff; font: 800 1.4rem 'Outfit', sans-serif; margin-bottom: 6px; }
+    .ai-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 22px 10px; }
+    .ai-chip { padding: 8px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; color: #e8ecff; cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid var(--line-2); transition: 0.15s; }
+    .ai-chip:hover { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 18%, transparent); }
+    .ai-input { display: flex; gap: 10px; align-items: flex-end; padding: 12px 22px 8px; border-top: 1px solid var(--line); }
+    .ai-input textarea { flex: 1; resize: none; max-height: 130px; padding: 12px 16px; border-radius: 18px; color: #fff; font-size: 1rem; outline: none; background: rgba(255,255,255,0.06); border: 1px solid var(--line-2); }
+    .ai-input textarea:focus { border-color: var(--acc); box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc) 22%, transparent); }
+    .ai-foot { padding: 4px 22px 14px; text-align: center; color: var(--muted); font-size: 0.74rem; }
+    @media (max-width: 700px) { .ai-panel { height: 94vh; border-radius: 24px; } .ai-bubble { max-width: 90%; } #aiModal { padding: 8px; } }
   </style>
 </head>
 <body>
@@ -1544,6 +1584,26 @@
     </div>
   </div>
 
+  <!-- Irfan AI -->
+  <div class="overlay" id="aiModal" onclick="if (event.target === this) closeAi()">
+    <div class="ai-panel">
+      <div class="ai-head">
+        <div class="ai-title"><span class="ai-badge">✨</span><div><b>Irfan AI</b><small>Vraag me alles, ik kan ook games aanraden</small></div></div>
+        <div class="ai-head-actions">
+          <button type="button" class="btn" onclick="clearAi()" title="Begin opnieuw">Wis gesprek</button>
+          <button type="button" class="admin-x" onclick="closeAi()" title="Sluiten">✕</button>
+        </div>
+      </div>
+      <div class="ai-msgs" id="aiMsgs"></div>
+      <div class="ai-chips" id="aiChips"></div>
+      <div class="ai-input">
+        <textarea id="aiInput" rows="1" maxlength="600" placeholder="Typ je vraag..." onkeydown="aiKey(event)" oninput="aiGrow(this)"></textarea>
+        <button type="button" class="btn pri" id="aiSend" onclick="sendAi()">Stuur</button>
+      </div>
+      <div class="ai-foot">Irfan AI is een AI en kan fouten maken. Deel geen persoonlijke gegevens.</div>
+    </div>
+  </div>
+
   <!-- Snel zoeken (Ctrl + K) -->
   <div class="overlay palette-overlay" id="palette" onclick="if (event.target === this) closePalette()">
     <div class="palette">
@@ -1598,6 +1658,11 @@
     const MASTER_NAME = "Irfan";   // jouw naam in het logboek
     const HELPER_DOMAIN = "irfanhub.app";
     const AUTH_ON = Boolean(FIREBASE_DB_URL && FIREBASE_API_KEY && MASTER_EMAIL);
+
+    // ===== Irfan AI =====
+    // Plak hier de URL van je Cloudflare Worker (bijv. https://irfan-ai.jouwnaam.workers.dev).
+    // Dit is GEEN API-sleutel: de sleutel staat veilig in Cloudflare en komt nooit in dit bestand.
+    const AI_ENDPOINT = "";
     const STORAGE_KEY = "custom_hub_items_v1";
     const FAV_KEY = "irfanhub_favs_v1";
     const GOTD_KEY = "irfanhub_gotd_v1";
@@ -1944,6 +2009,16 @@
           link.setAttribute("aria-label", "Jimfun");
           link.innerHTML = JF_LOGO;
           nav.appendChild(link);
+          if (AI_ENDPOINT) {
+            const ai = document.createElement("button");
+            ai.type = "button";
+            ai.className = "pill-btn icon-only";
+            ai.title = "Irfan AI";
+            ai.setAttribute("aria-label", "Irfan AI");
+            ai.innerHTML = `<span class="emo">✨</span>`;
+            ai.onclick = openAi;
+            nav.appendChild(ai);
+          }
         }
       });
       const cur = getTab(currentTab);
@@ -2792,6 +2867,7 @@
       const q = document.getElementById("paletteInput").value.trim().toLowerCase();
       const items = getVisibleItems();
       const cmds = [{ title: "Verras me", sub: "Open een willekeurige game", icon: "🎲", run: playRandom }];
+      if (AI_ENDPOINT) cmds.push({ title: "Irfan AI", sub: "Stel een vraag aan de AI", icon: "✨", run: openAi });
       tabsConfig.filter(t => t.visible).forEach(t => cmds.push({ title: t.name, sub: "Ga naar tab", icon: t.icon, run: () => setTab(t.id) }));
       if (!q) {
         const seen = new Set();
@@ -2857,9 +2933,122 @@
         } else if (e.key === "Escape") {
           if (open) closePalette();
           closeLevelCard();
+          closeAi();
         }
       });
     })();
+
+
+    // ===== Irfan AI (praat met de Worker; de API-sleutel staat daar, niet hier) =====
+    const AI_CHAT_KEY = "irfanhub_ai_chat_v1";
+    const AI_CHIPS = ["Raad een game aan 🎮", "Vertel een grapje 😄", "Help me met mijn huiswerk 📚", "Wat kun jij allemaal?"];
+    let aiMessages = readJson(AI_CHAT_KEY, []).filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string").slice(-30);
+    let aiBusy = false;
+    let aiLastSend = 0;
+
+    function formatAi(text) {
+      return String(text).split(/(```[\s\S]*?```)/g).map(part => {
+        if (part.startsWith("```") && part.endsWith("```") && part.length >= 6) {
+          return `<pre><code>${escapeHtml(part.slice(3, -3).replace(/^\w*\n/, "").trim())}</code></pre>`;
+        }
+        return escapeHtml(part)
+          .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+          .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
+          .replace(/\n/g, "<br>");
+      }).join("");
+    }
+
+    function renderAi(typing, errorText) {
+      const box = document.getElementById("aiMsgs");
+      let html = "";
+      if (!aiMessages.length && !typing) {
+        html = `<div class="ai-welcome"><div class="big">✨</div><b>Hoi! Ik ben Irfan AI</b>Stel me een vraag, vraag om een game-tip of laat me iets uitleggen.</div>`;
+      }
+      aiMessages.forEach(m => {
+        html += `<div class="ai-row ${m.role === "user" ? "user" : "bot"}"><div class="ai-bubble">${formatAi(m.content)}</div></div>`;
+      });
+      if (typing) html += `<div class="ai-row bot"><div class="ai-bubble"><span class="ai-typing"><i></i><i></i><i></i></span></div></div>`;
+      if (errorText) html += `<div class="ai-row err"><div class="ai-bubble">${escapeHtml(errorText)}</div></div>`;
+      box.innerHTML = html;
+      box.scrollTop = box.scrollHeight;
+      document.getElementById("aiChips").innerHTML = aiMessages.length ? "" :
+        AI_CHIPS.map(c => `<button type="button" class="ai-chip" onclick="sendAi(this.textContent)">${escapeHtml(c)}</button>`).join("");
+    }
+
+    function openAi() {
+      if (!AI_ENDPOINT) return showToast("Irfan AI is nog niet ingesteld.");
+      document.getElementById("aiModal").classList.add("open");
+      renderAi(false);
+      setTimeout(() => document.getElementById("aiInput").focus(), 60);
+    }
+
+    function closeAi() {
+      document.getElementById("aiModal").classList.remove("open");
+    }
+
+    function clearAi() {
+      aiMessages = [];
+      localStorage.removeItem(AI_CHAT_KEY);
+      renderAi(false);
+    }
+
+    function aiGrow(el) {
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, 130) + "px";
+    }
+
+    function aiKey(e) {
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendAi(); }
+    }
+
+    function aiErrorText(status, code) {
+      if (status === 429 || code === "rate" || code === "daily") return "Je stuurt te snel of de AI heeft het te druk. Probeer het over een paar minuten opnieuw.";
+      if (code === "anthropic_rate" || code === "overloaded") return "De AI is even druk bezig. Probeer het zo nog eens.";
+      if (code === "billing" || code === "auth" || code === "forbidden" || code === "model" || code === "no_key" || status === 500) return "Irfan AI is even niet beschikbaar. Hij wordt gerepareerd.";
+      return "Er ging iets mis. Probeer het nog eens.";
+    }
+
+    async function sendAi(preset) {
+      if (activeBan) return;
+      const input = document.getElementById("aiInput");
+      const text = String(typeof preset === "string" ? preset : input.value).trim().slice(0, 600);
+      if (!text || aiBusy) return;
+      if (Date.now() - aiLastSend < 1200) return;
+      aiLastSend = Date.now();
+      aiBusy = true;
+      document.getElementById("aiSend").disabled = true;
+      input.value = "";
+      aiGrow(input);
+      aiMessages.push({ role: "user", content: text });
+      aiMessages = aiMessages.slice(-30);
+      renderAi(true);
+      let errorText = "";
+      try {
+        const res = await fetch(AI_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            messages: aiMessages.slice(-12),
+            games: getVisibleItems().map(i => i.title).slice(0, 80)
+          })
+        });
+        let data = {};
+        try { data = await res.json(); } catch (_) {}
+        if (res.ok && data.reply) {
+          aiMessages.push({ role: "assistant", content: String(data.reply).slice(0, 4000) });
+        } else {
+          errorText = aiErrorText(res.status, data.code || data.error);
+          if (data.code) console.warn("Irfan AI fout:", res.status, data.code);
+        }
+      } catch (_) {
+        errorText = "Geen verbinding met Irfan AI. Controleer je internet en probeer het opnieuw.";
+      }
+      localStorage.setItem(AI_CHAT_KEY, JSON.stringify(aiMessages));
+      aiBusy = false;
+      document.getElementById("aiSend").disabled = false;
+      renderAi(false, errorText);
+      input.focus();
+    }
 
     function launchItem(item) {
       recordPlay(item);
