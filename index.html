@@ -1155,6 +1155,63 @@
       border-radius: 22px !important; padding: 10px !important;
       backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     }
+    /* ===== Avatar, 30-Track Lo-Fi Player & NL/EN Switcher ===== */
+    .hdr-pill-ico {
+      height: 44px; min-width: 44px; padding: 0 12px; border-radius: 999px; cursor: pointer;
+      font-size: 1.05rem; font-weight: 800; color: #fff; border: 1px solid var(--line-2);
+      background: rgba(255,255,255,0.06); display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: transform 0.2s, border-color 0.2s, background 0.2s; flex-shrink: 0;
+    }
+    .hdr-pill-ico:hover { transform: translateY(-1px); border-color: var(--acc); background: rgba(255,255,255,0.14); }
+    .hdr-pill-ico.playing { border-color: #34d399; box-shadow: 0 0 16px rgba(52,211,153,0.45); }
+    .av-mini {
+      width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 1rem; background: rgba(255,255,255,0.1); background-size: cover; background-position: center;
+      border: 2px solid var(--acc); flex-shrink: 0;
+    }
+    .av-name-txt { font-size: 0.84rem; max-width: 82px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    @media (max-width: 640px) { .av-name-txt { display: none; } }
+
+    /* Floating Lo-Fi Player Bar (bottom-left) */
+    .lofi-bar {
+      display: none; position: fixed; left: 18px; bottom: 18px; z-index: 45;
+      width: min(355px, calc(100vw - 36px));
+      background: rgba(11, 14, 26, 0.94); border: 1px solid var(--line-2);
+      border-radius: 20px; padding: 13px 15px; color: #fff;
+      box-shadow: 0 22px 60px rgba(0,0,0,0.8); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    }
+    .lofi-bar.open { display: block; }
+    .lofi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .lofi-title { font-weight: 800; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lofi-sub { font-size: 0.74rem; color: var(--muted); }
+    .lofi-ctrl { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+    .lofi-ctrl .btn { padding: 7px 11px; font-size: 0.85rem; }
+    .lofi-sel {
+      width: 100%; background: #050914; color: #fff; border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 10px; font-size: 0.84rem; outline: none; margin-bottom: 8px;
+    }
+    .lofi-foot { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--muted); }
+    .lofi-foot input[type="range"] { flex: 1; accent-color: var(--acc); cursor: pointer; }
+    #lofiViz { width: 64px; height: 20px; border-radius: 4px; background: rgba(255,255,255,0.04); flex-shrink: 0; }
+
+    /* Avatar Modal */
+    #avatarModal { z-index: 107; }
+    .av-preview {
+      display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 16px;
+      background: rgba(255,255,255,0.05); border: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .av-big {
+      width: 62px; height: 62px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 2rem;
+      background: #0b1222 center / cover no-repeat; border: 3px solid var(--acc);
+    }
+    .av-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-bottom: 12px; }
+    .av-opt {
+      aspect-ratio: 1; border-radius: 10px; border: 1px solid var(--border);
+      background: #050914; font-size: 1.25rem; cursor: pointer;
+    }
+    .av-opt.active { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 24%, #050914); }
+    @media (max-width: 500px) { .av-grid { grid-template-columns: repeat(4, 1fr); } }
   </style>
 </head>
 <body>
@@ -1198,6 +1255,12 @@
       <nav class="pill-nav" id="pillNav"></nav>
       <div class="header-right">
         <button type="button" class="theme-chip" id="themeBtn" onclick="openThemeModal()" title="Kies jouw achtergrond &amp; stijl">🎨</button>
+        <button type="button" class="hdr-pill-ico" id="langBtn" onclick="toggleHubLang()" title="Nederlands / English">🇳🇱</button>
+        <button type="button" class="hdr-pill-ico" id="lofiToggleBtn" onclick="toggleLofiBar()" title="Lo-Fi Muziek (30 nummers)">🎧</button>
+        <button type="button" class="hdr-pill-ico" id="avatarBtn" onclick="openAvatarModal()" title="Jouw Profiel &amp; Avatar">
+          <span class="av-mini" id="avHdrIco">😎</span>
+          <span class="av-name-txt" id="avHdrName">Profiel</span>
+        </button>
         <button type="button" class="level-chip" id="levelChip" onclick="openLevelCard()" title="Jouw level en streak"></button>
         <label class="srch">
           <span style="margin-right:8px;">🔍</span>
@@ -1704,6 +1767,71 @@
       <div class="dialog-actions">
         <button type="button" class="btn danger" id="thResetBtn">↺ Herstel Standaard</button>
         <button type="button" class="btn pri" onclick="closeThemeModal()">Klaar</button>
+      </div>
+    </div>
+  </div>
+  <!-- 30-Track Lo-Fi Music Bar -->
+  <div class="lofi-bar" id="lofiBar">
+    <div class="lofi-top">
+      <div style="min-width:0;">
+        <div class="lofi-title" id="lofiTitle">01. Rainy Amsterdam</div>
+        <div class="lofi-sub" id="lofiSub">Lo-Fi Radio • 30 No-Copyright Tracks</div>
+      </div>
+      <canvas id="lofiViz" width="64" height="20"></canvas>
+      <button type="button" class="icon-btn" id="lofiCloseBtn" title="Verbergen">✕</button>
+    </div>
+    <select class="lofi-sel" id="lofiTrackSel"></select>
+    <div class="lofi-ctrl">
+      <button type="button" class="btn" id="lofiPrevBtn" title="Vorige">⏮</button>
+      <button type="button" class="btn pri" id="lofiPlayBtn" style="flex:1;">▶ Play</button>
+      <button type="button" class="btn" id="lofiNextBtn" title="Volgende">⏭</button>
+      <button type="button" class="btn" id="lofiShuffleBtn" title="Shuffle">🔀</button>
+      <button type="button" class="btn" id="lofiRainBtn" title="Extra regen-geluid">🌧️</button>
+    </div>
+    <div class="lofi-foot">
+      <span>🔊</span>
+      <input type="range" id="lofiVol" min="0" max="1" step="0.05" value="0.6">
+      <span id="lofiVolTxt">60%</span>
+    </div>
+  </div>
+
+  <!-- Custom Avatar & Profile Modal -->
+  <div class="overlay" id="avatarModal" onclick="if (event.target === this) closeAvatarModal()">
+    <div class="dialog" style="max-width: 450px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="margin:0;" id="avModalTitle">👤 Jouw Profiel &amp; Avatar</h3>
+        <button type="button" class="admin-x" onclick="closeAvatarModal()">✕</button>
+      </div>
+      <div class="av-preview">
+        <div class="av-big" id="avBigPreview">😎</div>
+        <div style="min-width:0;">
+          <strong id="avNamePreview" style="display:block;font-size:1.1rem;">Speler</strong>
+          <small id="avBioPreview" style="color:var(--muted);">Klaar om te gamen!</small>
+        </div>
+      </div>
+      <div class="field">
+        <label for="avNameInput" id="avNameLbl">Naam (ook voor Chat)</label>
+        <input type="text" id="avNameInput" maxlength="24" placeholder="Jouw naam...">
+      </div>
+      <div class="field">
+        <label for="avBioInput" id="avBioLbl">Korte status</label>
+        <input type="text" id="avBioInput" maxlength="40" placeholder="Bijv. Klaar om te gamen!">
+      </div>
+      <div class="field">
+        <label id="avPickLbl">Kies een Avatar</label>
+        <div class="av-grid" id="avGrid"></div>
+        <div class="inline-row">
+          <button type="button" class="btn pri" onclick="document.getElementById('avFile').click()">🖼️ Eigen Foto</button>
+          <input type="file" id="avFile" accept="image/*" style="display:none;">
+          <button type="button" class="btn danger" id="avClearPhoto">✕ Reset Foto</button>
+        </div>
+      </div>
+      <div class="field">
+        <label id="avRingLbl">Ring Kleur</label>
+        <div class="th-dots" id="avColors"></div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn pri" onclick="closeAvatarModal()">Klaar</button>
       </div>
     </div>
   </div>
@@ -3711,6 +3839,462 @@
       document.getElementById("thResetBtn").onclick = () => { theme = { preset: "default", customBg: "", blur: 0, dim: 35, accent: "", tileStyle: "default" }; localStorage.removeItem(KEY); applyUserTheme(); renderThemeModal(); };
 
       applyUserTheme();
+    })();
+    // ===== #12 Avatar + #13 30-Track Lo-Fi Player + #15 NL/EN Switcher =====
+    (() => {
+      // ---------- A) CUSTOM AVATAR & PROFILE ----------
+      const AV_KEY = "irfanhub_avatar_v1";
+      const AV_ICONS = ["😎","🎮","🚀","🦊","🐱","👾","👑","⚡","🔥","🎧","🐉","🥷","🌙","⭐","🏀","🧠"];
+      const AV_COLORS = ["#1f6fe5","#8b5cf6","#ec4899","#ef4444","#f59e0b","#22c55e","#06b6d4","#ffffff"];
+      let av = { icon: "😎", photo: "", ring: "#1f6fe5", bio: "Klaar om te gamen!" };
+      try { const s = JSON.parse(localStorage.getItem(AV_KEY) || "null"); if (s) av = { ...av, ...s }; } catch (_) {}
+
+      function getAvName() { return localStorage.getItem("irfanhub_vname_v1") || ""; }
+      function saveAv() { try { localStorage.setItem(AV_KEY, JSON.stringify(av)); } catch (_) {} }
+
+      function applyAvatarUI() {
+        const hdrIco = document.getElementById("avHdrIco");
+        const hdrName = document.getElementById("avHdrName");
+        const big = document.getElementById("avBigPreview");
+        const namePv = document.getElementById("avNamePreview");
+        const bioPv = document.getElementById("avBioPreview");
+        const nm = getAvName();
+
+        if (hdrIco) {
+          hdrIco.style.borderColor = av.ring;
+          if (av.photo) { hdrIco.style.backgroundImage = `url("${av.photo}")`; hdrIco.textContent = ""; }
+          else { hdrIco.style.backgroundImage = ""; hdrIco.textContent = av.icon; }
+        }
+        if (hdrName) hdrName.textContent = nm || (hubLang === "en" ? "Profile" : "Profiel");
+        if (big) {
+          big.style.borderColor = av.ring;
+          if (av.photo) { big.style.backgroundImage = `url("${av.photo}")`; big.textContent = ""; }
+          else { big.style.backgroundImage = ""; big.textContent = av.icon; }
+        }
+        if (namePv) namePv.textContent = nm || (hubLang === "en" ? "Player" : "Speler");
+        if (bioPv) bioPv.textContent = av.bio || "";
+      }
+
+      function renderAvatarModal() {
+        document.getElementById("avNameInput").value = getAvName();
+        document.getElementById("avBioInput").value = av.bio || "";
+        const grid = document.getElementById("avGrid");
+        grid.innerHTML = AV_ICONS.map(ic =>
+          `<button type="button" class="av-opt ${!av.photo && av.icon === ic ? "active" : ""}" data-ic="${ic}">${ic}</button>`
+        ).join("");
+        grid.querySelectorAll("[data-ic]").forEach(b => {
+          b.onclick = () => { av.icon = b.getAttribute("data-ic"); av.photo = ""; saveAv(); applyAvatarUI(); renderAvatarModal(); };
+        });
+        const cols = document.getElementById("avColors");
+        cols.innerHTML = AV_COLORS.map(c =>
+          `<span class="th-dot ${av.ring === c ? "active" : ""}" style="background:${c};width:24px;height:24px;border-radius:50%;display:inline-block;cursor:pointer;border:2px solid ${av.ring === c ? "#fff" : "rgba(255,255,255,0.25)"};" data-rc="${c}"></span>`
+        ).join("");
+        cols.querySelectorAll("[data-rc]").forEach(s => {
+          s.onclick = () => { av.ring = s.getAttribute("data-rc"); saveAv(); applyAvatarUI(); renderAvatarModal(); };
+        });
+        applyAvatarUI();
+      }
+
+      window.openAvatarModal = () => { renderAvatarModal(); document.getElementById("avatarModal").classList.add("open"); };
+      window.closeAvatarModal = () => { document.getElementById("avatarModal").classList.remove("open"); };
+
+      document.getElementById("avNameInput").oninput = (e) => {
+        const val = e.target.value.trim();
+        if (val) localStorage.setItem("irfanhub_vname_v1", val);
+        else localStorage.removeItem("irfanhub_vname_v1");
+        applyAvatarUI();
+      };
+      document.getElementById("avBioInput").oninput = (e) => { av.bio = e.target.value; saveAv(); applyAvatarUI(); };
+      document.getElementById("avClearPhoto").onclick = () => { av.photo = ""; saveAv(); applyAvatarUI(); renderAvatarModal(); };
+      document.getElementById("avFile").onchange = (e) => {
+        const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          const im = new Image();
+          im.onload = () => {
+            const c = document.createElement("canvas"); c.width = 128; c.height = 128;
+            const sc = Math.max(128 / im.width, 128 / im.height), dw = im.width * sc, dh = im.height * sc;
+            c.getContext("2d").drawImage(im, (128 - dw) / 2, (128 - dh) / 2, dw, dh);
+            av.photo = c.toDataURL("image/jpeg", 0.85); saveAv(); applyAvatarUI(); renderAvatarModal();
+          };
+          im.src = r.result;
+        };
+        r.readAsDataURL(f);
+      };
+
+      // ---------- B) NL / EN LANGUAGE SWITCHER ----------
+      const LANG_KEY = "irfanhub_lang_v1";
+      let hubLang = localStorage.getItem(LANG_KEY) || "nl";
+
+      const EN_SEC_MAP = { "Alles": "All", "Games": "Games", "Apps": "Apps", "Favorieten": "Favorites", "Zojuist gespeeld": "Recently played" };
+      const NL_SEC_MAP = { "All": "Alles", "Games": "Games", "Apps": "Apps", "Favorites": "Favorieten", "Recently played": "Zojuist gespeeld" };
+
+      function applyHubLanguage() {
+        const en = hubLang === "en";
+        const lb = document.getElementById("langBtn");
+        if (lb) lb.textContent = en ? "🇬🇧" : "🇳🇱";
+
+        const srch = document.getElementById("search");
+        if (srch) srch.placeholder = en ? "Search..." : "Zoeken...";
+        const lbl = document.querySelector(".gotd-label");
+        if (lbl) lbl.textContent = en ? "GAME OF THE DAY" : "GAME VAN DE DAG";
+        const playBtn = document.getElementById("heroPlayBtn");
+        if (playBtn) playBtn.textContent = en ? "Play now" : "Nu spelen";
+        const heroTitle = document.getElementById("heroTitle");
+        if (heroTitle && (heroTitle.textContent === "Nog geen game toegevoegd" || heroTitle.textContent === "No games added yet")) {
+          heroTitle.textContent = en ? "No games added yet" : "Nog geen game toegevoegd";
+        }
+        const foot = document.querySelector(".site-footer");
+        if (foot) foot.textContent = en ? "Made by Irfan · IrfanGames Hub" : "Gemaakt door Irfan · IrfanGames Hub";
+
+        document.querySelectorAll("#contentArea h2").forEach(h2 => {
+          h2.childNodes.forEach(n => {
+            if (n.nodeType === 3 && n.textContent.trim()) {
+              const t = n.textContent.trim();
+              const rep = en ? EN_SEC_MAP[t] : NL_SEC_MAP[t];
+              if (rep) n.textContent = " " + rep + " ";
+            }
+          });
+          const eb = h2.querySelector(".sec-edit");
+          if (eb) eb.textContent = en ? "✎ Edit" : "✎ Bewerk";
+        });
+
+        document.querySelectorAll("#contentArea .empty-note").forEach(n => {
+          if (en) {
+            n.textContent = n.textContent
+              .replace("Nog niets in ", "Nothing in ")
+              .replace("Je hebt nog geen favorieten. Tik op het hartje bij een game.", "No favorites yet. Tap the heart on a game.");
+          } else {
+            n.textContent = n.textContent
+              .replace("Nothing in ", "Nog niets in ")
+              .replace("No favorites yet. Tap the heart on a game.", "Je hebt nog geen favorieten. Tik op het hartje bij een game.");
+          }
+        });
+
+        const avTitle = document.getElementById("avModalTitle");
+        if (avTitle) avTitle.textContent = en ? "👤 Your Profile & Avatar" : "👤 Jouw Profiel & Avatar";
+        const avNL = document.getElementById("avNameLbl");
+        if (avNL) avNL.textContent = en ? "Nickname (also used in Chat)" : "Naam (ook voor Chat)";
+        const avBL = document.getElementById("avBioLbl");
+        if (avBL) avBL.textContent = en ? "Short Status" : "Korte status";
+        const avPL = document.getElementById("avPickLbl");
+        if (avPL) avPL.textContent = en ? "Choose an Avatar" : "Kies een Avatar";
+        const avRL = document.getElementById("avRingLbl");
+        if (avRL) avRL.textContent = en ? "Ring Color" : "Ring Kleur";
+
+        applyAvatarUI();
+      }
+
+      window.toggleHubLang = () => {
+        hubLang = hubLang === "nl" ? "en" : "nl";
+        localStorage.setItem(LANG_KEY, hubLang);
+        applyHubLanguage();
+      };
+
+      const _origRender = window.render;
+      if (typeof _origRender === "function") {
+        window.render = function () {
+          _origRender.apply(this, arguments);
+          applyHubLanguage();
+        };
+      }
+
+      // ---------- C) 30-TRACK HUMAN LO-FI MUSIC ENGINE ----------
+      // [Titel, Stijl, BPM, Instrument ('rhodes'|'piano'|'guitar'|'pad'), Drums ('lofi'|'soft'|'pulse'|'none'), Regen, Akkoorden]
+      const C1 = [[220,261.63,329.63,392],[174.61,220,261.63,329.63],[130.81,164.81,196,246.94],[196,246.94,293.66,349.23]];
+      const C2 = [[174.61,220,261.63,329.63],[164.81,196,246.94,293.66],[146.83,174.61,220,261.63],[130.81,164.81,196,246.94]];
+      const C3 = [[146.83,174.61,220,261.63],[116.54,146.83,174.61,220],[174.61,220,261.63,329.63],[130.81,164.81,196,293.66]];
+      const C4 = [[196,246.94,293.66,369.99],[164.81,196,246.94,293.66],[130.81,164.81,196,246.94],[146.83,185,220,261.63]];
+      const C5 = [[155.56,196,233.08,293.66],[130.81,155.56,196,233.08],[103.83,130.81,155.56,196],[116.54,146.83,174.61,233.08]];
+
+      const LOFI_TRACKS = [
+        ["01. Rainy Amsterdam",        "Chill Rhodes",  72, "rhodes", "lofi",  true,  C1],
+        ["02. Midnight Tea",           "Soft Piano",    70, "piano",  "soft",  false, C2],
+        ["03. Neon Study Desk",        "Lofi Beat",     78, "rhodes", "lofi",  false, C3],
+        ["04. Warm Blanket",           "Guitar & Rain", 68, "guitar", "soft",  true,  C1],
+        ["05. Tokyo Train Window",     "City Lofi",     82, "rhodes", "lofi",  false, C4],
+        ["06. Starlight Library",      "Dreamy Piano",  74, "piano",  "none",  false, C5],
+        ["07. Cozy Fireplace",         "Warm Guitar",   66, "guitar", "soft",  false, C2],
+        ["08. Late Night Homework",    "Study Pulse",   80, "rhodes", "pulse", false, C5],
+        ["09. Sunday Morning Coffee",  "Acoustic",      76, "guitar", "lofi",  false, C4],
+        ["10. Purple Cloud Drift",     "Ambient Pad",   71, "pad",    "soft",  true,  C1],
+        ["11. Retro Cassette",         "Jazz Keys",     84, "rhodes", "lofi",  false, C2],
+        ["12. Quiet Rooftop",          "Rainy Piano",   75, "piano",  "soft",  true,  C5],
+        ["13. Golden Memories",        "Grand Piano",   72, "piano",  "none",  false, C1],
+        ["14. Moonlight Bicycle",      "Chill Guitar",  86, "guitar", "lofi",  false, C3],
+        ["15. Velvet Dreams",          "Deep Chill",    65, "pad",    "none",  true,  C2],
+        ["16. School Break Chill",     "Upbeat Lofi",   88, "rhodes", "lofi",  false, C4],
+        ["17. Soft Autumn Leaves",     "Guitar & Rain", 73, "guitar", "soft",  true,  C4],
+        ["18. Digital Horizon",        "Study Synth",   90, "pad",    "pulse", false, C3],
+        ["19. Peaceful Harbor",        "Piano & Rain",  69, "piano",  "none",  true,  C1],
+        ["20. Sunset Skateboard",      "Bright Lofi",   92, "guitar", "lofi",  false, C1],
+        ["21. Candlelight Notes",      "Solo Piano",    67, "piano",  "none",  false, C3],
+        ["22. Blueberry Soda",         "Jazzy Lofi",    85, "rhodes", "lofi",  false, C5],
+        ["23. Snow on the Window",     "Winter Piano",  70, "piano",  "soft",  true,  C2],
+        ["24. Arcade Chillzone",       "Chill Groove",  89, "rhodes", "pulse", false, C3],
+        ["25. Lavender Mist",          "Dream Pad",     72, "pad",    "soft",  false, C5],
+        ["26. Late Bus Home",          "Rainy Beat",    79, "rhodes", "lofi",  true,  C4],
+        ["27. Focus Flow State",       "Study Acoustic",83, "guitar", "pulse", false, C4],
+        ["28. Ocean Breeze",           "Calm Guitar",   74, "guitar", "none",  false, C1],
+        ["29. Starry Rooftop",         "Night Beat",    77, "piano",  "lofi",  false, C5],
+        ["30. Golden Sunrise",         "Warm Finale",   76, "piano",  "soft",  false, C4]
+      ];
+
+      let lofiIdx = Number(localStorage.getItem("irfanhub_lofi_idx") || 0) % LOFI_TRACKS.length;
+      let lofiVol = Number(localStorage.getItem("irfanhub_lofi_vol") || 0.6);
+      let lofiPlaying = false, lofiShuffle = false, lofiRainExtra = false;
+      let ac = null, bus = null, dry = null, wet = null, analyser = null, freqArr = null, noiseBuf = null, rainNode = null, rainGain = null;
+      let schedTimer = null, nextT = 0, step = 0;
+      const pluckMap = new Map();
+
+      function makeHall(ctx) {
+        const sr = ctx.sampleRate, len = Math.floor(sr * 2.1), b = ctx.createBuffer(2, len, sr);
+        for (let ch = 0; ch < 2; ch++) {
+          const d = b.getChannelData(ch); let lp = 0;
+          for (let i = 0; i < len; i++) { lp = lp * 0.72 + (Math.random() * 2 - 1) * 0.28; d[i] = lp * Math.pow(1 - i / len, 2.7) * 0.6; }
+        }
+        return b;
+      }
+
+      function initLofiAudio() {
+        if (!ac) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          ac = new AC();
+          bus = ac.createGain(); bus.gain.value = lofiVol;
+          analyser = ac.createAnalyser(); analyser.fftSize = 32; freqArr = new Uint8Array(analyser.frequencyBinCount);
+          const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3;
+          bus.connect(analyser); analyser.connect(comp); comp.connect(ac.destination);
+
+          dry = ac.createGain(); dry.gain.value = 0.78; dry.connect(bus);
+          const conv = ac.createConvolver(); conv.buffer = makeHall(ac);
+          wet = ac.createGain(); wet.gain.value = 0.45; wet.connect(conv); conv.connect(bus);
+
+          noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+          const nd = noiseBuf.getChannelData(0);
+          for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+        }
+        if (ac.state === "suspended") ac.resume();
+      }
+
+      function updateRainBed(on) {
+        if (!ac) return;
+        if (on && !rainNode) {
+          rainNode = ac.createBufferSource(); rainNode.buffer = noiseBuf; rainNode.loop = true;
+          const lp = ac.createBiquadFilter(); lp.type = "bandpass"; lp.frequency.value = 1150; lp.Q.value = 0.5;
+          rainGain = ac.createGain(); rainGain.gain.value = 0.032;
+          rainNode.connect(lp); lp.connect(rainGain); rainGain.connect(bus);
+          rainNode.start();
+        } else if (!on && rainNode) {
+          try { rainNode.stop(); } catch (_) {}
+          rainNode = null; rainGain = null;
+        }
+      }
+
+      function getPluck(freq) {
+        const k = Math.round(freq * 10); if (pluckMap.has(k)) return pluckMap.get(k);
+        const sr = ac.sampleRate, len = Math.floor(sr * 2.0), buf = ac.createBuffer(1, len, sr), out = buf.getChannelData(0);
+        const period = Math.max(4, Math.round(sr / freq)), dl = new Float32Array(period);
+        let lp = 0; for (let i = 0; i < period; i++) { lp = lp * 0.62 + (Math.random() * 2 - 1) * 0.38; dl[i] = lp * 0.68 + Math.sin(2 * Math.PI * i / period) * 0.32; }
+        const damp = Math.pow(0.18, 1 / Math.max(40, freq * 1.9));
+        let idx = 0, prev = 0;
+        for (let i = 0; i < len; i++) {
+          const c = dl[idx], n = dl[(idx + 1) % period], f = prev * 0.45 + 0.5 * (c + n) * 0.55;
+          prev = f; dl[idx] = f * damp; out[i] = c; idx = (idx + 1) % period;
+        }
+        if (pluckMap.size > 60) pluckMap.clear();
+        pluckMap.set(k, buf); return buf;
+      }
+
+      function hitKey(t, freq, dur, vel, warm) {
+        const tm = Math.max(ac.currentTime, t + (Math.random() - 0.5) * 0.014);
+        const g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, tm); g.gain.linearRampToValueAtTime(vel, tm + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, tm + dur);
+        const lp = ac.createBiquadFilter(); lp.type = "lowpass";
+        lp.frequency.setValueAtTime(warm ? Math.min(1800, freq * 3.5) : Math.min(3800, freq * 5.5), tm);
+        lp.frequency.exponentialRampToValueAtTime(Math.max(260, freq * 1.4), tm + dur);
+        lp.connect(g); g.connect(dry);
+        const s = ac.createGain(); s.gain.value = 0.45; g.connect(s); s.connect(wet);
+        [[1, 0.65, 0], [2, 0.22, 1.2], [3, 0.07, -0.8]].forEach(([m, a, d]) => {
+          const o = ac.createOscillator(); o.type = m === 1 ? "triangle" : "sine";
+          o.frequency.setValueAtTime(freq * m, tm); if (d) o.detune.setValueAtTime(d, tm);
+          const hg = ac.createGain(); hg.gain.setValueAtTime(a, tm);
+          o.connect(hg); hg.connect(lp); o.start(tm); o.stop(tm + dur + 0.05);
+        });
+      }
+
+      function hitGuitar(t, freq, vel) {
+        const tm = Math.max(ac.currentTime, t + (Math.random() - 0.5) * 0.015);
+        const s = ac.createBufferSource(); s.buffer = getPluck(freq);
+        const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(2200, tm);
+        const g = ac.createGain(); g.gain.setValueAtTime(vel, tm); g.gain.exponentialRampToValueAtTime(0.0008, tm + 1.9);
+        s.connect(lp); lp.connect(g); g.connect(dry);
+        const ws = ac.createGain(); ws.gain.value = 0.42; g.connect(ws); ws.connect(wet);
+        s.start(tm);
+      }
+
+      function hitPad(t, freqs, dur, vel) {
+        freqs.forEach(f => {
+          [-6, 6].forEach(det => {
+            const o = ac.createOscillator(); o.type = "triangle";
+            o.frequency.setValueAtTime(f, t); o.detune.setValueAtTime(det, t);
+            const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 780;
+            const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(vel / freqs.length, t + dur * 0.35);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            o.connect(lp); lp.connect(g); g.connect(dry); g.connect(wet);
+            o.start(t); o.stop(t + dur + 0.06);
+          });
+        });
+      }
+
+      function hitDrum(t, type) {
+        if (type === "kick") {
+          const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine";
+          o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(36, t + 0.16);
+          g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+          o.connect(g); g.connect(dry); o.start(t); o.stop(t + 0.3);
+        } else {
+          const s = ac.createBufferSource(); s.buffer = noiseBuf;
+          const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = type === "snare" ? 1700 : 5400;
+          const g = ac.createGain(); g.gain.setValueAtTime(type === "snare" ? 0.055 : 0.018, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + (type === "snare" ? 0.11 : 0.045));
+          s.connect(bp); bp.connect(g); g.connect(dry); g.connect(wet);
+          s.start(t); s.stop(t + 0.14);
+        }
+      }
+
+      function scheduleLofiStep(tr, sIdx, t) {
+        const [, , , inst, drums, , chords] = tr;
+        const bar = Math.floor(sIdx / 8) % 4, beat = sIdx % 8;
+        const swing = (drums === "lofi" && beat % 2 === 1) ? 0.025 : 0;
+        const tm = t + swing, ch = chords[bar];
+
+        if (beat === 0) {
+          hitKey(tm, ch[0] / 2, 1.8, 0.14, true); // Warm bass root
+          if (inst === "pad") hitPad(tm, ch, 2.5, 0.09);
+          else ch.forEach((f, i) => {
+            if (inst === "guitar") hitGuitar(tm + i * 0.03, f, 0.16);
+            else hitKey(tm + i * 0.025, f, 1.9, 0.10, inst === "rhodes");
+          });
+        }
+        if (beat === 2 || beat === 5 || beat === 7) {
+          const note = ch[(beat + bar) % ch.length] * (beat === 7 ? 2 : 1);
+          if (inst === "guitar") hitGuitar(tm, note, 0.14);
+          else hitKey(tm, note, 1.0, 0.075, inst === "rhodes");
+        }
+
+        if (drums === "lofi") {
+          if (beat === 0 || beat === 3) hitDrum(tm, "kick");
+          if (beat === 4) hitDrum(tm, "snare");
+          if (beat % 2 === 1) hitDrum(tm, "hat");
+        } else if (drums === "soft") {
+          if (beat === 0) hitDrum(tm, "kick");
+          if (beat === 4) hitDrum(tm, "hat");
+        } else if (drums === "pulse") {
+          if (beat % 2 === 0) hitDrum(tm, "kick");
+          if (beat === 4) hitDrum(tm, "snare");
+        }
+      }
+
+      function startLofi() {
+        initLofiAudio();
+        stopLofi(false);
+        const tr = LOFI_TRACKS[lofiIdx];
+        const stepSec = 30 / tr[2];
+        lofiPlaying = true;
+        step = 0;
+        nextT = ac.currentTime + 0.04;
+        updateRainBed(tr[5] || lofiRainExtra);
+        schedTimer = setInterval(() => {
+          if (!lofiPlaying || !ac) return;
+          while (nextT < ac.currentTime + 0.25) {
+            scheduleLofiStep(LOFI_TRACKS[lofiIdx], step, nextT);
+            nextT += stepSec;
+            step++;
+            if (step >= 128) {
+              step = 0;
+              lofiIdx = lofiShuffle ? Math.floor(Math.random() * LOFI_TRACKS.length) : (lofiIdx + 1) % LOFI_TRACKS.length;
+              localStorage.setItem("irfanhub_lofi_idx", String(lofiIdx));
+              updateLofiUI();
+              updateRainBed(LOFI_TRACKS[lofiIdx][5] || lofiRainExtra);
+            }
+          }
+        }, 50);
+        updateLofiUI();
+      }
+
+      function stopLofi(updateUI = true) {
+        lofiPlaying = false;
+        if (schedTimer) { clearInterval(schedTimer); schedTimer = null; }
+        updateRainBed(false);
+        if (updateUI) updateLofiUI();
+      }
+
+      function updateLofiUI() {
+        const tr = LOFI_TRACKS[lofiIdx];
+        document.getElementById("lofiTitle").textContent = tr[0];
+        document.getElementById("lofiSub").textContent = `${tr[1]} • ${tr[2]} BPM • Track ${lofiIdx + 1}/30`;
+        document.getElementById("lofiTrackSel").value = String(lofiIdx);
+        document.getElementById("lofiPlayBtn").textContent = lofiPlaying ? "⏸ Pause" : "▶ Play";
+        document.getElementById("lofiToggleBtn").classList.toggle("playing", lofiPlaying);
+        document.getElementById("lofiShuffleBtn").style.borderColor = lofiShuffle ? "var(--acc)" : "";
+        document.getElementById("lofiRainBtn").style.borderColor = lofiRainExtra ? "var(--acc)" : "";
+      }
+
+      const sel = document.getElementById("lofiTrackSel");
+      sel.innerHTML = LOFI_TRACKS.map((t, i) => `<option value="${i}">${t[0]} (${t[1]})</option>`).join("");
+      sel.onchange = () => { lofiIdx = Number(sel.value); localStorage.setItem("irfanhub_lofi_idx", String(lofiIdx)); if (lofiPlaying) startLofi(); else updateLofiUI(); };
+
+      window.toggleLofiBar = () => document.getElementById("lofiBar").classList.toggle("open");
+      document.getElementById("lofiCloseBtn").onclick = () => document.getElementById("lofiBar").classList.remove("open");
+      document.getElementById("lofiPlayBtn").onclick = () => { if (lofiPlaying) stopLofi(); else startLofi(); };
+      document.getElementById("lofiNextBtn").onclick = () => {
+        lofiIdx = lofiShuffle ? Math.floor(Math.random() * LOFI_TRACKS.length) : (lofiIdx + 1) % LOFI_TRACKS.length;
+        localStorage.setItem("irfanhub_lofi_idx", String(lofiIdx));
+        if (lofiPlaying) startLofi(); else updateLofiUI();
+      };
+      document.getElementById("lofiPrevBtn").onclick = () => {
+        lofiIdx = (lofiIdx - 1 + LOFI_TRACKS.length) % LOFI_TRACKS.length;
+        localStorage.setItem("irfanhub_lofi_idx", String(lofiIdx));
+        if (lofiPlaying) startLofi(); else updateLofiUI();
+      };
+      document.getElementById("lofiShuffleBtn").onclick = () => { lofiShuffle = !lofiShuffle; updateLofiUI(); };
+      document.getElementById("lofiRainBtn").onclick = () => { lofiRainExtra = !lofiRainExtra; if (lofiPlaying) updateRainBed(LOFI_TRACKS[lofiIdx][5] || lofiRainExtra); updateLofiUI(); };
+
+      const volIn = document.getElementById("lofiVol");
+      volIn.value = lofiVol;
+      document.getElementById("lofiVolTxt").textContent = Math.round(lofiVol * 100) + "%";
+      volIn.oninput = () => {
+        lofiVol = Number(volIn.value);
+        localStorage.setItem("irfanhub_lofi_vol", String(lofiVol));
+        document.getElementById("lofiVolTxt").textContent = Math.round(lofiVol * 100) + "%";
+        if (bus && ac) bus.gain.setValueAtTime(lofiVol, ac.currentTime);
+      };
+
+      (function vizLoop() {
+        const vc = document.getElementById("lofiViz");
+        if (vc) {
+          const vx = vc.getContext("2d"); vx.clearRect(0, 0, vc.width, vc.height);
+          const bars = 12, bw = vc.width / bars;
+          if (analyser && freqArr && lofiPlaying) {
+            analyser.getByteFrequencyData(freqArr);
+            for (let i = 0; i < bars; i++) {
+              const h = Math.max(2, (freqArr[i] / 255) * (vc.height - 2));
+              vx.fillStyle = i % 2 === 0 ? "#34d399" : "#38bdf8";
+              vx.fillRect(i * bw + 1, vc.height - h, bw - 2, h);
+            }
+          } else {
+            vx.fillStyle = "rgba(255,255,255,0.16)";
+            for (let i = 0; i < bars; i++) vx.fillRect(i * bw + 1, vc.height - 3, bw - 2, 2);
+          }
+        }
+        requestAnimationFrame(vizLoop);
+      })();
+
+      updateLofiUI();
+      applyAvatarUI();
+      applyHubLanguage();
     })();
   </script>
 </body>
