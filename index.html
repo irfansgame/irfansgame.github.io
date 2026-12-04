@@ -1060,25 +1060,6 @@
 
     /* ===== Irfan AI ===== */
     #aiModal { z-index: 105; }
-    .ai-plus {
-      width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%;
-      background: rgba(255,255,255,0.08); border: 1px solid var(--line-2);
-      color: #fff; font-size: 1.5rem; font-weight: 700; line-height: 1;
-      display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.15s;
-    }
-    .ai-plus:hover { border-color: var(--acc); background: rgba(31,111,229,0.24); }
-    .ai-attach { display: none; padding: 8px 22px 0; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .ai-attach.show { display: flex; }
-    .ai-preview-chip {
-      display: inline-flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 14px;
-      background: rgba(255,255,255,0.07); border: 1px solid var(--line-2); font-size: 0.85rem;
-    }
-    .ai-preview-chip img, .ai-preview-chip video {
-      width: 44px; height: 44px; object-fit: cover; border-radius: 10px; background: #000;
-    }
-    .ai-bubble img, .ai-bubble video {
-      display: block; max-width: 100%; max-height: 240px; border-radius: 14px; margin-bottom: 8px; background: #000;
-    }
     .ai-panel {
       width: 100%; max-width: 760px; height: min(84vh, 760px); display: flex; flex-direction: column; overflow: hidden;
       border-radius: 30px; border: 1px solid var(--line-2); box-shadow: var(--shadow-lg);
@@ -1116,6 +1097,64 @@
     .ai-input textarea:focus { border-color: var(--acc); box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc) 22%, transparent); }
     .ai-foot { padding: 4px 22px 14px; text-align: center; color: var(--muted); font-size: 0.74rem; }
     @media (max-width: 700px) { .ai-panel { height: 94vh; border-radius: 24px; } .ai-bubble { max-width: 90%; } #aiModal { padding: 8px; } }
+    .ai-plus {
+      width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%;
+      background: rgba(255,255,255,0.08); border: 1px solid var(--line-2);
+      color: #fff; font-size: 1.5rem; font-weight: 700; line-height: 1;
+      display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.15s;
+    }
+    .ai-plus:hover { border-color: var(--acc); background: rgba(31,111,229,0.24); }
+    .ai-attach { display: none; padding: 8px 22px 0; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .ai-attach.show { display: flex; }
+    .ai-preview-chip {
+      display: inline-flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 14px;
+      background: rgba(255,255,255,0.07); border: 1px solid var(--line-2); font-size: 0.85rem;
+    }
+    .ai-preview-chip img, .ai-preview-chip video {
+      width: 44px; height: 44px; object-fit: cover; border-radius: 10px; background: #000;
+    }
+    .ai-bubble img, .ai-bubble video {
+      display: block; max-width: 100%; max-height: 240px; border-radius: 14px; margin-bottom: 8px; background: #000;
+    }
+
+    /* ===== Gebruiker Design & Achtergrond Kiezer ===== */
+    #userBgLayer {
+      display: none; position: fixed; inset: -26px; z-index: 0; pointer-events: none;
+      background-size: cover; background-position: center; background-repeat: no-repeat;
+    }
+    #userStars {
+      display: none; position: fixed; inset: 0; width: 100%; height: 100%;
+      z-index: 0; pointer-events: none;
+    }
+    #userBgDim {
+      display: none; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    }
+    .theme-chip {
+      height: 44px; width: 44px; padding: 0; border-radius: 50%; cursor: pointer;
+      font-size: 1.15rem; color: #fff; border: 1px solid var(--line-2);
+      background: rgba(255,255,255,0.06); display: inline-flex; align-items: center; justify-content: center;
+      transition: transform 0.2s, border-color 0.2s, background 0.2s; flex-shrink: 0;
+    }
+    .theme-chip:hover { transform: translateY(-1px) scale(1.05); border-color: var(--acc); background: rgba(255,255,255,0.14); }
+    #themeModal { z-index: 106; }
+    .th-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+    .th-btn {
+      padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border);
+      background: #050914; color: #e2e8f0; font-weight: 700; font-size: 0.86rem;
+      text-align: left; cursor: pointer; transition: 0.15s;
+    }
+    .th-btn:hover { border-color: var(--acc); }
+    .th-btn.active { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 22%, #050914); color: #fff; }
+    .th-dots { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .th-dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); cursor: pointer; }
+    .th-dot.active { border-color: #fff; transform: scale(1.12); box-shadow: 0 0 0 2px var(--acc); }
+    body.tile-round .thumb { border-radius: 50% !important; }
+    body.tile-neon .thumb { box-shadow: 0 0 20px color-mix(in srgb, var(--acc) 55%, transparent), inset 0 0 0 2px var(--acc) !important; }
+    body.tile-glass .tile {
+      background: rgba(255,255,255,0.06) !important; border: 1px solid rgba(255,255,255,0.16) !important;
+      border-radius: 22px !important; padding: 10px !important;
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    }
   </style>
 </head>
 <body>
@@ -1128,6 +1167,9 @@
     <div class="loader-name">IrfanGames</div>
   </div>
   <div class="glow"></div>
+  <div id="userBgLayer"></div>
+  <canvas id="userStars"></canvas>
+  <div id="userBgDim"></div>
 
   <div class="lockout" id="lockoutScreen">
     <div class="lockout-box">
@@ -1155,6 +1197,7 @@
       </div>
       <nav class="pill-nav" id="pillNav"></nav>
       <div class="header-right">
+        <button type="button" class="theme-chip" id="themeBtn" onclick="openThemeModal()" title="Kies jouw achtergrond &amp; stijl">🎨</button>
         <button type="button" class="level-chip" id="levelChip" onclick="openLevelCard()" title="Jouw level en streak"></button>
         <label class="srch">
           <span style="margin-right:8px;">🔍</span>
@@ -1235,8 +1278,6 @@
         </div>
 
         <div class="admin-body">
-
-          <!-- Mensen -->
           <div id="sec-mensen" style="display:none;">
             <div class="stat-grid">
               <div class="stat"><b id="statBans">0</b><span>geblokkeerd</span></div>
@@ -1261,7 +1302,6 @@
             </div>
           </div>
 
-          <!-- Bezoekers & chat -->
           <div id="sec-bezoekers" style="display:none;">
             <div id="visitorsNotice"></div>
             <div id="visitorsBody">
@@ -1301,7 +1341,6 @@
             </div>
           </div>
 
-          <!-- Logboek -->
           <div id="sec-logboek" style="display:none;">
             <div class="toolbar">
               <button type="button" class="btn danger" onclick="clearLog()">Logboek wissen</button>
@@ -1309,7 +1348,6 @@
             <div id="logList"></div>
           </div>
 
-          <!-- Beheerders -->
           <div id="sec-beheerders" style="display:none;">
             <div id="adminManagerNotice"></div>
             <div class="box-card">
@@ -1327,7 +1365,6 @@
             </div>
           </div>
 
-          <!-- Tabs -->
           <div id="sec-tabs" style="display:none;">
             <p class="admin-note">Klik op een symbool om een ander symbool te kiezen (50 om uit te kiezen). In de balk bovenaan zie je alleen de symbolen. Vergeet niet op Opslaan te drukken.</p>
             <div class="toolbar">
@@ -1338,7 +1375,6 @@
             <div id="tabsList"></div>
           </div>
 
-          <!-- Apps & games -->
           <div id="sec-apps" style="display:none;">
             <div class="toolbar">
               <select class="mini-select" id="itemFilter" onchange="itemFilterValue = this.value; renderAdminItems()" title="Toon alleen één tab"></select>
@@ -1372,12 +1408,10 @@
                 <button type="button" class="mode-btn active" id="modeLinkBtn" onclick="setMode('link')">Via Link (URL)</button>
                 <button type="button" class="mode-btn" id="modeHtmlBtn" onclick="setMode('html')">Via HTML-code</button>
               </div>
-
               <div class="field">
                 <label for="itemTitle">Naam</label>
                 <input type="text" id="itemTitle" placeholder="Naam van je game of app">
               </div>
-
               <div class="field">
                 <label for="itemCat">Categorie</label>
                 <select id="itemCat">
@@ -1385,7 +1419,6 @@
                   <option value="apps">Apps</option>
                 </select>
               </div>
-
               <div class="field">
                 <label for="itemFile">Afbeelding (bestand)</label>
                 <input type="file" id="itemFile" accept="image/*" onchange="handleFileSelect(event)">
@@ -1393,27 +1426,22 @@
                 <input type="text" id="itemIcon" placeholder="https://... of 🎮" oninput="updateAddPreview()">
                 <div class="img-preview" id="addPreview" style="display:none;"></div>
               </div>
-
               <div class="field" id="linkField">
                 <label for="itemUrl">Game / App Link (URL)</label>
                 <input type="url" id="itemUrl" placeholder="https://voorbeeld.nl/game" onchange="autoFillFromUrl()">
               </div>
-
               <div class="field" id="htmlField" style="display:none;">
                 <label for="itemHtml">Plak hier je HTML-code</label>
                 <textarea id="itemHtml" placeholder="Plak hier je eigen HTML-code..." oninput="autoFillFromHtml()"></textarea>
               </div>
-
               <div class="dialog-actions">
                 <button type="button" class="btn" onclick="toggleAddForm(false)">Annuleren</button>
                 <button type="button" class="btn pri" onclick="saveItem()">Opslaan</button>
               </div>
             </div>
-
             <div id="itemList"></div>
           </div>
 
-          <!-- Banners -->
           <div id="sec-banners" style="display:none;">
             <div class="box-card">
               <h4>Aankondigingsbanner</h4>
@@ -1430,7 +1458,6 @@
             </div>
           </div>
 
-          <!-- Stijl -->
           <div id="sec-stijl" style="display:none;">
             <div class="box-card">
               <h4>Game van de dag kiezen</h4>
@@ -1448,7 +1475,6 @@
             </div>
           </div>
 
-          <!-- Instellingen -->
           <div id="sec-instellingen" style="display:none;">
             <div class="box-card">
               <h4>Online opslag</h4>
@@ -1479,7 +1505,6 @@
               <button type="button" class="btn danger" onclick="resetCustomItems()">Reset opgeslagen</button>
             </div>
           </div>
-
         </div>
       </main>
     </div>
@@ -1490,17 +1515,14 @@
     <div class="dialog">
       <h3>Game of App bewerken</h3>
       <input type="hidden" id="editId">
-
       <div class="mode-switch">
         <button type="button" class="mode-btn active" id="editModeLinkBtn" onclick="setEditMode('link')">Via Link (URL)</button>
         <button type="button" class="mode-btn" id="editModeHtmlBtn" onclick="setEditMode('html')">Via HTML-code</button>
       </div>
-
       <div class="field">
         <label for="editTitle">Naam</label>
         <input type="text" id="editTitle" placeholder="Nieuwe naam">
       </div>
-
       <div class="field">
         <label for="editCat">Categorie</label>
         <select id="editCat">
@@ -1508,7 +1530,6 @@
           <option value="apps">Apps</option>
         </select>
       </div>
-
       <div class="field">
         <label for="editFile">Afbeelding (bestand)</label>
         <input type="file" id="editFile" accept="image/*" onchange="handleEditFileSelect(event)">
@@ -1516,17 +1537,14 @@
         <input type="text" id="editIcon" placeholder="https://... of 🎮" oninput="updateEditPreview()">
         <div class="img-preview" id="editPreview" style="display:none;"></div>
       </div>
-
       <div class="field" id="editLinkField">
         <label for="editUrl">Game / App Link (URL)</label>
         <input type="url" id="editUrl" placeholder="https://voorbeeld.nl/game">
       </div>
-
       <div class="field" id="editHtmlField" style="display:none;">
         <label for="editHtml">HTML-code</label>
         <textarea id="editHtml" style="min-height:260px;"></textarea>
       </div>
-
       <div class="dialog-actions">
         <button type="button" class="btn" onclick="closeEditModal()">Annuleren</button>
         <button type="button" class="btn pri" onclick="saveEditedItem()">Wijzigingen opslaan</button>
@@ -1607,7 +1625,7 @@
   <div class="overlay" id="aiModal" onclick="if (event.target === this) closeAi()">
     <div class="ai-panel">
       <div class="ai-head">
-        <div class="ai-title"><span class="ai-badge">✨</span><div><b>Irfan AI</b><small>Vraag me alles, ik kan ook games aanraden</small></div></div>
+        <div class="ai-title"><span class="ai-badge">✨</span><div><b>Irfan AI</b><small>Vraag me alles, of stuur een foto / video</small></div></div>
         <div class="ai-head-actions">
           <button type="button" class="btn" onclick="clearAi()" title="Begin opnieuw">Wis gesprek</button>
           <button type="button" class="admin-x" onclick="closeAi()" title="Sluiten">✕</button>
@@ -1618,7 +1636,7 @@
       <div class="ai-attach" id="aiAttach"></div>
       <div class="ai-input">
         <input type="file" id="aiFile" accept="image/*,video/*" style="display:none;" onchange="handleAiFile(event)">
-     <button type="button" class="ai-plus" id="aiPlusBtn" onclick="document.getElementById('aiFile').click()" title="Foto of video kiezen">+</button>
+        <button type="button" class="ai-plus" id="aiPlusBtn" onclick="document.getElementById('aiFile').click()" title="Foto of video kiezen">+</button>
         <textarea id="aiInput" rows="1" maxlength="600" placeholder="Typ je vraag..." onkeydown="aiKey(event)" oninput="aiGrow(this)"></textarea>
         <button type="button" class="btn pri" id="aiSend" onclick="sendAi()">Stuur</button>
       </div>
@@ -1636,6 +1654,57 @@
       </div>
       <div class="palette-list" id="paletteList"></div>
       <div class="palette-foot">↑ ↓ kiezen &nbsp;·&nbsp; Enter openen &nbsp;·&nbsp; Esc sluiten</div>
+    </div>
+  </div>
+
+  <!-- Gebruiker Design & Achtergrond Modal -->
+  <div class="overlay" id="themeModal" onclick="if (event.target === this) closeThemeModal()">
+    <div class="dialog" style="max-width: 480px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="margin:0;">🎨 Kies jouw Design</h3>
+        <button type="button" class="admin-x" onclick="closeThemeModal()">✕</button>
+      </div>
+      <div class="field">
+        <label>Achtergrond Thema</label>
+        <div class="th-grid" id="thPresets"></div>
+      </div>
+      <div class="field">
+        <label>Eigen Achtergrondfoto</label>
+        <div class="inline-row">
+          <button type="button" class="btn pri" onclick="document.getElementById('thFile').click()">🖼️ Upload Foto</button>
+          <input type="file" id="thFile" accept="image/*" style="display:none;">
+          <input type="url" id="thUrl" placeholder="Of plak foto-link..." style="flex:1;">
+          <button type="button" class="btn" id="thUrlBtn">Oké</button>
+          <button type="button" class="btn danger" id="thClearBg" title="Verwijder foto">✕</button>
+        </div>
+      </div>
+      <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <label>Vervaging: <span id="thBlurVal">0px</span></label>
+          <input type="range" id="thBlur" min="0" max="18" step="1" value="0" style="width:100%;accent-color:var(--acc);">
+        </div>
+        <div>
+          <label>Donkerte: <span id="thDimVal">35%</span></label>
+          <input type="range" id="thDim" min="0" max="85" step="5" value="35" style="width:100%;accent-color:var(--acc);">
+        </div>
+      </div>
+      <div class="field">
+        <label>Accentkleur</label>
+        <div class="th-dots" id="thDots"></div>
+      </div>
+      <div class="field">
+        <label for="thTileStyle">Tegels &amp; Games Stijl</label>
+        <select id="thTileStyle">
+          <option value="default">Standaard (Afgerond vierkant)</option>
+          <option value="neon">Neon Gloed</option>
+          <option value="round">Rond (Cirkels)</option>
+          <option value="glass">Glazen Kaarten</option>
+        </select>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn danger" id="thResetBtn">↺ Herstel Standaard</button>
+        <button type="button" class="btn pri" onclick="closeThemeModal()">Klaar</button>
+      </div>
     </div>
   </div>
 
@@ -1663,27 +1732,21 @@
     </div>
     <iframe id="frame" allow="fullscreen; autoplay; gamepad; clipboard-write" allowfullscreen sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"></iframe>
   </div>
-
+  html
   <script>
     const ADMIN_CODE = "irfan";
 
     // ===== ONLINE OPSLAG (zodat al je games op elk apparaat/account zichtbaar zijn) =====
-    // Plak hier de link van je Firebase Realtime Database, bijvoorbeeld:
-    // "https://jouw-project-default-rtdb.europe-west1.firebasedatabase.app"
-    // Laat leeg ("") om alleen in deze browser op te slaan.
     const FIREBASE_DB_URL = "https://website-554d5-default-rtdb.europe-west1.firebasedatabase.app";
 
     // ===== Inloggen met Firebase-accounts (nodig om anderen admin te kunnen geven) =====
-    // Vul deze twee in (zie de uitleg). Laat je ze leeg, dan werkt de oude admin-code nog.
-    const FIREBASE_API_KEY = "AIzaSyDm-sRNY6AJ0VD5GbiG9vh1KVgVd1BdG7A";   // Web API Key uit Firebase > Projectinstellingen
-    const MASTER_EMAIL = "farispariskd@gmail.com";       // het e-mailadres van jouw Firebase-gebruiker
-    const MASTER_NAME = "Irfan";   // jouw naam in het logboek
+    const FIREBASE_API_KEY = "AIzaSyDm-sRNY6AJ0VD5GbiG9vh1KVgVd1BdG7A";
+    const MASTER_EMAIL = "farispariskd@gmail.com";
+    const MASTER_NAME = "Irfan";
     const HELPER_DOMAIN = "irfanhub.app";
     const AUTH_ON = Boolean(FIREBASE_DB_URL && FIREBASE_API_KEY && MASTER_EMAIL);
 
     // ===== Irfan AI =====
-    // Plak hier de URL van je Cloudflare Worker (bijv. https://irfan-ai.jouwnaam.workers.dev).
-    // Dit is GEEN API-sleutel: de sleutel staat veilig in Cloudflare en komt nooit in dit bestand.
     const AI_ENDPOINT = "https://irfan-ai.farispariskd.workers.dev";
     const STORAGE_KEY = "custom_hub_items_v1";
     const FAV_KEY = "irfanhub_favs_v1";
@@ -1832,7 +1895,6 @@
       adminLog = adminLog.slice(0, 100);
       localStorage.setItem(LOG_KEY, JSON.stringify(adminLog));
       if (AUTH_ON && isAdmin) postLogEntry(entry);
-      // Elke beheerdersactie wordt ook online opgeslagen (als dat aan staat)
       scheduleCloudPush();
     }
 
@@ -1902,9 +1964,7 @@
         isAdmin = true;
         document.body.classList.add("admin-unlocked");
         const remember = document.getElementById("rememberAdmin");
-        if (remember && remember.checked) {
-          localStorage.setItem(ADMIN_REMEMBER_KEY, "1");
-        }
+        if (remember && remember.checked) localStorage.setItem(ADMIN_REMEMBER_KEY, "1");
         closeAuthModal();
         checkLockout();
       } else {
@@ -2000,9 +2060,7 @@
       if (!confirm("Logboek wissen?")) return;
       adminLog = [];
       localStorage.setItem(LOG_KEY, JSON.stringify(adminLog));
-      if (AUTH_ON) {
-        try { await dbFetch("/log", { method: "DELETE" }); } catch (_) {}
-      }
+      if (AUTH_ON) { try { await dbFetch("/log", { method: "DELETE" }); } catch (_) {} }
       renderLog();
     }
 
@@ -2085,16 +2143,8 @@
       document.getElementById("iconModal").classList.add("open");
     }
 
-    function closeIconPicker() {
-      document.getElementById("iconModal").classList.remove("open");
-    }
-
-    function pickTabIcon(i, icon) {
-      if (tabsDraft[i]) tabsDraft[i].icon = icon;
-      closeIconPicker();
-      renderTabsEditor();
-    }
-
+    function closeIconPicker() { document.getElementById("iconModal").classList.remove("open"); }
+    function pickTabIcon(i, icon) { if (tabsDraft[i]) tabsDraft[i].icon = icon; closeIconPicker(); renderTabsEditor(); }
     function handleTabIconUpload(event) {
       const file = event.target.files && event.target.files[0];
       event.target.value = "";
@@ -2132,10 +2182,7 @@
       renderTabsEditor();
     }
 
-    function editTabContent(id) {
-      itemFilterValue = id;
-      openPanel("apps");
-    }
+    function editTabContent(id) { itemFilterValue = id; openPanel("apps"); }
 
     function saveTabs() {
       const gone = DEFAULT_TAB_LIST.filter(d => d.id !== "all" && !tabsDraft.some(t => t.id === d.id)).map(d => ({ id: d.id, removed: true }));
@@ -2149,14 +2196,10 @@
       localStorage.setItem(TABS_KEY, JSON.stringify(serializeTabs()));
       tabsDraft = JSON.parse(JSON.stringify(tabsConfig));
       logAction("Tabs aangepast");
-      renderNav();
-      fillCategorySelects();
-      renderTabsEditor();
-      render();
+      renderNav(); fillCategorySelects(); renderTabsEditor(); render();
     }
 
     let itemFilterValue = "all";
-
     function fillItemFilter() {
       const el = document.getElementById("itemFilter");
       if (!el) return;
@@ -2240,17 +2283,8 @@
         `<span class="dot ${c === selectedBannerColor ? "active" : ""}" style="background:${c}" onclick="pickBannerColor('${c}')"></span>`
       ).join("");
     }
-
-    function pickBannerColor(c) {
-      selectedBannerColor = c;
-      renderColorDots();
-    }
-
-    function toggleSearchVisible(on) {
-      localStorage.setItem(SEARCH_KEY, on ? "1" : "0");
-      applySearchVisible();
-    }
-
+    function pickBannerColor(c) { selectedBannerColor = c; renderColorDots(); }
+    function toggleSearchVisible(on) { localStorage.setItem(SEARCH_KEY, on ? "1" : "0"); applySearchVisible(); }
     function applySearchVisible() {
       const box = document.querySelector(".srch");
       if (box) box.style.display = localStorage.getItem(SEARCH_KEY) === "0" ? "none" : "flex";
@@ -2258,25 +2292,16 @@
 
     function downloadBackup() {
       const data = {
-        version: 1,
-        items: customItems,
-        favorites,
-        bans,
-        gotd: localStorage.getItem(GOTD_KEY),
-        banner: localStorage.getItem(BANNER_KEY),
-        bannerColor: localStorage.getItem(BANNER_COLOR_KEY),
-        accent: localStorage.getItem(ACCENT_KEY),
-        tabs: serializeTabs(),
-        log: adminLog
+        version: 1, items: customItems, favorites, bans,
+        gotd: localStorage.getItem(GOTD_KEY), banner: localStorage.getItem(BANNER_KEY),
+        bannerColor: localStorage.getItem(BANNER_COLOR_KEY), accent: localStorage.getItem(ACCENT_KEY),
+        tabs: serializeTabs(), log: adminLog
       };
       const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url;
-      a.download = "irfanhub-backup.json";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      a.href = url; a.download = "irfanhub-backup.json";
+      document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
       logAction("Back-up gedownload");
     }
@@ -2303,18 +2328,13 @@
           if (data.tabs && typeof data.tabs === "object") tabsConfig = normalizeTabs(data.tabs);
           if (CLOUD_ON && isAdmin) pushCloudNow().finally(() => location.reload());
           else location.reload();
-        } catch (err) {
-          alert("Terugzetten mislukt: " + err.message);
-        }
+        } catch (err) { alert("Terugzetten mislukt: " + err.message); }
       };
       reader.readAsText(file);
       event.target.value = "";
     }
 
-    let editMode = "link";
-    let editUploadedImageData = "";
-    let editExistingIcon = "";
-
+    let editMode = "link", editUploadedImageData = "", editExistingIcon = "";
     function setEditMode(mode) {
       editMode = mode;
       document.getElementById("editModeLinkBtn").classList.toggle("active", mode === "link");
@@ -2345,14 +2365,9 @@
 
     function handleEditFileSelect(event) {
       const file = event.target.files && event.target.files[0];
-      if (!file) {
-        editUploadedImageData = "";
-        updateEditPreview();
-        return;
-      }
+      if (!file) { editUploadedImageData = ""; updateEditPreview(); return; }
       readImageSmall(file, (data) => {
-        editUploadedImageData = data;
-        updateEditPreview();
+        editUploadedImageData = data; updateEditPreview();
         document.getElementById("editIconNote").textContent = "Nieuwe afbeelding gekozen: " + file.name;
       });
     }
@@ -2362,16 +2377,12 @@
       if (!isAdmin) return openAuthModal();
       const item = customItems.find(i => i.id === id);
       if (!item) return;
-
-      editUploadedImageData = "";
-      editExistingIcon = item.icon;
+      editUploadedImageData = ""; editExistingIcon = item.icon;
       document.getElementById("editFile").value = "";
-
       const isUploadedImg = item.icon.startsWith("data:image/");
       document.getElementById("editIconNote").textContent = isUploadedImg
         ? "Huidige afbeelding is een upload. Kies een nieuw bestand om te vervangen, of vul een link/emoji in."
         : "...of afbeelding-link / emoji";
-
       document.getElementById("editId").value = item.id;
       document.getElementById("editTitle").value = item.title;
       fillCategorySelects();
@@ -2379,43 +2390,28 @@
       document.getElementById("editIcon").value = isUploadedImg ? "" : item.icon;
       document.getElementById("editUrl").value = item.url || "";
       document.getElementById("editHtml").value = item.html || "";
-
       setEditMode(item.type === "html" ? "html" : "link");
       updateEditPreview();
       document.getElementById("editModal").classList.add("open");
     }
 
-    function closeEditModal() {
-      document.getElementById("editModal").classList.remove("open");
-    }
+    function closeEditModal() { document.getElementById("editModal").classList.remove("open"); }
 
     function saveEditedItem() {
       if (!isAdmin) return;
       const id = document.getElementById("editId").value;
       const idx = customItems.findIndex(i => i.id === id);
       if (idx === -1) return;
-
       const title = document.getElementById("editTitle").value.trim();
       const category = document.getElementById("editCat").value;
       const typedIcon = document.getElementById("editIcon").value.trim();
       const icon = editUploadedImageData || typedIcon || editExistingIcon || defaultIconFor(category);
       const url = document.getElementById("editUrl").value.trim();
       const html = document.getElementById("editHtml").value;
-
       if (!title) return alert("Vul eerst een naam in.");
       if (editMode === "link" && !url) return alert("Vul een geldige link in.");
       if (editMode === "html" && !html.trim()) return alert("HTML-code mag niet leeg zijn.");
-
-      customItems[idx] = {
-        ...customItems[idx],
-        title,
-        category,
-        icon,
-        type: editMode,
-        url,
-        html
-      };
-
+      customItems[idx] = { ...customItems[idx], title, category, icon, type: editMode, url, html };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(customItems));
       closeEditModal();
       logAction(`Bewerkt: ${title}`);
@@ -2425,40 +2421,29 @@
     function populateGotdSelect() {
       const sel = document.getElementById("gotdSelect");
       const current = localStorage.getItem(GOTD_KEY) || "auto";
-      const all = getAllItems();
       sel.innerHTML = `<option value="auto">Automatisch (wisselt elke dag)</option>` +
-        all.map(item => `<option value="${escapeHtml(item.id)}" ${current === item.id ? "selected" : ""}>${escapeHtml(item.title)}</option>`).join("");
+        getAllItems().map(item => `<option value="${escapeHtml(item.id)}" ${current === item.id ? "selected" : ""}>${escapeHtml(item.title)}</option>`).join("");
     }
 
     function saveGotdChoice() {
       if (!isAdmin) return;
       const val = document.getElementById("gotdSelect").value;
-      if (val === "auto") localStorage.removeItem(GOTD_KEY);
-      else localStorage.setItem(GOTD_KEY, val);
-      logAction("Game van de dag aangepast");
-      render();
+      if (val === "auto") localStorage.removeItem(GOTD_KEY); else localStorage.setItem(GOTD_KEY, val);
+      logAction("Game van de dag aangepast"); render();
     }
 
     function getGameOfTheDay(all) {
       const pinnedId = localStorage.getItem(GOTD_KEY);
-      if (pinnedId) {
-        const found = all.find(i => i.id === pinnedId);
-        if (found) return found;
-      }
+      if (pinnedId) { const found = all.find(i => i.id === pinnedId); if (found) return found; }
       const games = all.filter(i => i.category === "games");
       const pool = games.length ? games : all;
       if (!pool.length) return null;
-      const dayNumber = Math.floor(Date.now() / 86400000);
-      return pool[dayNumber % pool.length];
+      return pool[Math.floor(Date.now() / 86400000) % pool.length];
     }
 
     function toggleFavorite(id, e) {
       if (e) e.stopPropagation();
-      if (favorites.includes(id)) {
-        favorites = favorites.filter(f => f !== id);
-      } else {
-        favorites.push(id);
-      }
+      favorites = favorites.includes(id) ? favorites.filter(f => f !== id) : [...favorites, id];
       localStorage.setItem(FAV_KEY, JSON.stringify(favorites));
       render();
     }
@@ -2469,30 +2454,14 @@
       if (!icon) { el.style.display = "none"; return; }
       el.style.display = "flex";
       const isImg = icon.startsWith("http") || icon.startsWith("data:image/");
-      if (isImg) {
-        el.style.backgroundImage = `url('${cssUrl(icon)}')`;
-        el.textContent = "";
-      } else {
-        el.style.backgroundImage = "";
-        el.textContent = icon;
-      }
+      if (isImg) { el.style.backgroundImage = `url('${cssUrl(icon)}')`; el.textContent = ""; }
+      else { el.style.backgroundImage = ""; el.textContent = icon; }
     }
-
-    function updateAddPreview() {
-      showPreview("addPreview", uploadedImageData || document.getElementById("itemIcon").value.trim());
-    }
-
-    function updateEditPreview() {
-      showPreview("editPreview", editUploadedImageData || document.getElementById("editIcon").value.trim() || editExistingIcon);
-    }
-
+    function updateAddPreview() { showPreview("addPreview", uploadedImageData || document.getElementById("itemIcon").value.trim()); }
+    function updateEditPreview() { showPreview("editPreview", editUploadedImageData || document.getElementById("editIcon").value.trim() || editExistingIcon); }
     function handleFileSelect(event) {
       const file = event.target.files && event.target.files[0];
-      if (!file) {
-        uploadedImageData = "";
-        updateAddPreview();
-        return;
-      }
+      if (!file) { uploadedImageData = ""; updateAddPreview(); return; }
       readImageSmall(file, (data) => { uploadedImageData = data; updateAddPreview(); });
     }
 
@@ -2500,15 +2469,9 @@
       if (!isAdmin) return;
       const val = document.getElementById("banInput").value.trim();
       if (!val) return;
-      if (!bans.includes(val)) {
-        bans.push(val);
-        localStorage.setItem(BAN_KEY, JSON.stringify(bans));
-        logAction(`Geblokkeerd: ${val}`);
-      }
-      document.getElementById("banInput").value = "";
-      renderBans();
+      if (!bans.includes(val)) { bans.push(val); localStorage.setItem(BAN_KEY, JSON.stringify(bans)); logAction(`Geblokkeerd: ${val}`); }
+      document.getElementById("banInput").value = ""; renderBans();
     }
-
     function removeBan(name) {
       if (!isAdmin) return;
       bans = bans.filter(b => b !== name);
@@ -2516,117 +2479,76 @@
       localStorage.setItem(BAN_KEY, JSON.stringify(bans));
       renderBans();
     }
-
     function renderBans() {
       const el = document.getElementById("banList");
       renderStats();
       if (!el) return;
-      if (!bans.length) {
-        el.innerHTML = `<div style="color:#94a3b8;font-size:0.85rem;">Geen geblokkeerde personen in de lijst.</div>`;
-        return;
-      }
+      if (!bans.length) { el.innerHTML = `<div style="color:#94a3b8;font-size:0.85rem;">Geen geblokkeerde personen in de lijst.</div>`; return; }
       el.innerHTML = bans.map((name, i) => `
-        <div class="ban-item">
-          <span>🚫 ${escapeHtml(name)}</span>
+        <div class="ban-item"><span>🚫 ${escapeHtml(name)}</span>
           <button type="button" class="btn" style="padding:4px 10px;font-size:0.78rem;" onclick="removeBanAt(${i})">Verwijder</button>
-        </div>
-      `).join("");
+        </div>`).join("");
     }
-
-    function removeBanAt(i) {
-      if (bans[i] !== undefined) removeBan(bans[i]);
-    }
+    function removeBanAt(i) { if (bans[i] !== undefined) removeBan(bans[i]); }
 
     function startGroupPunishment() {
       if (!isAdmin) return;
       const mins = Math.max(1, parseInt(document.getElementById("punishMinutes").value, 10) || 10);
       const reason = document.getElementById("punishReason").value.trim() || "Tijdelijke groepsstraf ingesteld door beheerder.";
-      const until = Date.now() + mins * 60 * 1000;
-      localStorage.setItem(PUNISH_KEY, String(until));
+      localStorage.setItem(PUNISH_KEY, String(Date.now() + mins * 60000));
       localStorage.setItem(PUNISH_REASON_KEY, reason);
       logAction(`Groepsstraf van ${mins} minuten gegeven`);
-      renderStats();
-      checkLockout();
+      renderStats(); checkLockout();
     }
-
     function liftGroupPunishment() {
       if (!isAdmin) return;
-      localStorage.removeItem(PUNISH_KEY);
-      localStorage.removeItem(PUNISH_REASON_KEY);
-      logAction("Groepsstraf opgeheven");
-      renderStats();
-      checkLockout();
+      localStorage.removeItem(PUNISH_KEY); localStorage.removeItem(PUNISH_REASON_KEY);
+      logAction("Groepsstraf opgeheven"); renderStats(); checkLockout();
     }
 
     function checkLockout() {
       const screen = document.getElementById("lockoutScreen");
       updateChatFab();
-      if (isAdmin) {
-        screen.classList.remove("active");
-        return;
-      }
+      if (isAdmin) { screen.classList.remove("active"); return; }
       if (activeBan) {
         document.getElementById("lockTitle").textContent = "Je bent geblokkeerd";
         document.getElementById("lockReason").textContent = activeBan.reason ? "Reden: " + activeBan.reason : "Je mag deze hub niet gebruiken.";
-        document.getElementById("lockTimer").textContent = activeBan.until
-          ? "Nog " + Math.max(1, Math.ceil((activeBan.until - Date.now()) / 60000)) + " minuten"
-          : "Dit is permanent.";
-        screen.classList.add("active");
-        return;
+        document.getElementById("lockTimer").textContent = activeBan.until ? "Nog " + Math.max(1, Math.ceil((activeBan.until - Date.now()) / 60000)) + " minuten" : "Dit is permanent.";
+        screen.classList.add("active"); return;
       }
       if (siteSettings.maintenance) {
         document.getElementById("lockTitle").textContent = "Even pauze";
         document.getElementById("lockReason").textContent = siteSettings.maintenanceText || "We zijn zo terug.";
         document.getElementById("lockTimer").textContent = "";
-        screen.classList.add("active");
-        return;
+        screen.classList.add("active"); return;
       }
-      const until = Number(localStorage.getItem(PUNISH_KEY) || 0);
-      const now = Date.now();
+      const until = Number(localStorage.getItem(PUNISH_KEY) || 0), now = Date.now();
       if (until > now) {
         const secsLeft = Math.ceil((until - now) / 1000);
-        const mins = Math.floor(secsLeft / 60);
-        const secs = secsLeft % 60;
         document.getElementById("lockTitle").textContent = "Groepsstraf actief";
         document.getElementById("lockReason").textContent = localStorage.getItem(PUNISH_REASON_KEY) || "Tijdelijke pauze ingesteld.";
-        document.getElementById("lockTimer").textContent = `Resterende tijd: ${mins}m ${secs}s`;
+        document.getElementById("lockTimer").textContent = `Resterende tijd: ${Math.floor(secsLeft / 60)}m ${secsLeft % 60}s`;
         screen.classList.add("active");
-      } else {
-        screen.classList.remove("active");
-      }
+      } else screen.classList.remove("active");
     }
 
     function setBanner() {
       if (!isAdmin) return;
       const txt = document.getElementById("bannerInput").value.trim();
-      localStorage.setItem(BANNER_KEY, txt);
-      localStorage.setItem(BANNER_COLOR_KEY, selectedBannerColor);
-      logAction(txt ? `Banner getoond: ${txt}` : "Banner verwijderd");
-      renderBanner();
+      localStorage.setItem(BANNER_KEY, txt); localStorage.setItem(BANNER_COLOR_KEY, selectedBannerColor);
+      logAction(txt ? `Banner getoond: ${txt}` : "Banner verwijderd"); renderBanner();
     }
-
     function clearBanner() {
       localStorage.removeItem(BANNER_KEY);
-      if (isAdmin) {
-        logAction("Banner verwijderd");
-        const input = document.getElementById("bannerInput");
-        if (input) input.value = "";
-      }
+      if (isAdmin) { logAction("Banner verwijderd"); const i = document.getElementById("bannerInput"); if (i) i.value = ""; }
       renderBanner();
     }
-
     function renderBanner() {
-      const txt = localStorage.getItem(BANNER_KEY) || "";
-      const color = localStorage.getItem(BANNER_COLOR_KEY) || "";
+      const txt = localStorage.getItem(BANNER_KEY) || "", color = localStorage.getItem(BANNER_COLOR_KEY) || "";
       const box = document.getElementById("bannerBox");
       document.getElementById("bannerText").textContent = txt;
-      if (/^#[0-9a-fA-F]{6}$/.test(color)) {
-        box.style.borderColor = color;
-        box.style.background = color + "33";
-      } else {
-        box.style.borderColor = "";
-        box.style.background = "";
-      }
+      if (/^#[0-9a-fA-F]{6}$/.test(color)) { box.style.borderColor = color; box.style.background = color + "33"; }
+      else { box.style.borderColor = ""; box.style.background = ""; }
       box.classList.toggle("show", Boolean(txt));
     }
 
@@ -2638,27 +2560,17 @@
       logAction("Accentkleur gewijzigd");
     }
 
-    function getAllItems() {
-      return [...customItems, ...DEFAULT_ITEMS];
-    }
-
-    function getVisibleItems() {
-      return getAllItems().filter(i => !i.hidden || isAdmin);
-    }
+    function getAllItems() { return [...customItems, ...DEFAULT_ITEMS]; }
+    function getVisibleItems() { return getAllItems().filter(i => !i.hidden || isAdmin); }
 
     let currentTab = "all";
-
     function setTab(tab) {
       currentTab = tab;
       document.querySelectorAll(".pill-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
       document.getElementById("gotdHero").style.display = tab === "all" ? "flex" : "none";
       render();
     }
-
-    function resetView() {
-      document.getElementById("search").value = "";
-      setTab("all");
-    }
+    function resetView() { document.getElementById("search").value = ""; setTab("all"); }
 
     function setMode(mode) {
       addMode = mode;
@@ -2676,32 +2588,15 @@
       const icon = uploadedImageData || typedIcon || defaultIconFor(category);
       const url = document.getElementById("itemUrl").value.trim();
       const html = document.getElementById("itemHtml").value;
-
       if (!title) return alert("Vul eerst een naam in.");
       if (addMode === "link" && !url) return alert("Vul een geldige link in.");
       if (addMode === "html" && !html.trim()) return alert("Plak eerst je HTML-code.");
-
-      customItems.unshift({
-        id: "c-" + Date.now(),
-        title,
-        category,
-        icon,
-        type: addMode,
-        url,
-        html
-      });
-
+      customItems.unshift({ id: "c-" + Date.now(), title, category, icon, type: addMode, url, html });
       localStorage.setItem(STORAGE_KEY, JSON.stringify(customItems));
-      document.getElementById("itemTitle").value = "";
-      document.getElementById("itemIcon").value = "";
-      document.getElementById("itemFile").value = "";
-      document.getElementById("itemUrl").value = "";
-      document.getElementById("itemHtml").value = "";
-      uploadedImageData = "";
-      updateAddPreview();
-      toggleAddForm(false);
-      logAction(`Toegevoegd: ${title}`);
-      render();
+      document.getElementById("itemTitle").value = ""; document.getElementById("itemIcon").value = "";
+      document.getElementById("itemFile").value = ""; document.getElementById("itemUrl").value = "";
+      document.getElementById("itemHtml").value = ""; uploadedImageData = "";
+      updateAddPreview(); toggleAddForm(false); logAction(`Toegevoegd: ${title}`); render();
     }
 
     function deleteCustom(e, id) {
@@ -2717,40 +2612,28 @@
     function resetCustomItems() {
       if (!isAdmin) return;
       if (!confirm("Alle games en apps die je zelf hebt toegevoegd verwijderen?")) return;
-      customItems = [];
-      localStorage.removeItem(STORAGE_KEY);
-      logAction("Alle opgeslagen items gereset");
-      render();
+      customItems = []; localStorage.removeItem(STORAGE_KEY);
+      logAction("Alle opgeslagen items gereset"); render();
     }
 
     let currentPlayerItem = null;
-
-    // Websites die zich niet in een andere pagina laten tonen (geven "refused to connect")
     const NO_EMBED_HOSTS = ["sites.google.com", "docs.google.com", "drive.google.com"];
-
     function isNoEmbedItem(item) {
       if (!item || item.type !== "link" || !item.url) return false;
       try {
         const host = new URL(item.url).hostname.toLowerCase();
         return NO_EMBED_HOSTS.some(h => host === h || host.endsWith("." + h));
-      } catch (_) {
-        return false;
-      }
+      } catch (_) { return false; }
     }
-
     function openCurrentInNewTab() {
       const item = currentPlayerItem;
       if (!item) return;
       if (item.type === "html") {
-        const blob = new Blob([item.html], { type: "text/html" });
-        const url = URL.createObjectURL(blob);
+        const url = URL.createObjectURL(new Blob([item.html], { type: "text/html" }));
         window.open(url, "_blank");
         setTimeout(() => URL.revokeObjectURL(url), 60000);
-      } else if (item.url) {
-        window.open(item.url, "_blank", "noopener");
-      }
+      } else if (item.url) window.open(item.url, "_blank", "noopener");
     }
-
 
     // ===== Extra: level, streak, badges, snel zoeken, willekeurige game =====
     const RECENT_KEY = "irfanhub_recent_v1";
@@ -2768,44 +2651,33 @@
       const s = readJson(XP_KEY, {});
       return { xp: Number(s.xp) || 0, plays: Number(s.plays) || 0, streak: Number(s.streak) || 0, best: Number(s.best) || 0, lastDay: typeof s.lastDay === "string" ? s.lastDay : "" };
     }
-
     function levelInfo(xp) {
       const lvl = 1 + Math.floor(Math.sqrt(xp / 100));
-      const lo = 100 * (lvl - 1) * (lvl - 1);
-      const hi = 100 * lvl * lvl;
+      const lo = 100 * (lvl - 1) * (lvl - 1), hi = 100 * lvl * lvl;
       return { lvl, lo, hi, pct: Math.round(((xp - lo) / (hi - lo)) * 100) };
     }
-
     function showToast(text) {
       let el = document.getElementById("toast");
       if (!el) { el = document.createElement("div"); el.id = "toast"; document.body.appendChild(el); }
-      el.textContent = text;
-      el.classList.add("show");
+      el.textContent = text; el.classList.add("show");
       clearTimeout(showToast.timer);
       showToast.timer = setTimeout(() => el.classList.remove("show"), 3400);
     }
-
     function updateLevelChip() {
       const chip = document.getElementById("levelChip");
       if (!chip) return;
-      const st = xpState();
-      const info = levelInfo(st.xp);
+      const st = xpState(), info = levelInfo(st.xp);
       chip.style.setProperty("--pct", info.pct + "%");
       chip.textContent = `⚡ ${info.lvl}` + (st.streak >= 2 ? `  🔥 ${st.streak}` : "");
     }
-
     function recordPlay(item) {
       try {
         let recent = readJson(RECENT_KEY, []).filter(id => id !== item.id);
         recent.unshift(item.id);
         localStorage.setItem(RECENT_KEY, JSON.stringify(recent.slice(0, 12)));
-
-        const st = xpState();
-        const before = levelInfo(st.xp).lvl;
-        const today = new Date().toLocaleDateString("sv-SE");
-        const yesterday = new Date(Date.now() - 86400000).toLocaleDateString("sv-SE");
-        let gain = 10;
-        let msg = "";
+        const st = xpState(), before = levelInfo(st.xp).lvl;
+        const today = new Date().toLocaleDateString("sv-SE"), yesterday = new Date(Date.now() - 86400000).toLocaleDateString("sv-SE");
+        let gain = 10, msg = "";
         if (st.lastDay !== today) {
           st.streak = st.lastDay === yesterday ? st.streak + 1 : 1;
           st.best = Math.max(st.best, st.streak);
@@ -2813,8 +2685,7 @@
           msg = `🔥 ${st.streak} ${st.streak === 1 ? "dag" : "dagen"} op rij! +${gain} XP`;
           st.lastDay = today;
         }
-        st.xp += gain;
-        st.plays += 1;
+        st.xp += gain; st.plays += 1;
         localStorage.setItem(XP_KEY, JSON.stringify(st));
         const after = levelInfo(st.xp).lvl;
         if (after > before) msg = `🎉 Level ${after} bereikt!`;
@@ -2823,15 +2694,12 @@
         if (document.getElementById("search").value === "" && currentTab === "all") render();
       } catch (_) {}
     }
-
     function getRecentItems() {
       const all = getVisibleItems();
       return readJson(RECENT_KEY, []).map(id => all.find(i => i.id === id)).filter(Boolean).slice(0, 8);
     }
-
     function openLevelCard() {
-      const st = xpState();
-      const info = levelInfo(st.xp);
+      const st = xpState(), info = levelInfo(st.xp);
       document.getElementById("levelBody").innerHTML = `
         <div class="lvl-top">
           <div class="lvl-num">${info.lvl}</div>
@@ -2846,65 +2714,41 @@
           <div><b>🏆 ${st.best}</b><span>beste reeks</span></div>
           <div><b>🎮 ${st.plays}</b><span>games gespeeld</span></div>
         </div>
-        <div class="badges">
-          ${BADGES.map(b => `<div class="badge-card ${b.ok(st) ? "" : "locked"}"><i>${b.icon}</i>${escapeHtml(b.name)}</div>`).join("")}
-        </div>
+        <div class="badges">${BADGES.map(b => `<div class="badge-card ${b.ok(st) ? "" : "locked"}"><i>${b.icon}</i>${escapeHtml(b.name)}</div>`).join("")}</div>
         <p class="admin-note" style="margin:14px 0 0;">Speel elke dag een game om je reeks en level te laten groeien. Dit blijft op dit apparaat bewaard.</p>`;
       document.getElementById("levelModal").classList.add("open");
     }
-
-    function closeLevelCard() {
-      document.getElementById("levelModal").classList.remove("open");
-    }
-
+    function closeLevelCard() { document.getElementById("levelModal").classList.remove("open"); }
     function playRandom() {
       const list = getVisibleItems();
       if (!list.length) return showToast("Er zijn nog geen games.");
       const item = list[Math.floor(Math.random() * list.length)];
-      showToast(`🎲 ${item.title}`);
-      launchItem(item);
+      showToast(`🎲 ${item.title}`); launchItem(item);
     }
 
-    let paletteRows = [];
-    let paletteIndex = 0;
-
+    let paletteRows = [], paletteIndex = 0;
     function openPalette() {
       document.getElementById("palette").classList.add("open");
       const input = document.getElementById("paletteInput");
-      input.value = "";
-      renderPalette();
-      setTimeout(() => input.focus(), 30);
+      input.value = ""; renderPalette(); setTimeout(() => input.focus(), 30);
     }
-
-    function closePalette() {
-      document.getElementById("palette").classList.remove("open");
-    }
-
-    function paletteRow(item) {
-      const tab = getTab(itemTabId(item));
-      return { title: item.title, sub: tab ? tab.name : "", item, run: () => launchItem(item) };
-    }
-
+    function closePalette() { document.getElementById("palette").classList.remove("open"); }
+    function paletteRow(item) { const tab = getTab(itemTabId(item)); return { title: item.title, sub: tab ? tab.name : "", item, run: () => launchItem(item) }; }
     function renderPalette() {
-      const q = document.getElementById("paletteInput").value.trim().toLowerCase();
-      const items = getVisibleItems();
+      const q = document.getElementById("paletteInput").value.trim().toLowerCase(), items = getVisibleItems();
       const cmds = [{ title: "Verras me", sub: "Open een willekeurige game", icon: "🎲", run: playRandom }];
       if (AI_ENDPOINT) cmds.push({ title: "Irfan AI", sub: "Stel een vraag aan de AI", icon: "✨", run: openAi });
+      cmds.push({ title: "Kies jouw Design", sub: "Verander achtergrond & kleuren", icon: "🎨", run: openThemeModal });
       tabsConfig.filter(t => t.visible).forEach(t => cmds.push({ title: t.name, sub: "Ga naar tab", icon: t.icon, run: () => setTab(t.id) }));
       if (!q) {
         const seen = new Set();
         paletteRows = [cmds[0], ...getRecentItems().slice(0, 5).map(paletteRow), ...items.slice(0, 4).map(paletteRow)]
           .filter(r => { const k = r.item ? r.item.id : r.title; if (seen.has(k)) return false; seen.add(k); return true; });
       } else {
-        paletteRows = [
-          ...cmds.filter(c => c.title.toLowerCase().includes(q)),
-          ...items.filter(i => i.title.toLowerCase().includes(q)).slice(0, 8).map(paletteRow)
-        ];
+        paletteRows = [...cmds.filter(c => c.title.toLowerCase().includes(q)), ...items.filter(i => i.title.toLowerCase().includes(q)).slice(0, 8).map(paletteRow)];
       }
-      paletteIndex = 0;
-      drawPalette();
+      paletteIndex = 0; drawPalette();
     }
-
     function drawPalette() {
       const list = document.getElementById("paletteList");
       if (!paletteRows.length) { list.innerHTML = `<div class="empty-note" style="padding:18px;">Niets gevonden.</div>`; return; }
@@ -2913,29 +2757,15 @@
         if (r.item) {
           const isImg = r.item.icon.startsWith("http") || r.item.icon.startsWith("data:image/");
           ico = isImg ? `<span class="pal-ico" style="background-image:url('${cssUrl(r.item.icon)}')"></span>` : `<span class="pal-ico">${iconHtml(r.item.icon)}</span>`;
-        } else {
-          ico = `<span class="pal-ico">${iconHtml(r.icon)}</span>`;
-        }
+        } else ico = `<span class="pal-ico">${iconHtml(r.icon)}</span>`;
         return `<div class="pal-row ${i === paletteIndex ? "sel" : ""}" data-i="${i}">${ico}<div><div class="pal-title">${escapeHtml(r.title)}</div><div class="pal-sub">${escapeHtml(r.sub)}</div></div></div>`;
       }).join("");
-      const sel = list.querySelector(".sel");
-      if (sel) sel.scrollIntoView({ block: "nearest" });
+      const sel = list.querySelector(".sel"); if (sel) sel.scrollIntoView({ block: "nearest" });
     }
-
-    function runPaletteRow(i) {
-      const row = paletteRows[i];
-      if (!row) return;
-      closePalette();
-      row.run();
-    }
-
+    function runPaletteRow(i) { const row = paletteRows[i]; if (!row) return; closePalette(); row.run(); }
     (function wirePalette() {
-      const list = document.getElementById("paletteList");
-      const input = document.getElementById("paletteInput");
-      list.addEventListener("click", e => {
-        const el = e.target.closest("[data-i]");
-        if (el) runPaletteRow(Number(el.dataset.i));
-      });
+      const list = document.getElementById("paletteList"), input = document.getElementById("paletteInput");
+      list.addEventListener("click", e => { const el = e.target.closest("[data-i]"); if (el) runPaletteRow(Number(el.dataset.i)); });
       input.addEventListener("keydown", e => {
         if (e.key === "ArrowDown") { e.preventDefault(); paletteIndex = Math.min(paletteRows.length - 1, paletteIndex + 1); drawPalette(); }
         else if (e.key === "ArrowUp") { e.preventDefault(); paletteIndex = Math.max(0, paletteIndex - 1); drawPalette(); }
@@ -2946,76 +2776,37 @@
         const tag = document.activeElement && document.activeElement.tagName;
         const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (document.activeElement && document.activeElement.isContentEditable);
         const open = document.getElementById("palette").classList.contains("open");
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-          e.preventDefault();
-          if (open) closePalette(); else openPalette();
-        } else if (e.key === "/" && !typing && !open && !e.ctrlKey && !e.metaKey && !e.altKey) {
-          e.preventDefault();
-          openPalette();
-        } else if (e.key === "Escape") {
-          if (open) closePalette();
-          closeLevelCard();
-          closeAi();
-        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (open) closePalette(); else openPalette(); }
+        else if (e.key === "/" && !typing && !open && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); openPalette(); }
+        else if (e.key === "Escape") { if (open) closePalette(); closeLevelCard(); closeAi(); closeThemeModal(); }
       });
     })();
 
-
-   // ===== Irfan AI (praat met de Worker; de API-sleutel staat daar, niet hier) =====
+    // ===== Irfan AI (met foto + video support) =====
     const AI_CHAT_KEY = "irfanhub_ai_chat_v1";
     const AI_CHIPS = ["Raad een game aan 🎮", "Vertel een grapje 😄", "Help me met mijn huiswerk 📚", "Wat kun jij allemaal?"];
     let aiMessages = readJson(AI_CHAT_KEY, []).filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string").slice(-30);
-    let aiBusy = false;
-    let aiLastSend = 0;
-    let aiPendingMedia = null;
+    let aiBusy = false, aiLastSend = 0, aiPendingMedia = null;
 
     function formatAi(text) {
       return String(text).split(/(```[\s\S]*?```)/g).map(part => {
         if (part.startsWith("```") && part.endsWith("```") && part.length >= 6) {
           return `<pre><code>${escapeHtml(part.slice(3, -3).replace(/^\w*\n/, "").trim())}</code></pre>`;
         }
-        return escapeHtml(part)
-          .replace(/`([^`\n]+)`/g, "<code>$1</code>")
-          .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
-          .replace(/\n/g, "<br>");
+        return escapeHtml(part).replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
       }).join("");
     }
-
     function renderAiAttach(loadingText) {
       const box = document.getElementById("aiAttach");
       if (!box) return;
-      if (loadingText) {
-        box.classList.add("show");
-        box.innerHTML = `<div class="ai-preview-chip"><span>${escapeHtml(loadingText)}</span></div>`;
-        return;
-      }
-      if (!aiPendingMedia) {
-        box.classList.remove("show");
-        box.innerHTML = "";
-        return;
-      }
+      if (loadingText) { box.classList.add("show"); box.innerHTML = `<div class="ai-preview-chip"><span>${escapeHtml(loadingText)}</span></div>`; return; }
+      if (!aiPendingMedia) { box.classList.remove("show"); box.innerHTML = ""; return; }
       box.classList.add("show");
-      const thumb = aiPendingMedia.kind === "video"
-        ? `<video src="${escapeHtml(aiPendingMedia.preview)}" muted playsinline></video>`
-        : `<img src="${escapeHtml(aiPendingMedia.preview)}" alt="">`;
-      const label = aiPendingMedia.kind === "video"
-        ? `🎬 Video (${aiPendingMedia.duration || 0}s)`
-        : `📷 ${aiPendingMedia.name || "Foto"}`;
-      box.innerHTML = `
-        <div class="ai-preview-chip">
-          ${thumb}
-          <span>${escapeHtml(label)}</span>
-          <button type="button" class="icon-btn" onclick="clearAiMedia()" title="Verwijderen">✕</button>
-        </div>`;
+      const thumb = aiPendingMedia.kind === "video" ? `<video src="${escapeHtml(aiPendingMedia.preview)}" muted playsinline></video>` : `<img src="${escapeHtml(aiPendingMedia.preview)}" alt="">`;
+      const label = aiPendingMedia.kind === "video" ? `🎬 Video (${aiPendingMedia.duration || 0}s)` : `📷 ${aiPendingMedia.name || "Foto"}`;
+      box.innerHTML = `<div class="ai-preview-chip">${thumb}<span>${escapeHtml(label)}</span><button type="button" class="icon-btn" onclick="clearAiMedia()" title="Verwijderen">✕</button></div>`;
     }
-
-    function clearAiMedia() {
-      aiPendingMedia = null;
-      const f = document.getElementById("aiFile");
-      if (f) f.value = "";
-      renderAiAttach();
-    }
-
+    function clearAiMedia() { aiPendingMedia = null; const f = document.getElementById("aiFile"); if (f) f.value = ""; renderAiAttach(); }
     function resizeAiImage(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -3026,8 +2817,7 @@
           img.onload = () => {
             const scale = Math.min(1, 800 / Math.max(img.width || 1, img.height || 1));
             const c = document.createElement("canvas");
-            c.width = Math.max(1, Math.round(img.width * scale));
-            c.height = Math.max(1, Math.round(img.height * scale));
+            c.width = Math.max(1, Math.round(img.width * scale)); c.height = Math.max(1, Math.round(img.height * scale));
             c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
             resolve(c.toDataURL("image/jpeg", 0.82));
           };
@@ -3036,15 +2826,11 @@
         reader.readAsDataURL(file);
       });
     }
-
     function extractVideoFrames(file) {
       return new Promise((resolve, reject) => {
         const url = URL.createObjectURL(file);
         const vid = document.createElement("video");
-        vid.muted = true;
-        vid.playsInline = true;
-        vid.preload = "auto";
-        vid.src = url;
+        vid.muted = true; vid.playsInline = true; vid.preload = "auto"; vid.src = url;
         vid.onerror = () => reject(new Error("Video kan niet worden afgespeeld (probeer MP4 of WebM)."));
         vid.onloadedmetadata = async () => {
           try {
@@ -3057,23 +2843,18 @@
                 vid.onseeked = () => { clearTimeout(timer); res(); };
                 vid.currentTime = Math.min(dur - 0.05, Math.max(0, t));
               });
-              const w = vid.videoWidth || 480;
-              const h = vid.videoHeight || 270;
+              const w = vid.videoWidth || 480, h = vid.videoHeight || 270;
               const scale = Math.min(1, 512 / Math.max(w, h));
               const c = document.createElement("canvas");
-              c.width = Math.max(1, Math.round(w * scale));
-              c.height = Math.max(1, Math.round(h * scale));
+              c.width = Math.max(1, Math.round(w * scale)); c.height = Math.max(1, Math.round(h * scale));
               c.getContext("2d").drawImage(vid, 0, 0, c.width, c.height);
               frames.push(c.toDataURL("image/jpeg", 0.74));
             }
             resolve({ preview: url, duration: Math.round(dur), frames });
-          } catch (err) {
-            reject(err);
-          }
+          } catch (err) { reject(err); }
         };
       });
     }
-
     async function handleAiFile(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
@@ -3087,17 +2868,10 @@
           renderAiAttach("🎬 Video voorbereiden...");
           const v = await extractVideoFrames(file);
           aiPendingMedia = { kind: "video", name: file.name, duration: v.duration, frames: v.frames, preview: v.preview };
-        } else {
-          throw new Error("Kies alleen een foto of video.");
-        }
-        renderAiAttach();
-        document.getElementById("aiInput").focus();
-      } catch (err) {
-        clearAiMedia();
-        showToast("⚠️ " + err.message);
-      }
+        } else throw new Error("Kies alleen een foto of video.");
+        renderAiAttach(); document.getElementById("aiInput").focus();
+      } catch (err) { clearAiMedia(); showToast("⚠️ " + err.message); }
     }
-
     function renderAi(typing, errorText) {
       const box = document.getElementById("aiMsgs");
       let html = "";
@@ -3106,66 +2880,38 @@
       }
       aiMessages.forEach(m => {
         let mediaHtml = "";
-        if (m.media && m.media.kind === "image") {
-          mediaHtml = `<img src="${escapeHtml(m.media.preview)}" alt="Foto">`;
-        } else if (m.media && m.media.kind === "video") {
-          mediaHtml = `<video src="${escapeHtml(m.media.preview)}" controls playsinline></video>`;
-        }
+        if (m.media && m.media.kind === "image") mediaHtml = `<img src="${escapeHtml(m.media.preview)}" alt="Foto">`;
+        else if (m.media && m.media.kind === "video") mediaHtml = `<video src="${escapeHtml(m.media.preview)}" controls playsinline></video>`;
         html += `<div class="ai-row ${m.role === "user" ? "user" : "bot"}"><div class="ai-bubble">${mediaHtml}${formatAi(m.content)}</div></div>`;
       });
       if (typing) html += `<div class="ai-row bot"><div class="ai-bubble"><span class="ai-typing"><i></i><i></i><i></i></span></div></div>`;
       if (errorText) html += `<div class="ai-row err"><div class="ai-bubble">${escapeHtml(errorText)}</div></div>`;
-      box.innerHTML = html;
-      box.scrollTop = box.scrollHeight;
+      box.innerHTML = html; box.scrollTop = box.scrollHeight;
       document.getElementById("aiChips").innerHTML = aiMessages.length ? "" :
         AI_CHIPS.map(c => `<button type="button" class="ai-chip" onclick="sendAi(this.textContent)">${escapeHtml(c)}</button>`).join("");
     }
-
     function openAi() {
       if (!AI_ENDPOINT) return showToast("Irfan AI is nog niet ingesteld.");
       document.getElementById("aiModal").classList.add("open");
-      renderAi(false);
-      renderAiAttach();
+      renderAi(false); renderAiAttach();
       setTimeout(() => document.getElementById("aiInput").focus(), 60);
     }
-
-    function closeAi() {
-      document.getElementById("aiModal").classList.remove("open");
-    }
-
-    function clearAi() {
-      aiMessages = [];
-      clearAiMedia();
-      localStorage.removeItem(AI_CHAT_KEY);
-      renderAi(false);
-    }
-
-    function aiGrow(el) {
-      el.style.height = "auto";
-      el.style.height = Math.min(el.scrollHeight, 130) + "px";
-    }
-
-    function aiKey(e) {
-      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendAi(); }
-    }
-
+    function closeAi() { document.getElementById("aiModal").classList.remove("open"); }
+    function clearAi() { aiMessages = []; clearAiMedia(); localStorage.removeItem(AI_CHAT_KEY); renderAi(false); }
+    function aiGrow(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 130) + "px"; }
+    function aiKey(e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendAi(); } }
     function aiErrorText(status, code) {
       if (status === 429 || code === "rate" || code === "daily") return "Je stuurt te snel of de AI heeft het te druk. Probeer het over een paar minuten opnieuw.";
       if (code === "anthropic_rate" || code === "overloaded") return "De AI is even druk bezig. Probeer het zo nog eens.";
       if (code === "billing" || code === "auth" || code === "forbidden" || code === "model" || code === "no_key" || status === 500) return "Irfan AI is even niet beschikbaar. Hij wordt gerepareerd.";
       return "Er ging iets mis. Probeer het nog eens.";
     }
-
     function saveAiHistory() {
       try {
-        const slim = aiMessages.slice(-30).map(m => ({
-          role: m.role,
-          content: m.media ? `[${m.media.kind === "video" ? "🎬 Video" : "📷 Foto"}] ${m.content}` : m.content
-        }));
+        const slim = aiMessages.slice(-30).map(m => ({ role: m.role, content: m.media ? `[${m.media.kind === "video" ? "🎬 Video" : "📷 Foto"}] ${m.content}` : m.content }));
         localStorage.setItem(AI_CHAT_KEY, JSON.stringify(slim));
       } catch (_) {}
     }
-
     async function sendAi(preset) {
       if (activeBan) return;
       const input = document.getElementById("aiInput");
@@ -3173,110 +2919,63 @@
       const media = typeof preset === "string" ? null : aiPendingMedia;
       if ((!rawText && !media) || aiBusy) return;
       if (Date.now() - aiLastSend < 1200) return;
-
       const text = rawText || (media.kind === "video" ? "Bekijk deze video en leg uit wat je ziet." : "Bekijk deze foto en leg uit wat je ziet.");
-      aiLastSend = Date.now();
-      aiBusy = true;
-      document.getElementById("aiSend").disabled = true;
-      input.value = "";
-      aiGrow(input);
-      if (media) clearAiMedia();
-
-      aiMessages.push({ role: "user", content: text, media });
-      aiMessages = aiMessages.slice(-30);
-      renderAi(true);
-
+      aiLastSend = Date.now(); aiBusy = true; document.getElementById("aiSend").disabled = true;
+      input.value = ""; aiGrow(input); if (media) clearAiMedia();
+      aiMessages.push({ role: "user", content: text, media }); aiMessages = aiMessages.slice(-30); renderAi(true);
       let errorText = "";
       try {
         const payloadMsgs = aiMessages.slice(-8).map((m, idx, arr) => {
           const keepMedia = idx >= arr.length - 2;
-          return {
-            role: m.role,
-            content: m.content,
-            images: keepMedia && m.media ? m.media.frames : undefined,
-            videoSec: keepMedia && m.media && m.media.kind === "video" ? m.media.duration : undefined
-          };
+          return { role: m.role, content: m.content, images: keepMedia && m.media ? m.media.frames : undefined, videoSec: keepMedia && m.media && m.media.kind === "video" ? m.media.duration : undefined };
         });
-
         const res = await fetch(AI_ENDPOINT, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            messages: payloadMsgs,
-            games: getVisibleItems().map(i => i.title).slice(0, 80)
-          })
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: payloadMsgs, games: getVisibleItems().map(i => i.title).slice(0, 80) })
         });
-        let data = {};
-        try { data = await res.json(); } catch (_) {}
-        if (res.ok && data.reply) {
-          aiMessages.push({ role: "assistant", content: String(data.reply).slice(0, 4000) });
-        } else {
-          errorText = aiErrorText(res.status, data.code || data.error);
-          if (data.code) console.warn("Irfan AI fout:", res.status, data.code);
-        }
-      } catch (_) {
-        errorText = "Geen verbinding met Irfan AI. Controleer je internet en probeer het opnieuw.";
-      }
-      saveAiHistory();
-      aiBusy = false;
-      document.getElementById("aiSend").disabled = false;
-      renderAi(false, errorText);
-      input.focus();
+        let data = {}; try { data = await res.json(); } catch (_) {}
+        if (res.ok && data.reply) aiMessages.push({ role: "assistant", content: String(data.reply).slice(0, 4000) });
+        else errorText = aiErrorText(res.status, data.code || data.error);
+      } catch (_) { errorText = "Geen verbinding met Irfan AI. Controleer je internet en probeer het opnieuw."; }
+      saveAiHistory(); aiBusy = false; document.getElementById("aiSend").disabled = false;
+      renderAi(false, errorText); input.focus();
     }
+
     function launchItem(item) {
       recordPlay(item);
-      // Websites die niet in de hub passen (bijv. Google Sites) openen meteen in een nieuw tabblad
       if (isNoEmbedItem(item)) {
         const w = window.open(item.url, "_blank");
-        if (w) {
-          try { w.opener = null; } catch (_) {}
-          return;
-        }
-        // Pop-up geblokkeerd: val terug op de speler met de uitleg en de knop
+        if (w) { try { w.opener = null; } catch (_) {} return; }
       }
       currentPlayerItem = item;
       document.getElementById("playerHint").classList.toggle("show", isNoEmbedItem(item));
       document.getElementById("playerTitle").textContent = item.title;
       const frame = document.getElementById("frame");
-      if (item.type === "html") {
-        frame.removeAttribute("src");
-        frame.srcdoc = item.html;
-      } else {
-        frame.removeAttribute("srcdoc");
-        frame.src = item.url;
-      }
+      if (item.type === "html") { frame.removeAttribute("src"); frame.srcdoc = item.html; }
+      else { frame.removeAttribute("srcdoc"); frame.src = item.url; }
       document.getElementById("player").classList.add("open");
     }
 
     function toggleFullscreen() {
       const frame = document.getElementById("frame");
-      if (document.fullscreenElement) {
-        document.exitFullscreen();
-      } else if (frame.requestFullscreen) {
-        frame.requestFullscreen().catch(() => alert("Volledig scherm is niet beschikbaar in deze browser."));
-      } else if (frame.webkitRequestFullscreen) {
-        frame.webkitRequestFullscreen();
-      } else {
-        alert("Volledig scherm is niet beschikbaar in deze browser.");
-      }
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (frame.requestFullscreen) frame.requestFullscreen().catch(() => alert("Volledig scherm is niet beschikbaar in deze browser."));
+      else if (frame.webkitRequestFullscreen) frame.webkitRequestFullscreen();
+      else alert("Volledig scherm is niet beschikbaar in deze browser.");
     }
-
     document.addEventListener("fullscreenchange", () => {
       const btn = document.getElementById("fsBtn");
       if (btn) btn.textContent = document.fullscreenElement ? "⛶ Verlaat volledig scherm" : "⛶ Volledig scherm";
     });
-
     function closePlayer() {
       if (document.fullscreenElement) document.exitFullscreen();
       document.getElementById("player").classList.remove("open");
-      document.getElementById("frame").removeAttribute("src");
-      document.getElementById("frame").removeAttribute("srcdoc");
+      document.getElementById("frame").removeAttribute("src"); document.getElementById("frame").removeAttribute("srcdoc");
     }
 
     function makeTile(item) {
       const isImage = item.icon.startsWith("http") || item.icon.startsWith("data:image/");
-      const isLiked = favorites.includes(item.id);
-      const isCustom = item.id.startsWith("c-");
+      const isLiked = favorites.includes(item.id), isCustom = item.id.startsWith("c-");
       const tile = document.createElement("div");
       tile.className = "tile" + (item.hidden ? " tile-hidden" : "");
       tile.onclick = () => launchItem(item);
@@ -3286,16 +2985,10 @@
         ${isCustom ? `<button type="button" class="del" title="Verwijder">✕</button>` : ""}
         <button type="button" class="tile-fav ${isLiked ? "liked" : ""}" title="Favoriet">♥</button>
         <div class="thumb">${isImage ? "" : escapeHtml(item.icon)}</div>
-        <div class="strip">
-          <span>${escapeHtml(item.title)}</span>
-          <span>▶</span>
-        </div>
-      `;
+        <div class="strip"><span>${escapeHtml(item.title)}</span><span>▶</span></div>`;
       if (isImage) tile.querySelector(".thumb").style.backgroundImage = `url('${cssUrl(item.icon)}')`;
-      const editBtn = tile.querySelector(".edit-btn");
-      if (editBtn) editBtn.onclick = (e) => openEditModal(e, item.id);
-      const delBtn = tile.querySelector(".del");
-      if (delBtn) delBtn.onclick = (e) => deleteCustom(e, item.id);
+      const editBtn = tile.querySelector(".edit-btn"); if (editBtn) editBtn.onclick = (e) => openEditModal(e, item.id);
+      const delBtn = tile.querySelector(".del"); if (delBtn) delBtn.onclick = (e) => deleteCustom(e, item.id);
       tile.querySelector(".tile-fav").onclick = (e) => toggleFavorite(item.id, e);
       return tile;
     }
@@ -3304,10 +2997,7 @@
       const wrap = document.createElement("div");
       wrap.className = "tile tile-addwrap";
       wrap.innerHTML = `<div class="tile-add">+</div><div class="strip"><span>Toevoegen</span></div>`;
-      wrap.onclick = () => {
-        openPanel("add");
-        document.getElementById("itemCat").value = category;
-      };
+      wrap.onclick = () => { openPanel("add"); document.getElementById("itemCat").value = category; };
       return wrap;
     }
 
@@ -3318,31 +3008,18 @@
       h2.innerHTML = `${titleText} <small>${items.length} ${items.length === 1 ? "item" : "items"}</small>`;
       if (addCategory) {
         const eb = document.createElement("button");
-        eb.type = "button";
-        eb.className = "sec-edit";
-        eb.textContent = "✎ Bewerk";
-        eb.title = "Bewerk alles in deze tab";
-        eb.onclick = () => editTabContent(addCategory);
+        eb.type = "button"; eb.className = "sec-edit"; eb.textContent = "✎ Bewerk";
+        eb.title = "Bewerk alles in deze tab"; eb.onclick = () => editTabContent(addCategory);
         h2.appendChild(eb);
       }
       block.appendChild(h2);
-
       if (!items.length) {
-        const note = document.createElement("div");
-        note.className = "empty-note";
-        note.textContent = emptyText;
+        const note = document.createElement("div"); note.className = "empty-note"; note.textContent = emptyText;
         block.appendChild(note);
-        if (addCategory) {
-          const g = document.createElement("div");
-          g.className = "grid";
-          g.appendChild(makeAddTile(addCategory));
-          block.appendChild(g);
-        }
+        if (addCategory) { const g = document.createElement("div"); g.className = "grid"; g.appendChild(makeAddTile(addCategory)); block.appendChild(g); }
         return block;
       }
-
-      const grid = document.createElement("div");
-      grid.className = "grid";
+      const grid = document.createElement("div"); grid.className = "grid";
       items.forEach(item => grid.appendChild(makeTile(item)));
       if (addCategory) grid.appendChild(makeAddTile(addCategory));
       block.appendChild(grid);
@@ -3350,335 +3027,168 @@
     }
 
     function render() {
-      const q = document.getElementById("search").value.toLowerCase();
-      const all = getVisibleItems();
-
-      const gotd = getGameOfTheDay(all);
-      const favBtn = document.getElementById("heroFavBtn");
-      const playBtn = document.getElementById("heroPlayBtn");
-      const prev = document.getElementById("heroPreview");
+      const q = document.getElementById("search").value.toLowerCase(), all = getVisibleItems();
+      const gotd = getGameOfTheDay(all), favBtn = document.getElementById("heroFavBtn"), playBtn = document.getElementById("heroPlayBtn"), prev = document.getElementById("heroPreview");
       document.getElementById("heroRandomBtn").style.display = all.length ? "inline-flex" : "none";
-
       if (gotd) {
         document.getElementById("heroTitle").textContent = gotd.title;
-        playBtn.disabled = false;
-        playBtn.style.opacity = "1";
-        playBtn.onclick = () => launchItem(gotd);
-        favBtn.style.display = "inline-flex";
-        favBtn.classList.toggle("liked", favorites.includes(gotd.id));
+        playBtn.disabled = false; playBtn.style.opacity = "1"; playBtn.onclick = () => launchItem(gotd);
+        favBtn.style.display = "inline-flex"; favBtn.classList.toggle("liked", favorites.includes(gotd.id));
         favBtn.onclick = (e) => toggleFavorite(gotd.id, e);
-
         const isImg = gotd.icon.startsWith("http") || gotd.icon.startsWith("data:image/");
-        if (isImg) {
-          prev.style.backgroundImage = `url('${cssUrl(gotd.icon)}')`;
-          prev.textContent = "";
-        } else {
-          prev.style.backgroundImage = "";
-          prev.textContent = gotd.icon;
-        }
+        if (isImg) { prev.style.backgroundImage = `url('${cssUrl(gotd.icon)}')`; prev.textContent = ""; }
+        else { prev.style.backgroundImage = ""; prev.textContent = gotd.icon; }
         prev.onclick = () => launchItem(gotd);
         document.getElementById("gotdHero").style.setProperty("--hero-img", isImg ? `url('${cssUrl(gotd.icon)}')` : "none");
       } else {
         document.getElementById("gotdHero").style.setProperty("--hero-img", "none");
         document.getElementById("heroTitle").textContent = "Nog geen game toegevoegd";
-        playBtn.disabled = true;
-        playBtn.style.opacity = "0.55";
-        playBtn.onclick = null;
-        favBtn.style.display = "none";
-        prev.style.backgroundImage = "";
-        prev.textContent = "🎮";
-        prev.onclick = null;
+        playBtn.disabled = true; playBtn.style.opacity = "0.55"; playBtn.onclick = null;
+        favBtn.style.display = "none"; prev.style.backgroundImage = ""; prev.textContent = "🎮"; prev.onclick = null;
       }
-
-      const searched = all.filter(item => item.title.toLowerCase().includes(q));
-      const favs = searched.filter(item => favorites.includes(item.id));
-      const favTab = getTab("favs");
-      const title = (t) => `${iconHtml(t.icon)} ${escapeHtml(t.name)}`;
-
-      const area = document.getElementById("contentArea");
-      area.innerHTML = "";
-      if (currentTab === "favs") {
-        area.appendChild(renderSection(title(favTab), favs, "Je hebt nog geen favorieten. Tik op het hartje bij een game."));
-      } else {
-        if (currentTab === "all" && !q) {
-          const recentItems = getRecentItems();
-          if (recentItems.length) area.appendChild(renderSection(`${iconHtml("🕘")} Zojuist gespeeld`, recentItems, ""));
-        }
-        if (currentTab === "all" && favs.length) {
-          area.appendChild(renderSection(title(favTab), favs, ""));
-        }
+      const searched = all.filter(item => item.title.toLowerCase().includes(q)), favs = searched.filter(item => favorites.includes(item.id));
+      const favTab = getTab("favs"), title = (t) => `${iconHtml(t.icon)} ${escapeHtml(t.name)}`;
+      const area = document.getElementById("contentArea"); area.innerHTML = "";
+      if (currentTab === "favs") area.appendChild(renderSection(title(favTab), favs, "Je hebt nog geen favorieten. Tik op het hartje bij een game."));
+      else {
+        if (currentTab === "all" && !q) { const recentItems = getRecentItems(); if (recentItems.length) area.appendChild(renderSection(`${iconHtml("🕘")} Zojuist gespeeld`, recentItems, "")); }
+        if (currentTab === "all" && favs.length) area.appendChild(renderSection(title(favTab), favs, ""));
         contentTabs().forEach(t => {
           if (!t.visible) return;
           if (currentTab !== "all" && currentTab !== t.id) return;
-          const list = searched.filter(item => itemTabId(item) === t.id);
-          area.appendChild(renderSection(title(t), list, `Nog niets in ${t.name}.`, t.id));
+          area.appendChild(renderSection(title(t), searched.filter(item => itemTabId(item) === t.id), `Nog niets in ${t.name}.`, t.id));
         });
       }
       renderAdminItems();
     }
 
-
-    // ===== Online opslag (Firebase Realtime Database via REST) =====
-    const CLOUD_ON = Boolean(FIREBASE_DB_URL);
-    const CLOUD_BASE = FIREBASE_DB_URL.replace(/\/+$/, "");
-    let cloudBusy = false;
-    let cloudDirty = false;
-    let cloudTimer = null;
-    let lastCloudJson = "";
-
-    // ===== Inloggen en beheerders (Firebase Authentication via REST) =====
+    // ===== Online opslag & Firebase Auth =====
+    const CLOUD_ON = Boolean(FIREBASE_DB_URL), CLOUD_BASE = FIREBASE_DB_URL.replace(/\/+$/, "");
+    let cloudBusy = false, cloudDirty = false, cloudTimer = null, lastCloudJson = "";
     const AUTH_SESSION_KEY = "irfanhub_auth_session_v1";
-    let adminName = "Beheerder";
-    let adminUid = "";
-    let isMaster = false;
-    let authToken = "";
-    let authRefresh = "";
-    let authExpiry = 0;
-    let lastIssuedCode = null;
+    let adminName = "Beheerder", adminUid = "", isMaster = false, authToken = "", authRefresh = "", authExpiry = 0, lastIssuedCode = null;
 
-    function authErrorText(data, fallback) {
-      return (data && data.error && data.error.message) || fallback;
-    }
-
+    function authErrorText(data, fallback) { return (data && data.error && data.error.message) || fallback; }
     async function authSignIn(email, password) {
       const res = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + encodeURIComponent(FIREBASE_API_KEY), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, returnSecureToken: true })
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password, returnSecureToken: true })
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(authErrorText(data, "Inloggen mislukt"));
-      authToken = data.idToken;
-      authRefresh = data.refreshToken;
-      authExpiry = Date.now() + (Number(data.expiresIn) - 60) * 1000;
-      adminUid = data.localId;
+      const data = await res.json(); if (!res.ok) throw new Error(authErrorText(data, "Inloggen mislukt"));
+      authToken = data.idToken; authRefresh = data.refreshToken; authExpiry = Date.now() + (Number(data.expiresIn) - 60) * 1000; adminUid = data.localId;
     }
-
     async function authRefreshToken() {
       const res = await fetch("https://securetoken.googleapis.com/v1/token?key=" + encodeURIComponent(FIREBASE_API_KEY), {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(authRefresh)
+        method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(authRefresh)
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(authErrorText(data, "Sessie verlopen"));
-      authToken = data.id_token;
-      authRefresh = data.refresh_token;
-      authExpiry = Date.now() + (Number(data.expires_in) - 60) * 1000;
-      adminUid = data.user_id || adminUid;
+      const data = await res.json(); if (!res.ok) throw new Error(authErrorText(data, "Sessie verlopen"));
+      authToken = data.id_token; authRefresh = data.refresh_token; authExpiry = Date.now() + (Number(data.expires_in) - 60) * 1000; adminUid = data.user_id || adminUid;
       if (localStorage.getItem(AUTH_SESSION_KEY)) saveAuthSession();
     }
-
-    async function authGetToken() {
-      if (!authToken && !authRefresh) throw new Error("Niet ingelogd");
-      if (Date.now() >= authExpiry) await authRefreshToken();
-      return authToken;
-    }
-
-    function saveAuthSession() {
-      localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({ refresh: authRefresh, isMaster, name: adminName, uid: adminUid }));
-    }
-
-    function clearAuthSession() {
-      localStorage.removeItem(AUTH_SESSION_KEY);
-      authToken = "";
-      authRefresh = "";
-      authExpiry = 0;
-    }
-
+    async function authGetToken() { if (!authToken && !authRefresh) throw new Error("Niet ingelogd"); if (Date.now() >= authExpiry) await authRefreshToken(); return authToken; }
+    function saveAuthSession() { localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({ refresh: authRefresh, isMaster, name: adminName, uid: adminUid })); }
+    function clearAuthSession() { localStorage.removeItem(AUTH_SESSION_KEY); authToken = ""; authRefresh = ""; authExpiry = 0; }
     async function dbFetch(path, options = {}) {
-      const token = await authGetToken();
-      const hasBody = options.body !== undefined;
+      const token = await authGetToken(), hasBody = options.body !== undefined;
       return fetch(CLOUD_BASE + path + ".json?auth=" + encodeURIComponent(token) + (options.query ? "&" + options.query : ""), {
-        method: options.method || "GET",
-        headers: hasBody ? { "Content-Type": "application/json" } : undefined,
-        body: hasBody ? JSON.stringify(options.body) : undefined,
-        cache: "no-store"
+        method: options.method || "GET", headers: hasBody ? { "Content-Type": "application/json" } : undefined,
+        body: hasBody ? JSON.stringify(options.body) : undefined, cache: "no-store"
       });
     }
-
     function codeToCredentials(code) {
       const i = code.indexOf("~");
-      if (i > 0) {
-        return { email: code.slice(0, i).trim().toLowerCase() + "@" + HELPER_DOMAIN, password: code.slice(i + 1), helper: true };
-      }
+      if (i > 0) return { email: code.slice(0, i).trim().toLowerCase() + "@" + HELPER_DOMAIN, password: code.slice(i + 1), helper: true };
       return { email: MASTER_EMAIL, password: code, helper: false };
     }
-
     async function authLogin(code) {
-      const cred = codeToCredentials(code);
-      await authSignIn(cred.email, cred.password);
-      if (!cred.helper) {
-        isMaster = true;
-        adminName = MASTER_NAME;
-        return;
-      }
+      const cred = codeToCredentials(code); await authSignIn(cred.email, cred.password);
+      if (!cred.helper) { isMaster = true; adminName = MASTER_NAME; return; }
       isMaster = false;
       const res = await dbFetch("/admins/" + adminUid);
       const rec = res.ok ? await res.json() : null;
       if (!rec || rec.active !== true) throw new Error("NO_ACCESS");
       adminName = rec.name || "Beheerder";
     }
-
     function enterAdminMode() {
       isAdmin = true;
-      // een beheerder hoort niet in de bezoekerslijst te staan
       try { dbFetch("/visitors/" + visitorId, { method: "DELETE" }).catch(() => {}); } catch (_) {}
-      document.body.classList.add("admin-unlocked");
-      document.body.classList.toggle("is-master", isMaster);
+      document.body.classList.add("admin-unlocked"); document.body.classList.toggle("is-master", isMaster);
     }
-
     async function restoreAuthSession() {
       if (localStorage.getItem(ADMIN_REMEMBER_KEY) !== "1") return;
-      let sess = null;
-      try { sess = JSON.parse(localStorage.getItem(AUTH_SESSION_KEY) || "null"); } catch (_) {}
+      let sess = null; try { sess = JSON.parse(localStorage.getItem(AUTH_SESSION_KEY) || "null"); } catch (_) {}
       if (!sess || !sess.refresh) return;
       try {
-        authRefresh = sess.refresh;
-        await authRefreshToken();
-        isMaster = Boolean(sess.isMaster);
-        adminName = sess.name || "Beheerder";
+        authRefresh = sess.refresh; await authRefreshToken(); isMaster = Boolean(sess.isMaster); adminName = sess.name || "Beheerder";
         if (!isMaster) {
           const res = await dbFetch("/admins/" + adminUid);
           const rec = res.ok ? await res.json() : null;
           if (!rec || rec.active !== true) throw new Error("NO_ACCESS");
           adminName = rec.name || adminName;
         }
-        enterAdminMode();
-        saveAuthSession();
-        checkLockout();
-        render();
-        loadLog();
-      } catch (_) {
-        clearAuthSession();
-        localStorage.removeItem(ADMIN_REMEMBER_KEY);
-      }
+        enterAdminMode(); saveAuthSession(); checkLockout(); render(); loadLog();
+      } catch (_) { clearAuthSession(); localStorage.removeItem(ADMIN_REMEMBER_KEY); }
     }
-
-    function forceRevoked() {
-      lockAdmin();
-      alert("Je adminrechten zijn ingetrokken door de hoofdbeheerder.");
-    }
-
+    function forceRevoked() { lockAdmin(); alert("Je adminrechten zijn ingetrokken door de hoofdbeheerder."); }
     async function checkAdminAccess() {
       if (!AUTH_ON || !isAdmin || isMaster) return;
       try {
         const res = await dbFetch("/admins/" + adminUid);
-        if (res.ok) {
-          const rec = await res.json();
-          if (!rec || rec.active !== true) forceRevoked();
-        } else if (res.status === 401 || res.status === 403) {
-          forceRevoked();
-        }
+        if (res.ok) { const rec = await res.json(); if (!rec || rec.active !== true) forceRevoked(); }
+        else if (res.status === 401 || res.status === 403) forceRevoked();
       } catch (_) {}
     }
-
-    async function postLogEntry(entry) {
-      try {
-        const res = await dbFetch("/log", { method: "POST", body: entry });
-        if (res.status === 401 || res.status === 403) checkAdminAccess();
-      } catch (_) {}
-    }
-
+    async function postLogEntry(entry) { try { const res = await dbFetch("/log", { method: "POST", body: entry }); if (res.status === 401 || res.status === 403) checkAdminAccess(); } catch (_) {} }
     async function loadLog() {
       if (!AUTH_ON || !isAdmin) return;
       try {
         const res = await dbFetch("/log", { query: "orderBy=%22%24key%22&limitToLast=100" });
         if (!res.ok) return;
-        const data = await res.json();
-        if (!data) return;
-        adminLog = Object.values(data)
-          .filter(e => e && typeof e.t === "number" && typeof e.text === "string")
-          .sort((a, b) => b.t - a.t)
-          .slice(0, 100);
+        const data = await res.json(); if (!data) return;
+        adminLog = Object.values(data).filter(e => e && typeof e.t === "number" && typeof e.text === "string").sort((a, b) => b.t - a.t).slice(0, 100);
         localStorage.setItem(LOG_KEY, JSON.stringify(adminLog));
         if (document.getElementById("sec-logboek").style.display === "block") renderLog();
         if (document.getElementById("sec-beheerders").style.display === "block") renderHelperList();
       } catch (_) {}
     }
 
-
     // ===== Bezoekers: echte bans, chat, berichten en site-opties =====
-    const VID_KEY = "irfanhub_vid_v1";
-    const VNAME_KEY = "irfanhub_vname_v1";
-    const VREAD_KEY = "irfanhub_vread_v1";
-    const VMSG_KEY = "irfanhub_vmsg_v1";
-    const NOTICE_SEEN_KEY = "irfanhub_notice_seen_v1";
-    const ADMIN_READ_KEY = "irfanhub_admin_read_v1";
-
-    const VID_COOKIE = "ig_vid";
-    const BAN_CACHE_KEY = "irfanhub_ban_cache_v1";
-    function readCookie(name) {
-      const m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
-      return m ? decodeURIComponent(m[1]) : "";
-    }
-    function writeCookie(name, value) {
-      try { document.cookie = name + "=" + encodeURIComponent(value) + "; max-age=31536000; path=/; SameSite=Lax"; } catch (_) {}
-    }
+    const VID_KEY = "irfanhub_vid_v1", VNAME_KEY = "irfanhub_vname_v1", VREAD_KEY = "irfanhub_vread_v1", VMSG_KEY = "irfanhub_vmsg_v1", NOTICE_SEEN_KEY = "irfanhub_notice_seen_v1", ADMIN_READ_KEY = "irfanhub_admin_read_v1";
+    const VID_COOKIE = "ig_vid", BAN_CACHE_KEY = "irfanhub_ban_cache_v1";
+    function readCookie(name) { const m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)")); return m ? decodeURIComponent(m[1]) : ""; }
+    function writeCookie(name, value) { try { document.cookie = name + "=" + encodeURIComponent(value) + "; max-age=31536000; path=/; SameSite=Lax"; } catch (_) {} }
     let visitorId = (function () {
-      // Het ID staat in opslag én in een cookie, zodat het ook een nieuw tabblad of leeggemaakte opslag overleeft
       let v = localStorage.getItem(VID_KEY) || readCookie(VID_COOKIE) || "";
       if (!/^[a-z0-9]{10,24}$/.test(v)) v = randomText(16);
-      localStorage.setItem(VID_KEY, v);
-      writeCookie(VID_COOKIE, v);
-      return v;
+      localStorage.setItem(VID_KEY, v); writeCookie(VID_COOKIE, v); return v;
     })();
     function loadBanCache() {
-      try {
-        const b = JSON.parse(localStorage.getItem(BAN_CACHE_KEY) || "null");
-        return b && typeof b === "object" && (!b.until || b.until > Date.now()) ? b : null;
-      } catch (_) { return null; }
+      try { const b = JSON.parse(localStorage.getItem(BAN_CACHE_KEY) || "null"); return b && typeof b === "object" && (!b.until || b.until > Date.now()) ? b : null; } catch (_) { return null; }
     }
-    function saveBanCache(ban) {
-      if (ban) localStorage.setItem(BAN_CACHE_KEY, JSON.stringify(ban));
-      else localStorage.removeItem(BAN_CACHE_KEY);
-    }
-    let visitorName = localStorage.getItem(VNAME_KEY) || "";
-    let activeBan = loadBanCache();
-    let siteSettings = { maintenance: false, maintenanceText: "", chat: true };
-    let bansCache = {};
-    let visitorsCache = {};
-    let chatOpen = false;
-    let chatTimer = null;
-    let lastSendAt = 0;
-    let chatWith = null;
-    let adminChatTimer = null;
+    function saveBanCache(ban) { if (ban) localStorage.setItem(BAN_CACHE_KEY, JSON.stringify(ban)); else localStorage.removeItem(BAN_CACHE_KEY); }
+    let visitorName = localStorage.getItem(VNAME_KEY) || "", activeBan = loadBanCache();
+    let siteSettings = { maintenance: false, maintenanceText: "", chat: true }, bansCache = {}, visitorsCache = {};
+    let chatOpen = false, chatTimer = null, lastSendAt = 0, chatWith = null, adminChatTimer = null;
 
     function pubFetch(path, opts = {}) {
       const hasBody = opts.body !== undefined;
       return fetch(CLOUD_BASE + path + ".json" + (opts.query ? "?" + opts.query : ""), {
-        method: opts.method || "GET",
-        headers: hasBody ? { "Content-Type": "application/json" } : undefined,
-        body: hasBody ? JSON.stringify(opts.body) : undefined,
-        cache: "no-store"
+        method: opts.method || "GET", headers: hasBody ? { "Content-Type": "application/json" } : undefined,
+        body: hasBody ? JSON.stringify(opts.body) : undefined, cache: "no-store"
       });
     }
-
     function updateChatFab() {
-      const fab = document.getElementById("chatFab");
-      if (!fab) return;
+      const fab = document.getElementById("chatFab"); if (!fab) return;
       const show = CLOUD_ON && !isAdmin && !activeBan && siteSettings.chat !== false;
       fab.style.display = show ? "block" : "none";
       if (!show) document.getElementById("chatPanel").classList.remove("open");
     }
-
     async function visitorTick(force) {
       if (!CLOUD_ON || (document.hidden && force !== true)) return;
       try {
-        const [banRes, setRes, noticeRes] = await Promise.all([
-          pubFetch("/bans/" + visitorId), pubFetch("/settings"), pubFetch("/notice")
-        ]);
-        if (banRes.ok) {
-          const ban = await banRes.json();
-          activeBan = ban && typeof ban === "object" && (!ban.until || ban.until > Date.now()) ? ban : null;
-          saveBanCache(activeBan);
-        }
+        const [banRes, setRes, noticeRes] = await Promise.all([pubFetch("/bans/" + visitorId), pubFetch("/settings"), pubFetch("/notice")]);
+        if (banRes.ok) { const ban = await banRes.json(); activeBan = ban && typeof ban === "object" && (!ban.until || ban.until > Date.now()) ? ban : null; saveBanCache(activeBan); }
         const st = setRes.ok ? await setRes.json() : null;
-        siteSettings = {
-          maintenance: Boolean(st && st.maintenance),
-          maintenanceText: st && typeof st.maintenanceText === "string" ? st.maintenanceText : "",
-          chat: !(st && st.chat === false)
-        };
+        siteSettings = { maintenance: Boolean(st && st.maintenance), maintenanceText: st && typeof st.maintenanceText === "string" ? st.maintenanceText : "", chat: !(st && st.chat === false) };
         const notice = noticeRes.ok ? await noticeRes.json() : null;
         if (!isAdmin && notice && notice.id && notice.text && localStorage.getItem(NOTICE_SEEN_KEY) !== notice.id) {
           localStorage.setItem(NOTICE_SEEN_KEY, notice.id);
@@ -3689,41 +3199,27 @@
       checkLockout();
       if (isAdmin) return;
       try {
-        const body = { seen: Date.now() };
-        if (visitorName) body.name = visitorName;
-        const lm = Number(localStorage.getItem(VMSG_KEY) || 0);
-        if (lm) body.lastMsg = lm;
+        const body = { seen: Date.now() }; if (visitorName) body.name = visitorName;
+        const lm = Number(localStorage.getItem(VMSG_KEY) || 0); if (lm) body.lastMsg = lm;
         await pubFetch("/visitors/" + visitorId, { method: "PUT", body });
       } catch (_) {}
       if (!activeBan && siteSettings.chat !== false) fetchThread();
     }
+    function closeNoticeModal() { document.getElementById("noticeModal").classList.remove("open"); }
 
-    function closeNoticeModal() {
-      document.getElementById("noticeModal").classList.remove("open");
-    }
-
-    // ----- chat (bezoeker) -----
     async function fetchThread() {
       try {
         const res = await pubFetch("/thread/" + visitorId, { query: "orderBy=%22%24key%22&limitToLast=40" });
         if (!res.ok) return;
         const data = await res.json();
         const msgs = Object.values(data || {}).filter(m => m && typeof m.t === "number" && typeof m.text === "string").sort((a, b) => a.t - b.t);
-        const lastRead = Number(localStorage.getItem(VREAD_KEY) || 0);
-        const unread = msgs.filter(m => m.from === "a" && m.t > lastRead).length;
-        const badge = document.getElementById("chatBadge");
-        badge.textContent = unread;
-        badge.style.display = unread && !chatOpen ? "flex" : "none";
-        if (chatOpen) {
-          renderThread("chatMsgs", msgs, "u");
-          if (msgs.length) localStorage.setItem(VREAD_KEY, String(Math.max(...msgs.map(m => m.t))));
-        }
+        const lastRead = Number(localStorage.getItem(VREAD_KEY) || 0), unread = msgs.filter(m => m.from === "a" && m.t > lastRead).length;
+        const badge = document.getElementById("chatBadge"); badge.textContent = unread; badge.style.display = unread && !chatOpen ? "flex" : "none";
+        if (chatOpen) { renderThread("chatMsgs", msgs, "u"); if (msgs.length) localStorage.setItem(VREAD_KEY, String(Math.max(...msgs.map(m => m.t)))); }
       } catch (_) {}
     }
-
     function renderThread(elId, msgs, me) {
-      const el = document.getElementById(elId);
-      const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+      const el = document.getElementById(elId), atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
       el.innerHTML = msgs.length ? msgs.map(m => `
         <div class="chat-msg ${m.from === me ? "me" : "them"}">
           <small>${escapeHtml(m.from === "a" ? (m.name || "Beheerder") : (m.name || "Bezoeker"))} · ${escapeHtml(timeAgo(m.t))}</small>
@@ -3731,181 +3227,90 @@
         </div>`).join("") : `<div class="empty-note">Nog geen berichten.</div>`;
       if (atBottom) el.scrollTop = el.scrollHeight;
     }
-
     function toggleChat() {
       chatOpen = !chatOpen;
       document.getElementById("chatPanel").classList.toggle("open", chatOpen);
       document.getElementById("chatNameRow").style.display = visitorName ? "none" : "flex";
       document.getElementById("chatForm").style.display = visitorName ? "flex" : "none";
       clearInterval(chatTimer);
-      if (chatOpen) {
-        document.getElementById("chatBadge").style.display = "none";
-        fetchThread();
-        chatTimer = setInterval(fetchThread, 4000);
-      }
+      if (chatOpen) { document.getElementById("chatBadge").style.display = "none"; fetchThread(); chatTimer = setInterval(fetchThread, 4000); }
     }
-
     function saveChatName() {
-      const v = document.getElementById("chatNameInput").value.trim().slice(0, 30);
-      if (!v) return;
-      visitorName = v;
-      localStorage.setItem(VNAME_KEY, v);
-      document.getElementById("chatNameRow").style.display = "none";
-      document.getElementById("chatForm").style.display = "flex";
-      visitorTick();
+      const v = document.getElementById("chatNameInput").value.trim().slice(0, 30); if (!v) return;
+      visitorName = v; localStorage.setItem(VNAME_KEY, v);
+      document.getElementById("chatNameRow").style.display = "none"; document.getElementById("chatForm").style.display = "flex"; visitorTick();
     }
-
     async function sendChat() {
-      const input = document.getElementById("chatInput");
-      const text = input.value.trim();
+      const input = document.getElementById("chatInput"), text = input.value.trim();
       if (!text || Date.now() - lastSendAt < 1500) return;
-      lastSendAt = Date.now();
-      input.value = "";
-      const t = Date.now();
+      lastSendAt = Date.now(); input.value = ""; const t = Date.now();
       try {
         const res = await pubFetch("/thread/" + visitorId, { method: "POST", body: { t, from: "u", name: visitorName, text } });
         if (!res.ok) throw new Error("HTTP " + res.status);
         localStorage.setItem(VMSG_KEY, String(t));
-        pubFetch("/visitors/" + visitorId, { method: "PUT", body: { seen: t, name: visitorName, lastMsg: t } });
-        fetchThread();
-      } catch (_) {
-        input.value = text;
-        alert("Versturen mislukt. Probeer het zo nog eens.");
-      }
+        pubFetch("/visitors/" + visitorId, { method: "PUT", body: { seen: t, name: visitorName, lastMsg: t } }); fetchThread();
+      } catch (_) { input.value = text; alert("Versturen mislukt. Probeer het zo nog eens."); }
     }
 
-    // ----- beheer: bezoekers, bans, chat, opties -----
-    function readMap() {
-      try { return JSON.parse(localStorage.getItem(ADMIN_READ_KEY) || "{}") || {}; } catch (_) { return {}; }
-    }
-
+    function readMap() { try { return JSON.parse(localStorage.getItem(ADMIN_READ_KEY) || "{}") || {}; } catch (_) { return {}; } }
     async function renderVisitorsPanel() {
-      const notice = document.getElementById("visitorsNotice");
-      const body = document.getElementById("visitorsBody");
-      if (!AUTH_ON) {
-        body.style.display = "none";
-        notice.innerHTML = `<div class="box-card"><h4>Eerst de Firebase-login instellen</h4><p class="admin-note">Bans en chat werken pas als je Firebase-login en de nieuwe Rules klaar zijn.</p></div>`;
-        return;
-      }
-      body.style.display = "block";
-      notice.innerHTML = "";
+      const notice = document.getElementById("visitorsNotice"), body = document.getElementById("visitorsBody");
+      if (!AUTH_ON) { body.style.display = "none"; notice.innerHTML = `<div class="box-card"><h4>Eerst de Firebase-login instellen</h4><p class="admin-note">Bans en chat werken pas als je Firebase-login en de nieuwe Rules klaar zijn.</p></div>`; return; }
+      body.style.display = "block"; notice.innerHTML = "";
       try {
         const [vRes, bRes, sRes] = await Promise.all([dbFetch("/visitors"), dbFetch("/bans"), pubFetch("/settings")]);
         if (!vRes.ok) throw new Error("HTTP " + vRes.status + ". Controleer de Rules");
-        visitorsCache = (await vRes.json()) || {};
-        bansCache = bRes.ok ? ((await bRes.json()) || {}) : {};
+        visitorsCache = (await vRes.json()) || {}; bansCache = bRes.ok ? ((await bRes.json()) || {}) : {};
         const st = sRes.ok ? await sRes.json() : null;
         document.getElementById("optMaintenance").checked = Boolean(st && st.maintenance);
         document.getElementById("optMaintenanceText").value = st && st.maintenanceText ? st.maintenanceText : "";
         document.getElementById("optChat").checked = !(st && st.chat === false);
-      } catch (err) {
-        document.getElementById("visitorList").innerHTML = `<div class="empty-note">Laden mislukt (${escapeHtml(err.message)}).</div>`;
-        return;
-      }
+      } catch (err) { document.getElementById("visitorList").innerHTML = `<div class="empty-note">Laden mislukt (${escapeHtml(err.message)}).</div>`; return; }
       renderStats();
       const read = readMap();
-      const rows = Object.entries(visitorsCache)
-        .filter(([, v]) => v && typeof v.seen === "number")
-        .sort((a, b) => b[1].seen - a[1].seen)
-        .slice(0, 60);
+      const rows = Object.entries(visitorsCache).filter(([, v]) => v && typeof v.seen === "number").sort((a, b) => b[1].seen - a[1].seen).slice(0, 60);
       document.getElementById("visitorList").innerHTML = rows.length ? rows.map(([vid, v]) => {
-        const online = Date.now() - v.seen < 120000;
-        const banned = Boolean(bansCache[vid]);
-        const fresh = v.lastMsg && v.lastMsg > (read[vid] || 0);
-        return `
-          <div class="item-row">
-            <div class="item-info">
-              <strong>${escapeHtml(v.name || "Naamloos")} <small style="color:#94a3b8;">#${escapeHtml(vid.slice(0, 6))}</small>
-                ${online ? `<span class="chip ok">Online</span>` : ""}${banned ? `<span class="chip off">Geblokkeerd</span>` : ""}${fresh ? `<span class="chip ok">💬 nieuw</span>` : ""}</strong>
-              <small>Laatst gezien: ${escapeHtml(timeAgo(v.seen))}</small>
-            </div>
-            <button type="button" class="btn" onclick="openAdminChat('${escapeHtml(vid)}')">💬 Chat</button>
-            ${banned ? "" : `<button type="button" class="btn danger" onclick="openBanModal('${escapeHtml(vid)}')">Blokkeren</button>`}
-          </div>`;
+        const online = Date.now() - v.seen < 120000, banned = Boolean(bansCache[vid]), fresh = v.lastMsg && v.lastMsg > (read[vid] || 0);
+        return `<div class="item-row"><div class="item-info"><strong>${escapeHtml(v.name || "Naamloos")} <small style="color:#94a3b8;">#${escapeHtml(vid.slice(0, 6))}</small>${online ? `<span class="chip ok">Online</span>` : ""}${banned ? `<span class="chip off">Geblokkeerd</span>` : ""}${fresh ? `<span class="chip ok">💬 nieuw</span>` : ""}</strong><small>Laatst gezien: ${escapeHtml(timeAgo(v.seen))}</small></div><button type="button" class="btn" onclick="openAdminChat('${escapeHtml(vid)}')">💬 Chat</button>${banned ? "" : `<button type="button" class="btn danger" onclick="openBanModal('${escapeHtml(vid)}')">Blokkeren</button>`}</div>`;
       }).join("") : `<div class="empty-note">Nog geen bezoekers gezien. Ze verschijnen hier zodra iemand de site opent.</div>`;
       const bl = Object.entries(bansCache).filter(([, b]) => b && typeof b === "object");
       document.getElementById("banListReal").innerHTML = bl.length ? bl.map(([vid, b]) => `
-        <div class="item-row">
-          <div class="item-info">
-            <strong>🚫 ${escapeHtml(b.name || (visitorsCache[vid] && visitorsCache[vid].name) || "#" + vid.slice(0, 6))}</strong>
-            <small>${b.until ? "Tot " + escapeHtml(new Date(b.until).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) : "Voor altijd"}${b.reason ? " · " + escapeHtml(b.reason) : ""}${b.by ? " · door " + escapeHtml(b.by) : ""}</small>
-          </div>
-          <button type="button" class="btn" onclick="unban('${escapeHtml(vid)}')">Opheffen</button>
-        </div>`).join("") : `<div class="empty-note">Niemand geblokkeerd.</div>`;
+        <div class="item-row"><div class="item-info"><strong>🚫 ${escapeHtml(b.name || (visitorsCache[vid] && visitorsCache[vid].name) || "#" + vid.slice(0, 6))}</strong><small>${b.until ? "Tot " + escapeHtml(new Date(b.until).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) : "Voor altijd"}${b.reason ? " · " + escapeHtml(b.reason) : ""}${b.by ? " · door " + escapeHtml(b.by) : ""}</small></div><button type="button" class="btn" onclick="unban('${escapeHtml(vid)}')">Opheffen</button></div>`).join("") : `<div class="empty-note">Niemand geblokkeerd.</div>`;
     }
 
     let banTarget = "";
-    function openBanModal(vid) {
-      banTarget = vid;
-      const v = visitorsCache[vid] || {};
-      document.getElementById("banWho").textContent = `Je blokkeert ${v.name || "naamloos"} (#${vid.slice(0, 6)}).`;
-      document.getElementById("banReason").value = "";
-      document.getElementById("banModal").classList.add("open");
-    }
+    function openBanModal(vid) { banTarget = vid; const v = visitorsCache[vid] || {}; document.getElementById("banWho").textContent = `Je blokkeert ${v.name || "naamloos"} (#${vid.slice(0, 6)}).`; document.getElementById("banReason").value = ""; document.getElementById("banModal").classList.add("open"); }
     function closeBanModal() { document.getElementById("banModal").classList.remove("open"); }
-
     async function confirmBan() {
       if (!banTarget || !isAdmin) return;
-      const mins = Number(document.getElementById("banDuration").value);
-      const reason = document.getElementById("banReason").value.trim().slice(0, 120);
-      const v = visitorsCache[banTarget] || {};
+      const mins = Number(document.getElementById("banDuration").value), reason = document.getElementById("banReason").value.trim().slice(0, 120), v = visitorsCache[banTarget] || {};
       const body = { t: Date.now(), by: adminName, reason, until: mins ? Date.now() + mins * 60000 : 0, name: v.name || "" };
       try {
-        const res = await dbFetch("/bans/" + banTarget, { method: "PUT", body });
-        if (!res.ok) throw new Error("HTTP " + res.status);
+        const res = await dbFetch("/bans/" + banTarget, { method: "PUT", body }); if (!res.ok) throw new Error("HTTP " + res.status);
         logAction(`Bezoeker ${v.name || "#" + banTarget.slice(0, 6)} geblokkeerd` + (mins ? ` (${mins} min)` : " (voor altijd)"));
-        closeBanModal();
-        renderVisitorsPanel();
-      } catch (err) {
-        alert("Blokkeren mislukt: " + err.message);
-      }
+        closeBanModal(); renderVisitorsPanel();
+      } catch (err) { alert("Blokkeren mislukt: " + err.message); }
     }
-
     async function unban(vid) {
       try {
-        const res = await dbFetch("/bans/" + vid, { method: "DELETE" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const v = visitorsCache[vid] || {};
-        logAction(`Blokkade opgeheven: ${v.name || "#" + vid.slice(0, 6)}`);
-        renderVisitorsPanel();
-      } catch (err) {
-        alert("Opheffen mislukt: " + err.message);
-      }
+        const res = await dbFetch("/bans/" + vid, { method: "DELETE" }); if (!res.ok) throw new Error("HTTP " + res.status);
+        const v = visitorsCache[vid] || {}; logAction(`Blokkade opgeheven: ${v.name || "#" + vid.slice(0, 6)}`); renderVisitorsPanel();
+      } catch (err) { alert("Opheffen mislukt: " + err.message); }
     }
-
     async function sendNotice() {
-      const text = document.getElementById("noticeText").value.trim();
-      if (!text) return alert("Typ eerst een bericht.");
+      const text = document.getElementById("noticeText").value.trim(); if (!text) return alert("Typ eerst een bericht.");
       try {
         const res = await dbFetch("/notice", { method: "PUT", body: { id: Date.now().toString(36), text: text.slice(0, 300), t: Date.now(), by: adminName } });
         if (!res.ok) throw new Error("HTTP " + res.status);
-        logAction(`Bericht aan iedereen: ${text.slice(0, 60)}`);
-        document.getElementById("noticeText").value = "";
-        alert("Verstuurd. Bezoekers zien het binnen 20 seconden.");
+        logAction(`Bericht aan iedereen: ${text.slice(0, 60)}`); document.getElementById("noticeText").value = ""; alert("Verstuurd. Bezoekers zien het binnen 20 seconden.");
       } catch (err) { alert("Versturen mislukt: " + err.message); }
     }
-
-    async function clearNotice() {
-      try {
-        await dbFetch("/notice", { method: "DELETE" });
-        logAction("Bericht aan iedereen ingetrokken");
-      } catch (_) {}
-    }
-
+    async function clearNotice() { try { await dbFetch("/notice", { method: "DELETE" }); logAction("Bericht aan iedereen ingetrokken"); } catch (_) {} }
     async function saveSiteOptions() {
-      const body = {
-        maintenance: document.getElementById("optMaintenance").checked,
-        maintenanceText: document.getElementById("optMaintenanceText").value.trim().slice(0, 120),
-        chat: document.getElementById("optChat").checked
-      };
-      try {
-        const res = await dbFetch("/settings", { method: "PUT", body });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        logAction(`Site-opties aangepast (onderhoud ${body.maintenance ? "aan" : "uit"}, chat ${body.chat ? "aan" : "uit"})`);
-        alert("Opgeslagen.");
-      } catch (err) { alert("Opslaan mislukt: " + err.message); }
+      const body = { maintenance: document.getElementById("optMaintenance").checked, maintenanceText: document.getElementById("optMaintenanceText").value.trim().slice(0, 120), chat: document.getElementById("optChat").checked };
+      try { const res = await dbFetch("/settings", { method: "PUT", body }); if (!res.ok) throw new Error("HTTP " + res.status); logAction(`Site-opties aangepast`); alert("Opgeslagen."); }
+      catch (err) { alert("Opslaan mislukt: " + err.message); }
     }
-
     async function loadAdminThread() {
       if (!chatWith) return;
       try {
@@ -3914,672 +3319,398 @@
         const data = await res.json();
         const msgs = Object.values(data || {}).filter(m => m && typeof m.t === "number" && typeof m.text === "string").sort((a, b) => a.t - b.t);
         renderThread("adminChatMsgs", msgs, "a");
-        const read = readMap();
-        if (msgs.length) { read[chatWith] = Math.max(...msgs.map(m => m.t)); localStorage.setItem(ADMIN_READ_KEY, JSON.stringify(read)); }
+        const read = readMap(); if (msgs.length) { read[chatWith] = Math.max(...msgs.map(m => m.t)); localStorage.setItem(ADMIN_READ_KEY, JSON.stringify(read)); }
       } catch (_) {}
     }
-
     function openAdminChat(vid) {
-      chatWith = vid;
-      const v = visitorsCache[vid] || {};
+      chatWith = vid; const v = visitorsCache[vid] || {};
       document.getElementById("adminChatTitle").textContent = `Chat met ${v.name || "naamloos"} (#${vid.slice(0, 6)})`;
-      document.getElementById("adminChatBox").style.display = "block";
-      document.getElementById("adminChatMsgs").innerHTML = "";
-      clearInterval(adminChatTimer);
-      loadAdminThread();
-      adminChatTimer = setInterval(loadAdminThread, 4000);
+      document.getElementById("adminChatBox").style.display = "block"; document.getElementById("adminChatMsgs").innerHTML = "";
+      clearInterval(adminChatTimer); loadAdminThread(); adminChatTimer = setInterval(loadAdminThread, 4000);
       document.getElementById("adminChatBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
-
-    function closeAdminChat() {
-      chatWith = null;
-      clearInterval(adminChatTimer);
-      document.getElementById("adminChatBox").style.display = "none";
-      if (document.getElementById("sec-bezoekers").style.display === "block") renderVisitorsPanel();
-    }
-
+    function closeAdminChat() { chatWith = null; clearInterval(adminChatTimer); document.getElementById("adminChatBox").style.display = "none"; if (document.getElementById("sec-bezoekers").style.display === "block") renderVisitorsPanel(); }
     async function sendAdminChat() {
-      const input = document.getElementById("adminChatInput");
-      const text = input.value.trim();
-      if (!text || !chatWith) return;
-      input.value = "";
-      try {
-        const res = await dbFetch("/thread/" + chatWith, { method: "POST", body: { t: Date.now(), from: "a", name: adminName, text } });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        loadAdminThread();
-      } catch (err) {
-        input.value = text;
-        alert("Versturen mislukt: " + err.message);
-      }
+      const input = document.getElementById("adminChatInput"), text = input.value.trim(); if (!text || !chatWith) return; input.value = "";
+      try { const res = await dbFetch("/thread/" + chatWith, { method: "POST", body: { t: Date.now(), from: "a", name: adminName, text } }); if (!res.ok) throw new Error("HTTP " + res.status); loadAdminThread(); }
+      catch (err) { input.value = text; alert("Versturen mislukt: " + err.message); }
     }
-
-    function adminTick() {
-      if (!AUTH_ON || !isAdmin || document.hidden) return;
-      loadCloud();
-      loadLog();
-      checkAdminAccess();
-    }
-
-    function randomText(len) {
-      const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
-      const bytes = new Uint8Array(len);
-      crypto.getRandomValues(bytes);
-      return Array.from(bytes, b => alphabet[b % alphabet.length]).join("");
-    }
-
-    function timeAgo(t) {
-      const m = Math.round((Date.now() - t) / 60000);
-      if (m < 1) return "zojuist";
-      if (m < 60) return m + " min geleden";
-      const h = Math.round(m / 60);
-      if (h < 24) return h + " uur geleden";
-      return Math.round(h / 24) + " dagen geleden";
-    }
+    function adminTick() { if (!AUTH_ON || !isAdmin || document.hidden) return; loadCloud(); loadLog(); checkAdminAccess(); }
+    function randomText(len) { const alphabet = "abcdefghjkmnpqrstuvwxyz23456789", bytes = new Uint8Array(len); crypto.getRandomValues(bytes); return Array.from(bytes, b => alphabet[b % alphabet.length]).join(""); }
+    function timeAgo(t) { const m = Math.round((Date.now() - t) / 60000); if (m < 1) return "zojuist"; if (m < 60) return m + " min geleden"; const h = Math.round(m / 60); if (h < 24) return h + " uur geleden"; return Math.round(h / 24) + " dagen geleden"; }
 
     async function createHelper() {
       if (!isMaster) return;
-      if (!AUTH_ON) return alert("Stel eerst de Firebase-login in (zie de uitleg).");
-      const input = document.getElementById("helperName");
-      const name = input.value.trim();
-      if (!name) return alert("Vul eerst een naam in.");
-      const base = name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "").slice(0, 12) || "admin";
-      const id = base + "-" + randomText(3);
-      const password = randomText(10);
+      if (!AUTH_ON) return alert("Stel eerst de Firebase-login in.");
+      const input = document.getElementById("helperName"), name = input.value.trim(); if (!name) return alert("Vul eerst een naam in.");
+      const base = name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "").slice(0, 12) || "admin", id = base + "-" + randomText(3), password = randomText(10);
       try {
         const res = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + encodeURIComponent(FIREBASE_API_KEY), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: id + "@" + HELPER_DOMAIN, password, returnSecureToken: true })
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: id + "@" + HELPER_DOMAIN, password, returnSecureToken: true })
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(authErrorText(data, "Account maken mislukt"));
+        const data = await res.json(); if (!res.ok) throw new Error(authErrorText(data, "Account maken mislukt"));
         const put = await dbFetch("/admins/" + data.localId, { method: "PUT", body: { name, id, active: true, created: Date.now() } });
         if (!put.ok) throw new Error("Opslaan mislukt (HTTP " + put.status + "). Controleer de Rules.");
-        lastIssuedCode = { name, code: id + "~" + password };
-        input.value = "";
-        logAction(`Admin gegeven aan ${name}`);
-        renderHelperList();
-      } catch (err) {
-        alert("Admin geven mislukt: " + err.message);
-      }
+        lastIssuedCode = { name, code: id + "~" + password }; input.value = ""; logAction(`Admin gegeven aan ${name}`); renderHelperList();
+      } catch (err) { alert("Admin geven mislukt: " + err.message); }
     }
-
     async function setHelperActive(uid, name, active) {
-      if (!isMaster) return;
-      if (!active && !confirm(`Adminrechten van ${name} intrekken?`)) return;
-      try {
-        const res = await dbFetch("/admins/" + uid, { method: "PATCH", body: { active } });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        logAction(active ? `Adminrechten van ${name} hersteld` : `Adminrechten van ${name} ingetrokken`);
-        renderHelperList();
-      } catch (err) {
-        alert("Mislukt: " + err.message);
-      }
+      if (!isMaster) return; if (!active && !confirm(`Adminrechten van ${name} intrekken?`)) return;
+      try { const res = await dbFetch("/admins/" + uid, { method: "PATCH", body: { active } }); if (!res.ok) throw new Error("HTTP " + res.status); logAction(active ? `Adminrechten van ${name} hersteld` : `Adminrechten van ${name} ingetrokken`); renderHelperList(); }
+      catch (err) { alert("Mislukt: " + err.message); }
     }
-
     async function deleteHelper(uid, name) {
-      if (!isMaster) return;
-      if (!confirm(`${name} helemaal verwijderen uit de lijst?`)) return;
-      try {
-        const res = await dbFetch("/admins/" + uid, { method: "DELETE" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        logAction(`${name} verwijderd uit de beheerders`);
-        renderHelperList();
-      } catch (err) {
-        alert("Mislukt: " + err.message);
-      }
+      if (!isMaster) return; if (!confirm(`${name} helemaal verwijderen uit de lijst?`)) return;
+      try { const res = await dbFetch("/admins/" + uid, { method: "DELETE" }); if (!res.ok) throw new Error("HTTP " + res.status); logAction(`${name} verwijderd uit de beheerders`); renderHelperList(); }
+      catch (err) { alert("Mislukt: " + err.message); }
     }
-
-    function inviteLinkFor(code) {
-      return location.origin + location.pathname + "#admin=" + encodeURIComponent(code);
-    }
-
-    function copyIssuedLink() {
-      if (!lastIssuedCode) return;
-      const link = inviteLinkFor(lastIssuedCode.code);
-      navigator.clipboard.writeText(link).then(
-        () => alert("Link gekopieerd. Stuur hem privé naar " + lastIssuedCode.name + "."),
-        () => prompt("Kopieer deze link:", link)
-      );
-    }
-
-    function hasInviteHash() {
-      return location.hash.startsWith("#admin=");
-    }
-
+    function inviteLinkFor(code) { return location.origin + location.pathname + "#admin=" + encodeURIComponent(code); }
+    function copyIssuedLink() { if (!lastIssuedCode) return; const link = inviteLinkFor(lastIssuedCode.code); navigator.clipboard.writeText(link).then(() => alert("Link gekopieerd."), () => prompt("Kopieer deze link:", link)); }
+    function hasInviteHash() { return location.hash.startsWith("#admin="); }
     async function handleInviteLink() {
       const code = decodeURIComponent(location.hash.slice("#admin=".length)).trim();
-      // Haal de code meteen uit de adresbalk
-      history.replaceState(null, "", location.pathname + location.search);
-      if (!code) return;
+      history.replaceState(null, "", location.pathname + location.search); if (!code) return;
       try {
-        await authLogin(code);
-        enterAdminMode();
-        localStorage.setItem(ADMIN_REMEMBER_KEY, "1");
-        saveAuthSession();
-        checkLockout();
-        render();
-        logAction("Ingelogd via uitnodigingslink");
-        loadLog();
-        alert(`Welkom ${adminName}! Je bent nu beheerder. Je ziet bovenaan de knoppen + Toevoegen en Beheer.`);
-      } catch (err) {
-        alert(err.message === "NO_ACCESS"
-          ? "Deze uitnodiging is ingetrokken of werkt niet meer."
-          : "Deze uitnodigingslink werkt niet. Vraag een nieuwe aan.");
-      }
+        await authLogin(code); enterAdminMode(); localStorage.setItem(ADMIN_REMEMBER_KEY, "1"); saveAuthSession();
+        checkLockout(); render(); logAction("Ingelogd via uitnodigingslink"); loadLog();
+        alert(`Welkom ${adminName}! Je bent nu beheerder.`);
+      } catch (err) { alert(err.message === "NO_ACCESS" ? "Deze uitnodiging is ingetrokken of werkt niet meer." : "Deze uitnodigingslink werkt niet."); }
     }
-
-    function copyIssuedCode() {
-      if (!lastIssuedCode) return;
-      navigator.clipboard.writeText(lastIssuedCode.code).then(
-        () => alert("Code gekopieerd."),
-        () => prompt("Kopieer deze code:", lastIssuedCode.code)
-      );
-    }
-
+    function copyIssuedCode() { if (!lastIssuedCode) return; navigator.clipboard.writeText(lastIssuedCode.code).then(() => alert("Code gekopieerd."), () => prompt("Kopieer deze code:", lastIssuedCode.code)); }
     async function renderHelperList() {
-      const notice = document.getElementById("adminManagerNotice");
-      const listEl = document.getElementById("helperList");
-      const issued = document.getElementById("issuedCode");
-      if (!AUTH_ON) {
-        notice.innerHTML = `<div class="box-card"><h4>Eerst de Firebase-login instellen</h4><p class="admin-note">Om anderen admin te geven moet je API-sleutel en e-mailadres invullen bovenaan het script (FIREBASE_API_KEY en MASTER_EMAIL). Zie de uitleg in de chat.</p></div>`;
-        listEl.innerHTML = "";
-        return;
-      }
+      const notice = document.getElementById("adminManagerNotice"), listEl = document.getElementById("helperList"), issued = document.getElementById("issuedCode");
+      if (!AUTH_ON) { notice.innerHTML = `<div class="box-card"><h4>Eerst de Firebase-login instellen</h4></div>`; listEl.innerHTML = ""; return; }
       notice.innerHTML = "";
-      issued.innerHTML = lastIssuedCode ? `
-        <div class="issued">
-          <div>Inlogcode voor <b>${escapeHtml(lastIssuedCode.name)}</b>:</div>
-          <div class="admin-note" style="margin:0;">Uitnodigingslink (open hem en je bent meteen beheerder):</div>
-          <code>${escapeHtml(inviteLinkFor(lastIssuedCode.code))}</code>
-          <div class="inline-row" style="margin-top:8px;">
-            <button type="button" class="btn white" onclick="copyIssuedLink()">Kopieer link</button>
-            <button type="button" class="btn" onclick="copyIssuedCode()">Alleen de code kopiëren</button>
-          </div>
-          <div class="admin-note" style="margin:8px 0 0;">Stuur de link alleen privé naar die persoon: wie de link heeft, is beheerder. Je ziet hem alleen nu; verlies je hem, trek dan de rechten in en maak een nieuwe.</div>
-        </div>` : "";
+      issued.innerHTML = lastIssuedCode ? `<div class="issued"><div>Inlogcode voor <b>${escapeHtml(lastIssuedCode.name)}</b>:</div><code>${escapeHtml(inviteLinkFor(lastIssuedCode.code))}</code><div class="inline-row" style="margin-top:8px;"><button type="button" class="btn white" onclick="copyIssuedLink()">Kopieer link</button><button type="button" class="btn" onclick="copyIssuedCode()">Alleen de code kopiëren</button></div></div>` : "";
       try {
-        const res = await dbFetch("/admins");
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = (await res.json()) || {};
-        const rows = Object.entries(data).filter(([, r]) => r && typeof r.name === "string");
-        if (!rows.length) {
-          listEl.innerHTML = `<div class="empty-note">Nog geen andere beheerders.</div>`;
-          return;
-        }
+        const res = await dbFetch("/admins"); if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = (await res.json()) || {}, rows = Object.entries(data).filter(([, r]) => r && typeof r.name === "string");
+        if (!rows.length) { listEl.innerHTML = `<div class="empty-note">Nog geen andere beheerders.</div>`; return; }
         listEl.innerHTML = rows.map(([uid, r]) => {
           const last = adminLog.find(e => e.who === r.name);
-          const status = r.active === true
-            ? `<span class="chip ok">Actief</span>`
-            : `<span class="chip off">Ingetrokken</span>`;
-          const lastTxt = last
-            ? `Laatst: ${escapeHtml(last.text)} · ${escapeHtml(timeAgo(last.t))}`
-            : "Nog niets gedaan";
+          const status = r.active === true ? `<span class="chip ok">Actief</span>` : `<span class="chip off">Ingetrokken</span>`;
+          const lastTxt = last ? `Laatst: ${escapeHtml(last.text)} · ${escapeHtml(timeAgo(last.t))}` : "Nog niets gedaan";
           const toggle = r.active === true
             ? `<button type="button" class="btn danger" onclick="setHelperActive('${escapeHtml(uid)}', '${escapeHtml(r.name).replace(/'/g, "&#39;")}', false)">Admin intrekken</button>`
             : `<button type="button" class="btn pri" onclick="setHelperActive('${escapeHtml(uid)}', '${escapeHtml(r.name).replace(/'/g, "&#39;")}', true)">Weer activeren</button>`;
-          return `
-            <div class="item-row">
-              <div class="item-info">
-                <strong>${escapeHtml(r.name)} ${status}</strong>
-                <small>${lastTxt}</small>
-              </div>
-              ${toggle}
-              <button type="button" class="icon-btn del-btn" title="Verwijderen" onclick="deleteHelper('${escapeHtml(uid)}', '${escapeHtml(r.name).replace(/'/g, "&#39;")}')">✕</button>
-            </div>`;
+          return `<div class="item-row"><div class="item-info"><strong>${escapeHtml(r.name)} ${status}</strong><small>${lastTxt}</small></div>${toggle}<button type="button" class="icon-btn del-btn" title="Verwijderen" onclick="deleteHelper('${escapeHtml(uid)}', '${escapeHtml(r.name).replace(/'/g, "&#39;")}')">✕</button></div>`;
         }).join("");
-      } catch (err) {
-        listEl.innerHTML = `<div class="empty-note">Lijst laden mislukt (${escapeHtml(err.message)}). Controleer de Rules.</div>`;
-      }
+      } catch (err) { listEl.innerHTML = `<div class="empty-note">Lijst laden mislukt (${escapeHtml(err.message)}).</div>`; }
     }
 
-    function setCloudStatus(text) {
-      ["cloudStatus", "cloudChip"].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = text;
-      });
-    }
-
-    function setOrRemove(key, val) {
-      if (val) localStorage.setItem(key, val);
-      else localStorage.removeItem(key);
-    }
+    function setCloudStatus(text) { ["cloudStatus", "cloudChip"].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = text; }); }
+    function setOrRemove(key, val) { if (val) localStorage.setItem(key, val); else localStorage.removeItem(key); }
 
     function normalizeTabs(saved) {
       let list = [];
-      if (Array.isArray(saved)) {
-        list = saved;
-      } else if (saved && typeof saved === "object") {
+      if (Array.isArray(saved)) list = saved;
+      else if (saved && typeof saved === "object") {
         const vals = Object.values(saved);
-        if (vals.length && vals.every(v => v && typeof v === "object" && typeof v.id === "string")) {
-          list = vals;
-        } else {
-          // oude opslag: alleen zichtbaar/onzichtbaar per tab
-          list = DEFAULT_TAB_LIST.map(t => ({
-            ...t,
-            visible: t.id === "all" ? true : (saved[t.id] && typeof saved[t.id].visible === "boolean" ? saved[t.id].visible : true)
-          }));
-        }
+        if (vals.length && vals.every(v => v && typeof v === "object" && typeof v.id === "string")) list = vals;
+        else list = DEFAULT_TAB_LIST.map(t => ({ ...t, visible: t.id === "all" ? true : (saved[t.id] && typeof saved[t.id].visible === "boolean" ? saved[t.id].visible : true) }));
       }
-      const out = [];
-      const seen = new Set();
-      const removed = [];
+      const out = [], seen = new Set(), removed = [];
       list.forEach(t => {
         if (!t || typeof t.id !== "string") return;
         const id = t.id.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40);
         if (!id || seen.has(id) || id === "edu") return;
-        if (t.removed === true) {
-          if (id !== "all" && DEFAULT_TAB_LIST.some(d => d.id === id)) { removed.push(id); seen.add(id); }
-          return;
-        }
-        seen.add(id);
-        const def = DEFAULT_TAB_LIST.find(d => d.id === id);
-        out.push({
-          id,
-          name: (typeof t.name === "string" && t.name.trim()) ? t.name.trim().slice(0, 24) : (def ? def.name : "Tab"),
-          icon: normalizeTabIcon(t.icon, def, id),
-          visible: id === "all" ? true : (typeof t.visible === "boolean" ? t.visible : true),
-          type: BUILTIN_TYPES[id] || "content",
-          builtin: Boolean(def)
-        });
+        if (t.removed === true) { if (id !== "all" && DEFAULT_TAB_LIST.some(d => d.id === id)) { removed.push(id); seen.add(id); } return; }
+        seen.add(id); const def = DEFAULT_TAB_LIST.find(d => d.id === id);
+        out.push({ id, name: (typeof t.name === "string" && t.name.trim()) ? t.name.trim().slice(0, 24) : (def ? def.name : "Tab"), icon: normalizeTabIcon(t.icon, def, id), visible: id === "all" ? true : (typeof t.visible === "boolean" ? t.visible : true), type: BUILTIN_TYPES[id] || "content", builtin: Boolean(def) });
       });
       removedTabs = removed;
-      DEFAULT_TAB_LIST.forEach((d, i) => {
-        if (seen.has(d.id)) return;
-        const copy = { ...d };
-        if (d.id === "all") out.unshift(copy);
-        else out.splice(Math.min(i, out.length), 0, copy);
-      });
+      DEFAULT_TAB_LIST.forEach((d, i) => { if (seen.has(d.id)) return; const copy = { ...d }; if (d.id === "all") out.unshift(copy); else out.splice(Math.min(i, out.length), 0, copy); });
       return out;
     }
-
     function normalizeTabIcon(icon, def, id) {
-      const fallback = def ? def.icon : "svg:star";
-      if (typeof icon !== "string") return fallback;
-      icon = icon.trim();
-      if (def && icon === LEGACY_TAB_ICONS[id]) return def.icon;
-      if (icon === "") return "";
+      const fallback = def ? def.icon : "svg:star"; if (typeof icon !== "string") return fallback;
+      icon = icon.trim(); if (def && icon === LEGACY_TAB_ICONS[id]) return def.icon; if (icon === "") return "";
       if (icon.startsWith("svg:")) return ICON_MAP[icon.slice(4)] ? icon : fallback;
       if (icon.startsWith("data:image/")) return icon.length <= 120000 ? icon : fallback;
       if (/^https?:\/\//.test(icon)) return icon.slice(0, 500);
       return icon.slice(0, 12);
     }
+    function serializeTabs() { return [...tabsConfig, ...removedTabs.map(id => ({ id, removed: true }))]; }
+    function getTab(id) { return tabsConfig.find(t => t.id === id); }
+    function contentTabs() { return tabsConfig.filter(t => t.type === "content"); }
+    function itemTabId(item) { return contentTabs().some(t => t.id === item.category) ? item.category : "games"; }
+    function defaultIconFor(category) { return category === "apps" ? "⚡" : "🎮"; }
 
-    function serializeTabs() {
-      return [...tabsConfig, ...removedTabs.map(id => ({ id, removed: true }))];
-    }
-
-    function getTab(id) {
-      return tabsConfig.find(t => t.id === id);
-    }
-
-    function contentTabs() {
-      return tabsConfig.filter(t => t.type === "content");
-    }
-
-    function itemTabId(item) {
-      return contentTabs().some(t => t.id === item.category) ? item.category : "games";
-    }
-
-    function defaultIconFor(category) {
-      return category === "apps" ? "⚡" : "🎮";
-    }
-
-
-    // ===== Snel toevoegen: bestanden slepen en links plakken =====
     const MAX_QUICK_HTML = 3 * 1024 * 1024;
-
-    function prettyName(text) {
-      return String(text).replace(/\.html?$/i, "").replace(/[-_+]+/g, " ").replace(/\s+/g, " ").trim()
-        .replace(/\b\w/g, c => c.toUpperCase());
-    }
-
-    function titleFromHtml(html) {
-      const m = String(html).match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-      if (!m) return "";
-      return m[1].replace(/\s+/g, " ").trim().replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"').slice(0, 60);
-    }
-
-    function faviconFor(url) {
-      try { return "https://www.google.com/s2/favicons?domain=" + encodeURIComponent(new URL(url).hostname) + "&sz=128"; }
-      catch (_) { return ""; }
-    }
-
-    function nameFromUrl(url) {
-      try {
-        const u = new URL(url, "https://example.com/");
-        const seg = u.pathname.split("/").filter(Boolean).pop();
-        return prettyName(seg ? decodeURIComponent(seg) : u.hostname.replace(/^www\./, "").split(".")[0]) || "Nieuwe game";
-      } catch (_) { return "Nieuwe game"; }
-    }
-
-    function readFileText(file) {
-      return new Promise((resolve, reject) => {
-        const r = new FileReader();
-        r.onload = () => resolve(String(r.result));
-        r.onerror = () => reject(new Error("lezen mislukt"));
-        r.readAsText(file);
-      });
-    }
-
-    function newItemId() {
-      return "c-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
-    }
-
+    function prettyName(text) { return String(text).replace(/\.html?$/i, "").replace(/[-_+]+/g, " ").replace(/\s+/g, " ").trim().replace(/\b\w/g, c => c.toUpperCase()); }
+    function titleFromHtml(html) { const m = String(html).match(/<title[^>]*>([\s\S]*?)<\/title>/i); if (!m) return ""; return m[1].replace(/\s+/g, " ").trim().replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"').slice(0, 60); }
+    function faviconFor(url) { try { return "https://www.google.com/s2/favicons?domain=" + encodeURIComponent(new URL(url).hostname) + "&sz=128"; } catch (_) { return ""; } }
+    function nameFromUrl(url) { try { const u = new URL(url, "https://example.com/"), seg = u.pathname.split("/").filter(Boolean).pop(); return prettyName(seg ? decodeURIComponent(seg) : u.hostname.replace(/^www\./, "").split(".")[0]) || "Nieuwe game"; } catch (_) { return "Nieuwe game"; } }
+    function readFileText(file) { return new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result)); r.onerror = () => reject(new Error("lezen mislukt")); r.readAsText(file); }); }
+    function newItemId() { return "c-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6); }
     function finishQuickAdd(newItems, skipped, bigBytes) {
       const status = document.getElementById("quickStatus");
-      if (newItems.length) {
-        customItems = [...newItems, ...customItems];
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(customItems));
-        logAction(`Snel toegevoegd: ${newItems.length} ${newItems.length === 1 ? "item" : "items"}`);
-        render();
-      }
+      if (newItems.length) { customItems = [...newItems, ...customItems]; localStorage.setItem(STORAGE_KEY, JSON.stringify(customItems)); logAction(`Snel toegevoegd: ${newItems.length} ${newItems.length === 1 ? "item" : "items"}`); render(); }
       let msg = newItems.length ? `✅ ${newItems.length} toegevoegd. ` : "";
       if (skipped.length) msg += `Overgeslagen: ${skipped.join(", ")}. `;
-      if (bigBytes > 1500000) msg += "Let op: veel grote HTML-games maken je site trager. Zet ze liever als bestand op GitHub en voeg ze toe met een link (bijv. games/naam.html).";
+      if (bigBytes > 1500000) msg += "Let op: veel grote HTML-games maken je site trager.";
       status.textContent = msg || "Niets toegevoegd.";
     }
-
     async function quickAddFiles(files) {
       if (!isAdmin) return;
-      const status = document.getElementById("quickStatus");
-      const list = Array.from(files || []).filter(f => /\.html?$/i.test(f.name) || f.type === "text/html");
+      const status = document.getElementById("quickStatus"), list = Array.from(files || []).filter(f => /\.html?$/i.test(f.name) || f.type === "text/html");
       if (!list.length) { status.textContent = "Geen .html-bestanden gevonden."; return; }
-      const category = document.getElementById("quickTab").value || "games";
-      status.textContent = "Bezig met lezen...";
-      const newItems = [];
-      const skipped = [];
-      let bytes = 0;
+      const category = document.getElementById("quickTab").value || "games"; status.textContent = "Bezig met lezen...";
+      const newItems = [], skipped = []; let bytes = 0;
       for (const f of list) {
         if (f.size > MAX_QUICK_HTML) { skipped.push(f.name + " (te groot)"); continue; }
         try {
-          const html = await readFileText(f);
-          if (!html.trim()) { skipped.push(f.name + " (leeg)"); continue; }
-          bytes += html.length;
-          newItems.push({ id: newItemId(), title: titleFromHtml(html) || prettyName(f.name), category, icon: defaultIconFor(category), type: "html", url: "", html });
+          const html = await readFileText(f); if (!html.trim()) { skipped.push(f.name + " (leeg)"); continue; }
+          bytes += html.length; newItems.push({ id: newItemId(), title: titleFromHtml(html) || prettyName(f.name), category, icon: defaultIconFor(category), type: "html", url: "", html });
         } catch (_) { skipped.push(f.name); }
       }
       finishQuickAdd(newItems, skipped, bytes);
     }
-
     function quickAddLinks() {
       if (!isAdmin) return;
-      const ta = document.getElementById("quickLinks");
-      const category = document.getElementById("quickTab").value || "games";
-      const newItems = [];
-      const skipped = [];
+      const ta = document.getElementById("quickLinks"), category = document.getElementById("quickTab").value || "games", newItems = [], skipped = [];
       ta.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(line => {
-        let name = "";
-        let url = line;
-        const parts = line.split(/\s*[|\t]\s*/);
+        let name = "", url = line; const parts = line.split(/\s*[|\t]\s*/);
         if (parts.length >= 2) { name = parts[0]; url = parts[parts.length - 1]; }
         const isRelative = /^(?!https?:)[\w\-./]+\.html?$/i.test(url);
-        if (!isRelative && !/^https?:\/\//i.test(url)) {
-          if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(url)) url = "https://" + url;
-          else { skipped.push(line.slice(0, 30)); return; }
-        }
+        if (!isRelative && !/^https?:\/\//i.test(url)) { if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(url)) url = "https://" + url; else { skipped.push(line.slice(0, 30)); return; } }
         if (!isRelative) { try { new URL(url); } catch (_) { skipped.push(line.slice(0, 30)); return; } }
-        if (customItems.some(i => i.type === "link" && i.url === url) || newItems.some(i => i.url === url)) {
-          skipped.push((name || url) + " (bestaat al)");
-          return;
-        }
-        newItems.push({
-          id: newItemId(), title: name || nameFromUrl(url), category,
-          icon: isRelative ? defaultIconFor(category) : (faviconFor(url) || defaultIconFor(category)),
-          type: "link", url, html: ""
-        });
+        if (customItems.some(i => i.type === "link" && i.url === url) || newItems.some(i => i.url === url)) { skipped.push((name || url) + " (bestaat al)"); return; }
+        newItems.push({ id: newItemId(), title: name || nameFromUrl(url), category, icon: isRelative ? defaultIconFor(category) : (faviconFor(url) || defaultIconFor(category)), type: "link", url, html: "" });
       });
       if (newItems.length) ta.value = "";
       finishQuickAdd(newItems, skipped, 0);
     }
-
-    function autoFillFromHtml() {
-      const t = document.getElementById("itemTitle");
-      if (t.value.trim()) return;
-      const found = titleFromHtml(document.getElementById("itemHtml").value);
-      if (found) t.value = found;
-    }
-
+    function autoFillFromHtml() { const t = document.getElementById("itemTitle"); if (t.value.trim()) return; const found = titleFromHtml(document.getElementById("itemHtml").value); if (found) t.value = found; }
     function autoFillFromUrl() {
-      const url = document.getElementById("itemUrl").value.trim();
-      if (!/^https?:\/\//i.test(url)) return;
-      const t = document.getElementById("itemTitle");
-      if (!t.value.trim()) t.value = nameFromUrl(url);
-      const icon = document.getElementById("itemIcon");
-      if (!icon.value.trim() && !uploadedImageData) { icon.value = faviconFor(url); updateAddPreview(); }
+      const url = document.getElementById("itemUrl").value.trim(); if (!/^https?:\/\//i.test(url)) return;
+      const t = document.getElementById("itemTitle"); if (!t.value.trim()) t.value = nameFromUrl(url);
+      const icon = document.getElementById("itemIcon"); if (!icon.value.trim() && !uploadedImageData) { icon.value = faviconFor(url); updateAddPreview(); }
     }
-
     (function wireQuickDrop() {
-      const dz = document.getElementById("quickDrop");
-      const fi = document.getElementById("quickFile");
-      if (!dz || !fi) return;
+      const dz = document.getElementById("quickDrop"), fi = document.getElementById("quickFile"); if (!dz || !fi) return;
       dz.addEventListener("click", () => fi.click());
       fi.addEventListener("change", () => { quickAddFiles(fi.files); fi.value = ""; });
       ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("over"); }));
       ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("over"); }));
       dz.addEventListener("drop", e => quickAddFiles(e.dataTransfer && e.dataTransfer.files));
-      window.addEventListener("dragover", e => e.preventDefault());
-      window.addEventListener("drop", e => e.preventDefault());
+      window.addEventListener("dragover", e => e.preventDefault()); window.addEventListener("drop", e => e.preventDefault());
     })();
 
     function fillCategorySelects() {
       const opts = contentTabs().map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join("");
       ["itemCat", "editCat", "quickTab"].forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        const cur = el.value;
-        el.innerHTML = opts;
+        const el = document.getElementById(id); if (!el) return;
+        const cur = el.value; el.innerHTML = opts;
         if (cur && contentTabs().some(t => t.id === cur)) el.value = cur;
       });
     }
 
     function buildPublicState() {
       const until = Number(localStorage.getItem(PUNISH_KEY) || 0);
-      return {
-        items: customItems,
-        banner: localStorage.getItem(BANNER_KEY) || null,
-        bannerColor: localStorage.getItem(BANNER_COLOR_KEY) || null,
-        accent: localStorage.getItem(ACCENT_KEY) || null,
-        gotd: localStorage.getItem(GOTD_KEY) || null,
-        tabs: serializeTabs(),
-        punish: until > Date.now() ? { until, reason: localStorage.getItem(PUNISH_REASON_KEY) || "" } : null,
-        updated: Date.now()
-      };
+      return { items: customItems, banner: localStorage.getItem(BANNER_KEY) || null, bannerColor: localStorage.getItem(BANNER_COLOR_KEY) || null, accent: localStorage.getItem(ACCENT_KEY) || null, gotd: localStorage.getItem(GOTD_KEY) || null, tabs: serializeTabs(), punish: until > Date.now() ? { until, reason: localStorage.getItem(PUNISH_REASON_KEY) || "" } : null, updated: Date.now() };
     }
-
     function applyCloudState(d) {
       let items = Array.isArray(d.items) ? d.items : (d.items && typeof d.items === "object" ? Object.values(d.items) : []);
-      customItems = items
-        .filter(i => i && typeof i.id === "string" && typeof i.title === "string")
-        .map(i => ({ ...i, icon: typeof i.icon === "string" && i.icon ? i.icon : "🎮", category: typeof i.category === "string" && i.category ? i.category : "games" }));
+      customItems = items.filter(i => i && typeof i.id === "string" && typeof i.title === "string").map(i => ({ ...i, icon: typeof i.icon === "string" && i.icon ? i.icon : "🎮", category: typeof i.category === "string" && i.category ? i.category : "games" }));
       localStorage.setItem(STORAGE_KEY, JSON.stringify(customItems));
-
-      setOrRemove(BANNER_KEY, d.banner);
-      setOrRemove(BANNER_COLOR_KEY, d.bannerColor);
-      setOrRemove(GOTD_KEY, d.gotd);
-      setOrRemove(ACCENT_KEY, d.accent);
-      if (d.accent) {
-        document.documentElement.style.setProperty("--acc", d.accent);
-        document.getElementById("accentPicker").value = d.accent;
-      }
-      if (d.tabs) {
-        tabsConfig = normalizeTabs(d.tabs);
-        localStorage.setItem(TABS_KEY, JSON.stringify(serializeTabs()));
-      }
-      if (d.punish && Number(d.punish.until) > Date.now()) {
-        localStorage.setItem(PUNISH_KEY, String(d.punish.until));
-        localStorage.setItem(PUNISH_REASON_KEY, d.punish.reason || "");
-      } else {
-        localStorage.removeItem(PUNISH_KEY);
-        localStorage.removeItem(PUNISH_REASON_KEY);
-      }
-      renderNav();
-      renderBanner();
-      render();
-      checkLockout();
+      setOrRemove(BANNER_KEY, d.banner); setOrRemove(BANNER_COLOR_KEY, d.bannerColor); setOrRemove(GOTD_KEY, d.gotd); setOrRemove(ACCENT_KEY, d.accent);
+      if (d.accent) { document.documentElement.style.setProperty("--acc", d.accent); document.getElementById("accentPicker").value = d.accent; }
+      if (d.tabs) { tabsConfig = normalizeTabs(d.tabs); localStorage.setItem(TABS_KEY, JSON.stringify(serializeTabs())); }
+      if (d.punish && Number(d.punish.until) > Date.now()) { localStorage.setItem(PUNISH_KEY, String(d.punish.until)); localStorage.setItem(PUNISH_REASON_KEY, d.punish.reason || ""); }
+      else { localStorage.removeItem(PUNISH_KEY); localStorage.removeItem(PUNISH_REASON_KEY); }
+      renderNav(); renderBanner(); render(); checkLockout();
+      if (window.applyUserTheme) window.applyUserTheme();
     }
 
     async function loadCloud() {
-      if (!CLOUD_ON) return;
-      if (cloudBusy || cloudTimer) return;
+      if (!CLOUD_ON || cloudBusy || cloudTimer) return;
       try {
-        const res = await fetch(CLOUD_BASE + "/hub/public.json", { cache: "no-store" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
+        const res = await fetch(CLOUD_BASE + "/hub/public.json", { cache: "no-store" }); if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
-        if (data && data.updated) {
-          const json = JSON.stringify(data);
-          if (json !== lastCloudJson) {
-            lastCloudJson = json;
-            applyCloudState(data);
-          }
-          setCloudStatus("☁️ Online opslag actief");
-        } else {
-          setCloudStatus("☁️ Nog niets online. Zet je games online via Instellingen.");
-        }
-      } catch (err) {
-        setCloudStatus("⚠️ Geen verbinding met online opslag (" + err.message + ")");
-      }
+        if (data && data.updated) { const json = JSON.stringify(data); if (json !== lastCloudJson) { lastCloudJson = json; applyCloudState(data); } setCloudStatus("☁️ Online opslag actief"); }
+        else setCloudStatus("☁️ Nog niets online. Zet je games online via Instellingen.");
+      } catch (err) { setCloudStatus("⚠️ Geen verbinding met online opslag (" + err.message + ")"); }
     }
-
-    function scheduleCloudPush() {
-      if (!CLOUD_ON || !isAdmin) return;
-      clearTimeout(cloudTimer);
-      cloudTimer = setTimeout(pushCloudNow, 500);
-    }
-
+    function scheduleCloudPush() { if (!CLOUD_ON || !isAdmin) return; clearTimeout(cloudTimer); cloudTimer = setTimeout(pushCloudNow, 500); }
     async function pushCloudNow() {
-      if (!CLOUD_ON || !isAdmin) return false;
-      if (cloudBusy) { cloudDirty = true; return false; }
-      cloudTimer = null;
-      cloudBusy = true;
-      let ok = false;
+      if (!CLOUD_ON || !isAdmin) return false; if (cloudBusy) { cloudDirty = true; return false; }
+      cloudTimer = null; cloudBusy = true; let ok = false;
       try {
         setCloudStatus("☁️ Opslaan...");
-        let res;
-        if (AUTH_ON) {
-          res = await dbFetch("/hub", { method: "PUT", body: { public: buildPublicState() } });
-        } else {
-          res = await fetch(CLOUD_BASE + "/hub.json", {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ key: ADMIN_CODE, public: buildPublicState() })
-          });
-        }
-        if (!res.ok) {
-          if (AUTH_ON && (res.status === 401 || res.status === 403)) checkAdminAccess();
-          throw new Error(res.status === 401 || res.status === 403
-            ? "geen toestemming. Controleer de regels en je login"
-            : "HTTP " + res.status);
-        }
-        ok = true;
-        setCloudStatus("☁️ Online opgeslagen om " + new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }));
-      } catch (err) {
-        setCloudStatus("⚠️ Opslaan mislukt: " + err.message);
-      }
-      cloudBusy = false;
-      if (cloudDirty) { cloudDirty = false; scheduleCloudPush(); }
-      return ok;
+        const res = AUTH_ON
+          ? await dbFetch("/hub", { method: "PUT", body: { public: buildPublicState() } })
+          : await fetch(CLOUD_BASE + "/hub.json", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: ADMIN_CODE, public: buildPublicState() }) });
+        if (!res.ok) { if (AUTH_ON && (res.status === 401 || res.status === 403)) checkAdminAccess(); throw new Error("HTTP " + res.status); }
+        ok = true; setCloudStatus("☁️ Online opgeslagen om " + new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }));
+      } catch (err) { setCloudStatus("⚠️ Opslaan mislukt: " + err.message); }
+      cloudBusy = false; if (cloudDirty) { cloudDirty = false; scheduleCloudPush(); } return ok;
     }
-
-    async function pushCloudButton() {
-      if (!CLOUD_ON) return alert("Online opslag staat uit. Vul FIREBASE_DB_URL in bovenaan het script.");
-      const ok = await pushCloudNow();
-      if (ok) alert("Klaar! Je games staan nu online en zijn zichtbaar op elk apparaat.");
-      else alert("Online zetten mislukt. Kijk bij Instellingen wat er staat.");
-    }
-
-    async function pullCloudButton() {
-      if (!CLOUD_ON) return alert("Online opslag staat uit. Vul FIREBASE_DB_URL in bovenaan het script.");
-      lastCloudJson = "";
-      await loadCloud();
-    }
+    async function pushCloudButton() { if (!CLOUD_ON) return alert("Online opslag staat uit."); const ok = await pushCloudNow(); alert(ok ? "Klaar! Je games staan nu online." : "Online zetten mislukt."); }
+    async function pullCloudButton() { if (!CLOUD_ON) return alert("Online opslag staat uit."); lastCloudJson = ""; await loadCloud(); }
 
     const savedAccent = localStorage.getItem(ACCENT_KEY);
-    if (savedAccent) {
-      document.documentElement.style.setProperty("--acc", savedAccent);
-      document.getElementById("accentPicker").value = savedAccent;
-    }
+    if (savedAccent) { document.documentElement.style.setProperty("--acc", savedAccent); document.getElementById("accentPicker").value = savedAccent; }
     if (AUTH_ON) {
-      // Ook als de site al openstaat en iemand plakt de link erbij
       window.addEventListener("hashchange", () => { if (hasInviteHash()) handleInviteLink(); });
-      if (hasInviteHash()) handleInviteLink();
-      else restoreAuthSession();
-    } else if (localStorage.getItem(ADMIN_REMEMBER_KEY) === "1") {
-      isAdmin = true;
-      document.body.classList.add("admin-unlocked");
-    }
+      if (hasInviteHash()) handleInviteLink(); else restoreAuthSession();
+    } else if (localStorage.getItem(ADMIN_REMEMBER_KEY) === "1") { isAdmin = true; document.body.classList.add("admin-unlocked"); }
 
-    // Haalt een witte achtergrond uit logo.png weg (alleen wit dat aan de rand zit)
     (function cleanLogo() {
       document.querySelectorAll(".brand-logo").forEach(img => {
-      function strip() {
-        try {
-          const w = img.naturalWidth, h = img.naturalHeight;
-          if (!w || !h) return;
-          const c = document.createElement("canvas");
-          c.width = w; c.height = h;
-          const ctx = c.getContext("2d", { willReadFrequently: true });
-          ctx.drawImage(img, 0, 0);
-          const data = ctx.getImageData(0, 0, w, h);
-          const px = data.data;
-          const seen = new Uint8Array(w * h);
-          const stack = [];
-          const isWhite = (i) => px[i + 3] > 0 && Math.min(px[i], px[i + 1], px[i + 2]) >= 185;
-          const push = (x, y) => {
-            if (x < 0 || y < 0 || x >= w || y >= h) return;
-            const k = y * w + x;
-            if (seen[k]) return;
-            if (!isWhite(k * 4)) return;
-            seen[k] = 1;
-            stack.push(k);
-          };
-          for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
-          for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
-          while (stack.length) {
-            const k = stack.pop();
-            const x = k % w, y = (k - k % w) / w;
-            const i = k * 4;
-            const m = Math.min(px[i], px[i + 1], px[i + 2]);
-            px[i + 3] = m >= 240 ? 0 : Math.round(255 * (240 - m) / 55);
-            push(x + 1, y); push(x - 1, y); push(x, y + 1); push(x, y - 1);
-          }
-          ctx.putImageData(data, 0, 0);
-          img.src = c.toDataURL("image/png");
-          img.removeEventListener("load", strip);
-        } catch (_) { /* bij fout blijft het originele logo staan */ }
-      }
-      if (img.complete && img.naturalWidth) strip();
-      else img.addEventListener("load", strip);
+        function strip() {
+          try {
+            const w = img.naturalWidth, h = img.naturalHeight; if (!w || !h) return;
+            const c = document.createElement("canvas"); c.width = w; c.height = h;
+            const ctx = c.getContext("2d", { willReadFrequently: true }); ctx.drawImage(img, 0, 0);
+            const data = ctx.getImageData(0, 0, w, h), px = data.data, seen = new Uint8Array(w * h), stack = [];
+            const isWhite = (i) => px[i + 3] > 0 && Math.min(px[i], px[i + 1], px[i + 2]) >= 185;
+            const push = (x, y) => { if (x < 0 || y < 0 || x >= w || y >= h) return; const k = y * w + x; if (seen[k] || !isWhite(k * 4)) return; seen[k] = 1; stack.push(k); };
+            for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+            for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+            while (stack.length) {
+              const k = stack.pop(), x = k % w, y = (k - k % w) / w, i = k * 4, m = Math.min(px[i], px[i + 1], px[i + 2]);
+              px[i + 3] = m >= 240 ? 0 : Math.round(255 * (240 - m) / 55);
+              push(x + 1, y); push(x - 1, y); push(x, y + 1); push(x, y - 1);
+            }
+            ctx.putImageData(data, 0, 0); img.src = c.toDataURL("image/png"); img.removeEventListener("load", strip);
+          } catch (_) {}
+        }
+        if (img.complete && img.naturalWidth) strip(); else img.addEventListener("load", strip);
       });
     })();
-    applySearchVisible();
-    fillCategorySelects();
-    renderNav();
-    updateLevelChip();
-    renderBanner();
-    render();
-    checkLockout();
+    applySearchVisible(); fillCategorySelects(); renderNav(); updateLevelChip(); renderBanner(); render(); checkLockout();
     setInterval(checkLockout, 1000);
 
-    // Online opslag: haal de nieuwste games op, en ververs elke 20 sec voor bezoekers
     const cloudInit = loadCloud();
     setInterval(() => { if (!isAdmin && !document.hidden) loadCloud(); }, 20000);
     setInterval(adminTick, 20000);
     visitorTick(true);
     setInterval(() => visitorTick(), 20000);
 
-    // Laadscherm: weg zodra de pagina en de online games klaar zijn
     (function hideLoader() {
-      const loader = document.getElementById("loader");
-      if (!loader) return;
+      const loader = document.getElementById("loader"); if (!loader) return;
       const wait = (ms) => new Promise(r => setTimeout(r, ms));
       const loaded = document.readyState === "complete" ? Promise.resolve() : new Promise(r => window.addEventListener("load", r, { once: true }));
-      const done = () => {
-        loader.classList.add("hide");
-        setTimeout(() => loader.remove(), 800);
-      };
+      const done = () => { loader.classList.add("hide"); setTimeout(() => loader.remove(), 800); };
       Promise.all([wait(1500), loaded, Promise.race([cloudInit.catch(() => {}), wait(3500)])]).then(done);
       setTimeout(done, 6000);
+    })();
+
+    // ===== Gebruiker Design & Achtergrond Kiezer =====
+    (() => {
+      const KEY = "irfanhub_user_theme_v1";
+      const PRESETS = [
+        { id: "default", name: "🌌 Standaard Aurora", bg: "" },
+        { id: "sunset",  name: "🌅 Sunset Glow",      bg: "radial-gradient(circle at 20% 20%, #f9731688, transparent 48%), radial-gradient(circle at 80% 75%, #ec489977, transparent 50%), linear-gradient(135deg, #160915, #090510)" },
+        { id: "emerald", name: "🌿 Emerald Cyber",    bg: "radial-gradient(circle at 18% 22%, #10b98177, transparent 46%), radial-gradient(circle at 82% 80%, #06b6d466, transparent 48%), linear-gradient(135deg, #05120f, #060b14)" },
+        { id: "crimson", name: "🔥 Crimson Neon",     bg: "radial-gradient(circle at 25% 20%, #ef444477, transparent 45%), radial-gradient(circle at 80% 75%, #7c3aed66, transparent 48%), linear-gradient(135deg, #14060c, #070510)" },
+        { id: "stars",   name: "✨ Sterrenhemel",     bg: "linear-gradient(180deg, #03050c, #090d1e)" },
+        { id: "oled",    name: "🖤 Puur Zwart",       bg: "#000000" }
+      ];
+      const COLORS = ["#1f6fe5", "#8b5cf6", "#ec4899", "#ef4444", "#f97316", "#22c55e", "#06b6d4", "#eab308"];
+
+      let theme = { preset: "default", customBg: "", blur: 0, dim: 35, accent: "", tileStyle: "default" };
+      try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) theme = { ...theme, ...s }; } catch (_) {}
+      function saveTheme() { try { localStorage.setItem(KEY, JSON.stringify(theme)); } catch (_) {} }
+
+      let starsRaf = null;
+      const starCanvas = document.getElementById("userStars");
+      const stars = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), z: 0.3 + Math.random() * 0.7, r: 0.7 + Math.random() * 1.7 }));
+
+      function startStars() {
+        if (starsRaf || !starCanvas) return;
+        const sctx = starCanvas.getContext("2d");
+        function resize() { starCanvas.width = window.innerWidth; starCanvas.height = window.innerHeight; }
+        resize(); window.addEventListener("resize", resize);
+        function tick() {
+          if (theme.preset !== "stars" || theme.customBg) { starsRaf = null; return; }
+          sctx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+          for (const st of stars) {
+            st.y += 0.0005 * st.z; if (st.y > 1) { st.y = 0; st.x = Math.random(); }
+            sctx.fillStyle = `rgba(255,255,255,${0.35 + st.z * 0.55})`;
+            sctx.beginPath(); sctx.arc(st.x * starCanvas.width, st.y * starCanvas.height, st.r, 0, Math.PI * 2); sctx.fill();
+          }
+          starsRaf = requestAnimationFrame(tick);
+        }
+        starsRaf = requestAnimationFrame(tick);
+      }
+
+      function applyUserTheme() {
+        const glow = document.querySelector(".glow"), bgLayer = document.getElementById("userBgLayer"), dimLayer = document.getElementById("userBgDim");
+        if (theme.accent) document.documentElement.style.setProperty("--acc", theme.accent);
+        else document.documentElement.style.setProperty("--acc", localStorage.getItem("irfanhub_accent_v1") || "#1f6fe5");
+
+        document.body.classList.remove("tile-round", "tile-neon", "tile-glass");
+        if (theme.tileStyle && theme.tileStyle !== "default") document.body.classList.add("tile-" + theme.tileStyle);
+
+        if (theme.customBg) {
+          if (glow) glow.style.display = "none";
+          starCanvas.style.display = "none"; bgLayer.style.display = "block";
+          bgLayer.style.filter = `blur(${theme.blur}px)`;
+          bgLayer.style.backgroundImage = `url("${theme.customBg.replace(/"/g, '\\"')}")`;
+          bgLayer.style.backgroundColor = "#000";
+          dimLayer.style.display = "block"; dimLayer.style.background = `rgba(4,6,14,${theme.dim / 100})`;
+        } else if (theme.preset !== "default") {
+          const p = PRESETS.find(x => x.id === theme.preset) || PRESETS[0];
+          if (glow) glow.style.display = "none";
+          bgLayer.style.display = "block"; bgLayer.style.filter = "none";
+          bgLayer.style.backgroundImage = p.bg.startsWith("#") ? "none" : p.bg;
+          bgLayer.style.backgroundColor = p.bg.startsWith("#") ? p.bg : "#05060d";
+          dimLayer.style.display = "none";
+          if (theme.preset === "stars") { starCanvas.style.display = "block"; startStars(); }
+          else starCanvas.style.display = "none";
+        } else {
+          if (glow) glow.style.display = "";
+          bgLayer.style.display = "none"; dimLayer.style.display = "none"; starCanvas.style.display = "none";
+        }
+      }
+      window.applyUserTheme = applyUserTheme;
+
+      function renderThemeModal() {
+        const pBox = document.getElementById("thPresets");
+        pBox.innerHTML = PRESETS.map(p => `<button type="button" class="th-btn ${!theme.customBg && theme.preset === p.id ? "active" : ""}" data-preset="${p.id}">${p.name}</button>`).join("");
+        pBox.querySelectorAll("[data-preset]").forEach(b => {
+          b.onclick = () => { theme.preset = b.getAttribute("data-preset"); theme.customBg = ""; document.getElementById("thUrl").value = ""; saveTheme(); applyUserTheme(); renderThemeModal(); };
+        });
+
+        const dBox = document.getElementById("thDots"), curAcc = theme.accent || localStorage.getItem("irfanhub_accent_v1") || "#1f6fe5";
+        dBox.innerHTML = COLORS.map(c => `<span class="th-dot ${curAcc.toLowerCase() === c ? "active" : ""}" style="background:${c}" data-col="${c}"></span>`).join("") +
+          `<input type="color" id="thCustomCol" value="${curAcc}" style="width:34px;height:30px;border:none;background:none;cursor:pointer;" title="Kies elke kleur">`;
+        dBox.querySelectorAll("[data-col]").forEach(d => { d.onclick = () => { theme.accent = d.getAttribute("data-col"); saveTheme(); applyUserTheme(); renderThemeModal(); }; });
+        document.getElementById("thCustomCol").oninput = (e) => { theme.accent = e.target.value; saveTheme(); applyUserTheme(); };
+
+        document.getElementById("thBlur").value = theme.blur; document.getElementById("thBlurVal").textContent = theme.blur + "px";
+        document.getElementById("thDim").value = theme.dim; document.getElementById("thDimVal").textContent = theme.dim + "%";
+        document.getElementById("thTileStyle").value = theme.tileStyle || "default";
+      }
+
+      window.openThemeModal = () => { renderThemeModal(); document.getElementById("themeModal").classList.add("open"); };
+      window.closeThemeModal = () => { document.getElementById("themeModal").classList.remove("open"); };
+
+      document.getElementById("thFile").onchange = (e) => {
+        const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          const im = new Image();
+          im.onload = () => {
+            const sc = Math.min(1, 1400 / Math.max(im.width || 1, im.height || 1));
+            const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(im.width * sc)); c.height = Math.max(1, Math.round(im.height * sc));
+            c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+            theme.customBg = c.toDataURL("image/jpeg", 0.8); saveTheme(); applyUserTheme(); renderThemeModal();
+          };
+          im.src = r.result;
+        };
+        r.readAsDataURL(f);
+      };
+      document.getElementById("thUrlBtn").onclick = () => { const u = document.getElementById("thUrl").value.trim(); if (!/^https?:\/\//i.test(u)) return alert("Plak een geldige https:// link."); theme.customBg = u; saveTheme(); applyUserTheme(); renderThemeModal(); };
+      document.getElementById("thClearBg").onclick = () => { theme.customBg = ""; document.getElementById("thUrl").value = ""; saveTheme(); applyUserTheme(); renderThemeModal(); };
+      document.getElementById("thBlur").oninput = (e) => { theme.blur = Number(e.target.value); document.getElementById("thBlurVal").textContent = theme.blur + "px"; saveTheme(); applyUserTheme(); };
+      document.getElementById("thDim").oninput = (e) => { theme.dim = Number(e.target.value); document.getElementById("thDimVal").textContent = theme.dim + "%"; saveTheme(); applyUserTheme(); };
+      document.getElementById("thTileStyle").onchange = (e) => { theme.tileStyle = e.target.value; saveTheme(); applyUserTheme(); };
+      document.getElementById("thResetBtn").onclick = () => { theme = { preset: "default", customBg: "", blur: 0, dim: 35, accent: "", tileStyle: "default" }; localStorage.removeItem(KEY); applyUserTheme(); renderThemeModal(); };
+
+      applyUserTheme();
     })();
   </script>
 </body>
