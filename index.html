@@ -1310,6 +1310,26 @@
       border-bottom: 2px solid transparent !important;
       box-shadow: 0 16px 40px -14px rgba(0,0,0,0.9), 0 2px 18px rgba(244,63,94,0.45), 0 -1px 16px rgba(52,211,153,0.35) !important;
     }
+    /* ===== 📢 Aankondiging Tab & Live Meldingen ===== */
+    .ann-types { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .ann-tbtn {
+      padding: 7px 11px; border-radius: 999px; border: 1px solid var(--border);
+      background: #050914; color: #cbd5e1; font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: 0.15s;
+    }
+    .ann-tbtn:hover { border-color: var(--acc); color: #fff; }
+    .ann-tbtn.active { background: var(--acc); border-color: var(--acc); color: #fff; }
+    .ann-live-bar {
+      display: none; margin-bottom: 16px; padding: 12px 16px; border-radius: 16px;
+      border: 1px solid var(--acc); background: rgba(31, 111, 229, 0.18);
+      color: #f8fafc; font-weight: 600; align-items: center; justify-content: space-between; gap: 12px;
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    }
+    .ann-live-bar.show { display: flex; }
+    .ann-pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.74rem; font-weight: 800; margin-right: 8px; vertical-align: middle;
+    }
+    #annPopModal { z-index: 109; }
   </style>
 </head>
 <body>
@@ -1336,6 +1356,7 @@
   </div>
 
   <div class="wrap">
+    <div id="annBarBox" class="ann-live-bar"></div>
     <div class="announcement" id="bannerBox">
       <span id="bannerText"></span>
       <button class="btn" onclick="clearBanner()">✕</button>
@@ -1424,6 +1445,7 @@
         <button type="button" class="side-btn" id="side-apps" onclick="openPanel('apps')">Apps &amp; games</button>
         <button type="button" class="side-btn" id="side-prullenbak" onclick="openPanel('prullenbak')">🗑️ Ongedaan maken</button>
         <button type="button" class="side-btn" id="side-banners" onclick="openPanel('banners')">Banners</button>
+        <button type="button" class="side-btn" id="side-aankondiging" onclick="openPanel('aankondiging')">📢 Aankondiging</button>
         <button type="button" class="side-btn" id="side-stijl" onclick="openPanel('stijl')">Stijl</button>
         <button type="button" class="side-btn" id="side-instellingen" onclick="openPanel('instellingen')">Instellingen</button>
         <div class="side-bottom">
@@ -1618,6 +1640,39 @@
               </div>
             </div>
             <div id="itemList"></div>
+          </div>
+          <!-- Aankondiging Tab -->
+          <div id="sec-aankondiging" style="display:none;">
+            <div class="box-card">
+              <h4>Nieuwe aankondiging plaatsen</h4>
+              <p class="admin-note">Iedereen die nu op je site zit (en nieuwe bezoekers) krijgt deze aankondiging te zien.</p>
+              <span class="sub-label">Kies een type:</span>
+              <div class="ann-types" id="annTypePicker"></div>
+              <div class="field">
+                <label for="annMsgInput">Bericht</label>
+                <textarea id="annMsgInput" maxlength="300" placeholder="Typ hier je aankondiging (bijv. Nieuwe games toegevoegd!)..." style="min-height:80px;"></textarea>
+              </div>
+              <div class="field">
+                <label for="annShowMode">Hoe tonen aan bezoekers?</label>
+                <select id="annShowMode">
+                  <option value="both">💬 Pop-up + Balk bovenaan</option>
+                  <option value="popup">🔔 Alleen Pop-up</option>
+                  <option value="bar">📌 Alleen Balk bovenaan</option>
+                </select>
+              </div>
+              <div class="inline-row">
+                <button type="button" class="btn pri" onclick="postAnnouncement()">📢 Plaatsen voor iedereen</button>
+                <button type="button" class="btn" onclick="previewAnnouncement()">👁️ Test Pop-up</button>
+              </div>
+            </div>
+
+            <div class="box-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <h4 style="margin:0;">Actieve aankondigingen</h4>
+                <button type="button" class="btn danger sm" style="padding:5px 10px;font-size:0.78rem;" onclick="clearAllAnnouncements()">Alles verwijderen</button>
+              </div>
+              <div id="annActiveList"></div>
+            </div>
           </div>
 
           <div id="sec-banners" style="display:none;">
@@ -5013,6 +5068,224 @@
       if (snowCol) snowCol.onchange = () => { shop.snowColor = snowCol.value; saveShop(); applySnow(); };
 
       updateCoinUI(); applySnow(); applyCosmetics();
+    })();
+    // ===== 📢 Aankondiging Tab & Live Meldingen =====
+    (() => {
+      const ANN_KEY = "irfanhub_announcements_v1";
+      const SEEN_KEY = "irfanhub_seen_ann_v1";
+
+      const ANN_TYPES = [
+        { id: "general",   label: "📢 Algemeen",     color: "#1f6fe5" },
+        { id: "newgame",   label: "🆕 Nieuwe Game",  color: "#22c55e" },
+        { id: "important", label: "🔥 Belangrijk",   color: "#ef4444" },
+        { id: "event",     label: "🎉 Evenement",    color: "#a855f7" },
+        { id: "maint",     label: "⚠️ Onderhoud",    color: "#f59e0b" }
+      ];
+
+      let announcements = readJson(ANN_KEY, []);
+      let selectedType = "general";
+
+      // Maak de visitor pop-up aan als die nog niet bestaat
+      if (!document.getElementById("annPopModal")) {
+        const m = document.createElement("div");
+        m.className = "overlay";
+        m.id = "annPopModal";
+        m.innerHTML = `
+          <div class="dialog" style="max-width:440px;text-align:center;">
+            <div id="annPopBadge" style="margin-bottom:10px;"></div>
+            <h3 style="margin-bottom:10px;">Aankondiging</h3>
+            <p id="annPopText" style="margin:0 0 14px;line-height:1.55;color:#e2e8f0;font-size:1rem;white-space:pre-wrap;"></p>
+            <small id="annPopMeta" style="display:block;color:var(--muted);margin-bottom:18px;"></small>
+            <div class="dialog-actions" style="justify-content:center;">
+              <button type="button" class="btn pri" id="annPopCloseBtn">Oké, begrepen!</button>
+            </div>
+          </div>`;
+        document.body.appendChild(m);
+      }
+
+      SECTION_INFO.aankondiging = ["Aankondiging", "Plaats aankondigingen voor alle bezoekers en verwijder ze weer"];
+
+      function getTypeObj(id) {
+        return ANN_TYPES.find(t => t.id === id) || ANN_TYPES[0];
+      }
+
+      function renderTypePicker() {
+        const box = document.getElementById("annTypePicker");
+        if (!box) return;
+        box.innerHTML = ANN_TYPES.map(t =>
+          `<button type="button" class="ann-tbtn ${selectedType === t.id ? "active" : ""}" data-anntype="${t.id}">${t.label}</button>`
+        ).join("");
+        box.querySelectorAll("[data-anntype]").forEach(b => {
+          b.onclick = () => { selectedType = b.getAttribute("data-anntype"); renderTypePicker(); };
+        });
+      }
+
+      window.renderAdminAnnouncements = function () {
+        renderTypePicker();
+        const list = document.getElementById("annActiveList");
+        if (!list) return;
+        if (!announcements.length) {
+          list.innerHTML = `<div class="empty-note">Geen actieve aankondigingen. Plaats er een hierboven!</div>`;
+          return;
+        }
+        list.innerHTML = announcements.map(a => {
+          const tp = getTypeObj(a.type);
+          const modeLabel = a.mode === "popup" ? "Alleen Pop-up" : (a.mode === "bar" ? "Alleen Balk" : "Pop-up + Balk");
+          return `
+            <div class="item-row">
+              <div class="item-info">
+                <strong>
+                  <span class="ann-pill" style="background:${tp.color}33;color:${tp.color};border:1px solid ${tp.color}66;">${escapeHtml(tp.label)}</span>
+                  ${escapeHtml(a.text)}
+                </strong>
+                <small>${escapeHtml(modeLabel)} · ${escapeHtml(timeAgo(a.t || Date.now()))}${a.by ? " · door " + escapeHtml(a.by) : ""}</small>
+              </div>
+              <button type="button" class="btn danger" style="padding:6px 12px;font-size:0.8rem;" onclick="deleteAnnouncement('${escapeHtml(a.id)}')">🗑️ Verwijderen</button>
+            </div>`;
+        }).join("");
+      };
+
+      function showPopupFor(a) {
+        const modal = document.getElementById("annPopModal");
+        if (!modal) return;
+        const tp = getTypeObj(a.type);
+        document.getElementById("annPopBadge").innerHTML =
+          `<span class="ann-pill" style="background:${tp.color}33;color:${tp.color};border:1px solid ${tp.color}88;font-size:0.84rem;padding:5px 14px;">${escapeHtml(tp.label)}</span>`;
+        document.getElementById("annPopText").textContent = a.text;
+        document.getElementById("annPopMeta").textContent = (a.by ? "Door " + a.by + " · " : "") + timeAgo(a.t || Date.now());
+        document.getElementById("annPopCloseBtn").onclick = () => {
+          modal.classList.remove("open");
+          const seen = readJson(SEEN_KEY, []);
+          if (!seen.includes(a.id)) {
+            seen.unshift(a.id);
+            localStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(0, 40)));
+          }
+        };
+        modal.classList.add("open");
+      }
+
+      window.renderAnnouncementsUI = function () {
+        const bar = document.getElementById("annBarBox");
+        const latestBar = announcements.find(a => a.mode === "both" || a.mode === "bar");
+        if (bar) {
+          if (latestBar) {
+            const tp = getTypeObj(latestBar.type);
+            bar.style.borderColor = tp.color;
+            bar.style.background = tp.color + "24";
+            bar.innerHTML = `
+              <div>
+                <span class="ann-pill" style="background:${tp.color};color:#fff;">${escapeHtml(tp.label)}</span>
+                <span>${escapeHtml(latestBar.text)}</span>
+              </div>
+              <button type="button" class="btn" style="padding:4px 10px;font-size:0.8rem;" onclick="dismissAnnBar('${escapeHtml(latestBar.id)}')">✕</button>`;
+            const dismissed = readJson("irfanhub_dimiss_bar_v1", []);
+            bar.classList.toggle("show", !dismissed.includes(latestBar.id));
+          } else {
+            bar.classList.remove("show");
+          }
+        }
+
+        // Pop-up voor bezoekers (niet als je zelf in Beheer zit)
+        if (!isAdmin) {
+          const seen = readJson(SEEN_KEY, []);
+          const nextPopup = announcements.find(a => (a.mode === "both" || a.mode === "popup") && !seen.includes(a.id));
+          if (nextPopup && !document.getElementById("annPopModal").classList.contains("open")) {
+            showPopupFor(nextPopup);
+          }
+        }
+      };
+
+      window.dismissAnnBar = function (id) {
+        const d = readJson("irfanhub_dimiss_bar_v1", []);
+        if (!d.includes(id)) { d.unshift(id); localStorage.setItem("irfanhub_dimiss_bar_v1", JSON.stringify(d.slice(0, 20))); }
+        const bar = document.getElementById("annBarBox");
+        if (bar) bar.classList.remove("show");
+      };
+
+      window.postAnnouncement = async function () {
+        if (!isAdmin) return;
+        const msgEl = document.getElementById("annMsgInput");
+        const text = msgEl.value.trim();
+        const mode = document.getElementById("annShowMode").value;
+        if (!text) return alert("Typ eerst een aankondiging!");
+
+        const item = {
+          id: "ann_" + Date.now().toString(36),
+          type: selectedType,
+          text,
+          mode,
+          t: Date.now(),
+          by: adminName || "Irfan"
+        };
+
+        announcements.unshift(item);
+        announcements = announcements.slice(0, 15);
+        localStorage.setItem(ANN_KEY, JSON.stringify(announcements));
+        msgEl.value = "";
+        logAction(`Aankondiging geplaatst: ${text.slice(0, 50)}`);
+        renderAdminAnnouncements();
+        renderAnnouncementsUI();
+        if (CLOUD_ON) await pushCloudNow();
+        showToast("📢 Aankondiging staat nu live voor iedereen!");
+      };
+
+      window.previewAnnouncement = function () {
+        const text = document.getElementById("annMsgInput").value.trim() || "Voorbeeld van jouw aankondiging!";
+        showPopupFor({ id: "preview", type: selectedType, text, t: Date.now(), by: adminName || "Irfan" });
+      };
+
+      window.deleteAnnouncement = async function (id) {
+        if (!isAdmin) return;
+        const found = announcements.find(a => a.id === id);
+        announcements = announcements.filter(a => a.id !== id);
+        localStorage.setItem(ANN_KEY, JSON.stringify(announcements));
+        if (found) logAction(`Aankondiging verwijderd: ${found.text.slice(0, 40)}`);
+        renderAdminAnnouncements();
+        renderAnnouncementsUI();
+        if (CLOUD_ON) await pushCloudNow();
+        showToast("🗑️ Aankondiging verwijderd.");
+      };
+
+      window.clearAllAnnouncements = async function () {
+        if (!isAdmin || !announcements.length) return;
+        if (!confirm("Alle actieve aankondigingen verwijderen?")) return;
+        announcements = [];
+        localStorage.setItem(ANN_KEY, "[]");
+        logAction("Alle aankondigingen verwijderd");
+        renderAdminAnnouncements();
+        renderAnnouncementsUI();
+        if (CLOUD_ON) await pushCloudNow();
+      };
+
+      // Koppel aan Beheer tab & Firebase Cloud Sync
+      const _prevOpenPanelAnn = window.openPanel;
+      window.openPanel = function (section) {
+        _prevOpenPanelAnn(section);
+        if (section === "aankondiging") renderAdminAnnouncements();
+      };
+
+      const _prevBuildPub = window.buildPublicState;
+      window.buildPublicState = function () {
+        const st = _prevBuildPub ? _prevBuildPub() : {};
+        st.announcements = announcements;
+        return st;
+      };
+
+      const _prevApplyCloud = window.applyCloudState;
+      window.applyCloudState = function (d) {
+        if (_prevApplyCloud) _prevApplyCloud(d);
+        if (d && Array.isArray(d.announcements)) {
+          announcements = d.announcements;
+          localStorage.setItem(ANN_KEY, JSON.stringify(announcements));
+        } else if (d && d.updated && !d.announcements) {
+          announcements = [];
+          localStorage.setItem(ANN_KEY, "[]");
+        }
+        renderAnnouncementsUI();
+        if (document.getElementById("sec-aankondiging")?.style.display === "block") renderAdminAnnouncements();
+      };
+
+      renderAnnouncementsUI();
     })();
   </script>
 </body>
