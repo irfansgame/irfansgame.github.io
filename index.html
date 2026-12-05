@@ -4696,10 +4696,34 @@
       applyRoleClasses();
       updateTrashBadge();
     })();
-    // ===== #15 Hub Coins & Winkel + #19 December Sneeuwval =====
+    // ===== #15 Hub Coins & Winkel (Infinite voor Master Admin) + #19 December Sneeuwval =====
     (() => {
       const SHOP_KEY = "irfanhub_shop_v1";
       const isDec = new Date().getMonth() === 11;
+
+      // Maak #shopModal automatisch aan als hij nog niet in de HTML stond
+      if (!document.getElementById("shopModal")) {
+        const m = document.createElement("div");
+        m.className = "overlay";
+        m.id = "shopModal";
+        m.onclick = (e) => { if (e.target === m) closeShopModal(); };
+        m.innerHTML = `
+          <div class="dialog" style="max-width:580px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+              <h3 style="margin:0;">🪙 Hub Winkel</h3>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="shop-bal">🪙 <span id="shopCoins">50</span></span>
+                <button type="button" class="admin-x" onclick="closeShopModal()">✕</button>
+              </div>
+            </div>
+            <p class="admin-note" style="margin-bottom:6px;">Verdien <b>+10 🪙</b> elke keer als je een game speelt en ontgrendel zeldzame avatar-ringen, titels &amp; achtergronden!</p>
+            <div class="shop-grid" id="shopGrid"></div>
+            <div class="dialog-actions">
+              <button type="button" class="btn pri" onclick="closeShopModal()">Sluiten</button>
+            </div>
+          </div>`;
+        document.body.appendChild(m);
+      }
 
       const SHOP_ITEMS = [
         { id: "ring_rainbow", type: "ring",  cls: "av-ring-rainbow", icon: "🌈", name: "Rainbow Neon Ring",   desc: "Bewegende regenboog-gloed om je avatar", price: 40 },
@@ -4728,27 +4752,34 @@
       } catch (_) {}
       if (!shop.owned.includes("bg_winter")) shop.owned.push("bg_winter");
 
+      function hasInfiniteCoins() {
+        return Boolean(isAdmin && (isMaster || !AUTH_ON));
+      }
+
       function saveShop() {
         try { localStorage.setItem(SHOP_KEY, JSON.stringify(shop)); } catch (_) {}
         updateCoinUI();
       }
 
       function updateCoinUI() {
+        const inf = hasInfiniteCoins();
         const c1 = document.getElementById("coinCount");
         const c2 = document.getElementById("shopCoins");
-        if (c1) c1.textContent = shop.coins;
-        if (c2) c2.textContent = shop.coins;
+        if (c1) c1.textContent = inf ? "∞" : shop.coins;
+        if (c2) c2.textContent = inf ? "∞ (Admin)" : shop.coins;
       }
 
       // ---- ❄️ Snowfall Canvas ----
-      const snowCanvas = document.getElementById("snowCanvas");
+      let snowCanvas = document.getElementById("snowCanvas");
+      if (!snowCanvas) {
+        snowCanvas = document.createElement("canvas");
+        snowCanvas.id = "snowCanvas";
+        document.body.appendChild(snowCanvas);
+      }
       let snowRaf = null;
       const flakes = Array.from({ length: 48 }, () => ({
-        x: Math.random(),
-        y: Math.random(),
-        r: 1.4 + Math.random() * 2.8,
-        spd: 0.0007 + Math.random() * 0.0014,
-        sway: Math.random() * Math.PI * 2
+        x: Math.random(), y: Math.random(), r: 1.4 + Math.random() * 2.8,
+        spd: 0.0007 + Math.random() * 0.0014, sway: Math.random() * Math.PI * 2
       }));
 
       function snowFill() {
@@ -4758,7 +4789,6 @@
       }
 
       function applySnow() {
-        if (!snowCanvas) return;
         const tgl = document.getElementById("snowToggle");
         const sel = document.getElementById("snowColorSel");
         if (tgl) tgl.checked = Boolean(shop.snow);
@@ -4781,9 +4811,7 @@
           sctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
           sctx.fillStyle = snowFill();
           for (const f of flakes) {
-            f.y += f.spd;
-            f.sway += 0.015;
-            f.x += Math.sin(f.sway) * 0.00035;
+            f.y += f.spd; f.sway += 0.015; f.x += Math.sin(f.sway) * 0.00035;
             if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
             if (f.x > 1) f.x = 0; if (f.x < 0) f.x = 1;
             sctx.beginPath();
@@ -4795,7 +4823,6 @@
         snowRaf = requestAnimationFrame(tick);
       }
 
-      // ---- Apply Equipped Cosmetics (Avatar Rings, Titles, Shop Backgrounds) ----
       function applyCosmetics() {
         const hdrIco = document.getElementById("avHdrIco");
         const bigAv = document.getElementById("avBigPreview");
@@ -4834,29 +4861,42 @@
         }
       }
 
-      // Hook applyUserTheme so regular theme selection clears exclusive shop bg if picked
       const _origApplyTheme = window.applyUserTheme;
       if (typeof _origApplyTheme === "function") {
-        window.applyUserTheme = function () {
-          _origApplyTheme();
-          applyCosmetics();
-        };
+        window.applyUserTheme = function () { _origApplyTheme(); applyCosmetics(); };
       }
       const _origOpenAv = window.openAvatarModal;
       if (typeof _origOpenAv === "function") {
-        window.openAvatarModal = function () {
-          _origOpenAv();
-          applyCosmetics();
+        window.openAvatarModal = function () { _origOpenAv(); applyCosmetics(); };
+      }
+      document.getElementById("thPresets")?.addEventListener("click", (e) => {
+        if (e.target.closest("[data-preset]") && shop.eqBg) { shop.eqBg = ""; saveShop(); }
+      }, true);
+
+      // Update coins als Irfan (Master Admin) inlogt of uitlogt
+      const _prevEnter = window.enterAdminMode;
+      if (typeof _prevEnter === "function") {
+        window.enterAdminMode = function () {
+          _prevEnter.apply(this, arguments);
+          updateCoinUI();
+          if (document.getElementById("shopModal")?.classList.contains("open")) renderShop();
+        };
+      }
+      const _prevLock = window.lockAdmin;
+      if (typeof _prevLock === "function") {
+        window.lockAdmin = function () {
+          _prevLock.apply(this, arguments);
+          updateCoinUI();
         };
       }
 
-      // ---- Shop Modal UI ----
       function renderShop() {
         updateCoinUI();
+        const inf = hasInfiniteCoins();
         const grid = document.getElementById("shopGrid");
         if (!grid) return;
         grid.innerHTML = SHOP_ITEMS.map(item => {
-          const isOwned = shop.owned.includes(item.id);
+          const isOwned = inf || shop.owned.includes(item.id);
           const isEq = (item.type === "ring" && shop.eqRing === item.id) ||
                        (item.type === "title" && shop.eqTitle === item.id) ||
                        (item.type === "bg" && shop.eqBg === item.id);
@@ -4864,7 +4904,7 @@
           if (isEq) {
             btnHtml = `<button type="button" class="btn sm" onclick="unequipShop('${item.type}')">✓ Actief (Uit)</button>`;
           } else if (isOwned) {
-            btnHtml = `<button type="button" class="btn sm pri" onclick="equipShop('${item.id}')">Gebruiken</button>`;
+            btnHtml = `<button type="button" class="btn sm pri" onclick="equipShop('${item.id}')">${inf && !shop.owned.includes(item.id) ? "✨ Gebruiken (Gratis)" : "Gebruiken"}</button>`;
           } else {
             const canBuy = shop.coins >= item.price;
             btnHtml = `<button type="button" class="btn sm pri" ${canBuy ? "" : "disabled"} onclick="buyShopItem('${item.id}')">Koop · ${item.price} 🪙</button>`;
@@ -4883,22 +4923,36 @@
         }).join("");
       }
 
-      window.openShopModal = () => { renderShop(); document.getElementById("shopModal").classList.add("open"); };
-      window.closeShopModal = () => { document.getElementById("shopModal").classList.remove("open"); };
+      window.openShopModal = () => {
+        renderShop();
+        const sm = document.getElementById("shopModal");
+        if (sm) sm.classList.add("open");
+      };
+      window.closeShopModal = () => {
+        const sm = document.getElementById("shopModal");
+        if (sm) sm.classList.remove("open");
+      };
+
+      const coinBtn = document.getElementById("coinBtn");
+      if (coinBtn) coinBtn.onclick = window.openShopModal;
 
       window.buyShopItem = (id) => {
         const item = SHOP_ITEMS.find(x => x.id === id);
-        if (!item || shop.owned.includes(id)) return;
-        if (shop.coins < item.price) return showToast("Niet genoeg Hub Coins! Speel meer games 🪙");
-        shop.coins -= item.price;
-        shop.owned.push(id);
+        if (!item) return;
+        if (!hasInfiniteCoins() && !shop.owned.includes(id)) {
+          if (shop.coins < item.price) return showToast("Niet genoeg Hub Coins! Speel meer games 🪙");
+          shop.coins -= item.price;
+        }
+        if (!shop.owned.includes(id)) shop.owned.push(id);
         equipShop(id);
         showToast(`🎉 "${item.name}" ontgrendeld!`);
       };
 
       window.equipShop = (id) => {
         const item = SHOP_ITEMS.find(x => x.id === id);
-        if (!item || !shop.owned.includes(id)) return;
+        if (!item) return;
+        if (hasInfiniteCoins() && !shop.owned.includes(id)) shop.owned.push(id);
+        if (!shop.owned.includes(id)) return;
         if (item.type === "ring") shop.eqRing = id;
         if (item.type === "title") shop.eqTitle = id;
         if (item.type === "bg") shop.eqBg = id;
@@ -4918,48 +4972,27 @@
         renderShop();
       };
 
-      window.adminGiveCoins = () => {
-        if (!isAdmin) return;
-        shop.coins += 500;
-        saveShop();
-        renderShop();
-        showToast("🪙 +500 Admin munten toegevoegd!");
-      };
-
-      // ---- Earn Coins When Playing Games ----
       const _origRecordPlay = window.recordPlay;
       if (typeof _origRecordPlay === "function") {
         window.recordPlay = function (item) {
-          const before = xpState();
-          const beforeLvl = levelInfo(before.xp).lvl;
-          const today = new Date().toLocaleDateString("sv-SE");
-          const isFirstToday = before.lastDay !== today;
-
+          const before = xpState(), beforeLvl = levelInfo(before.xp).lvl;
+          const today = new Date().toLocaleDateString("sv-SE"), isFirstToday = before.lastDay !== today;
           _origRecordPlay.apply(this, arguments);
-
-          const after = xpState();
-          const afterLvl = levelInfo(after.xp).lvl;
+          if (hasInfiniteCoins()) return;
+          const after = xpState(), afterLvl = levelInfo(after.xp).lvl;
           let earned = 10;
           if (isFirstToday) earned += 35;
           if (afterLvl > beforeLvl) earned += 50;
-
           shop.coins += earned;
           saveShop();
-          if (!isFirstToday && afterLvl === beforeLvl) {
-            showToast(`🪙 +${earned} Hub Coins!`);
-          }
+          if (!isFirstToday && afterLvl === beforeLvl) showToast(`🪙 +${earned} Hub Coins!`);
         };
       }
 
-      // ---- Snowfall Controls inside 🎨 Design Modal ----
       const snowTgl = document.getElementById("snowToggle");
       const snowCol = document.getElementById("snowColorSel");
-      if (snowTgl) {
-        snowTgl.onchange = () => { shop.snow = snowTgl.checked; saveShop(); applySnow(); };
-      }
-      if (snowCol) {
-        snowCol.onchange = () => { shop.snowColor = snowCol.value; saveShop(); applySnow(); };
-      }
+      if (snowTgl) snowTgl.onchange = () => { shop.snow = snowTgl.checked; saveShop(); applySnow(); };
+      if (snowCol) snowCol.onchange = () => { shop.snowColor = snowCol.value; saveShop(); applySnow(); };
 
       updateCoinUI();
       applySnow();
