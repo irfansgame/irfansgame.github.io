@@ -1212,6 +1212,21 @@
     }
     .av-opt.active { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 24%, #050914); }
     @media (max-width: 500px) { .av-grid { grid-template-columns: repeat(4, 1fr); } }
+    /* ===== Admin Rollen & Prullenbak (Undo) ===== */
+    body.no-del .del,
+    body.no-del .del-btn,
+    body.no-del #resetZone { display: none !important; }
+
+    body.no-games [onclick="openPanel('add')"],
+    body.no-games .edit-btn,
+    body.no-games .sec-edit,
+    body.no-games .tile-addwrap,
+    body.no-games #side-tabs,
+    body.no-games #side-apps,
+    body.no-games #side-prullenbak,
+    body.no-games #side-banners,
+    body.no-games #side-stijl,
+    body.no-games #side-instellingen { display: none !important; }
   </style>
 </head>
 <body>
@@ -1322,6 +1337,7 @@
         <button type="button" class="side-btn master-only" id="side-beheerders" onclick="openPanel('beheerders')">Beheerders</button>
         <button type="button" class="side-btn" id="side-tabs" onclick="openPanel('tabs')">Tabs</button>
         <button type="button" class="side-btn" id="side-apps" onclick="openPanel('apps')">Apps &amp; games</button>
+        <button type="button" class="side-btn" id="side-prullenbak" onclick="openPanel('prullenbak')">🗑️ Ongedaan maken</button>
         <button type="button" class="side-btn" id="side-banners" onclick="openPanel('banners')">Banners</button>
         <button type="button" class="side-btn" id="side-stijl" onclick="openPanel('stijl')">Stijl</button>
         <button type="button" class="side-btn" id="side-instellingen" onclick="openPanel('instellingen')">Instellingen</button>
@@ -1418,6 +1434,11 @@
               <p class="admin-note">Vul een naam in en je krijgt een inlogcode voor die persoon. De code werkt alleen voor hem of haar en je kunt de rechten altijd weer intrekken.</p>
               <div class="inline-row">
                 <input type="text" id="helperName" placeholder="Naam van de persoon">
+                <select id="helperRole" class="mini-select" style="flex:1;min-width:190px;">
+                  <option value="mod">🛡️ Alleen Moderator (Kick, Ban &amp; Chat)</option>
+                  <option value="games">➕ Games toevoegen + Mod (Geen verwijderen)</option>
+                  <option value="full">👑 Volledige Admin (Ook verwijderen)</option>
+                </select>
                 <button type="button" class="btn pri" onclick="createHelper()">Inlogcode maken</button>
               </div>
               <div id="issuedCode"></div>
@@ -1436,6 +1457,15 @@
               <button type="button" class="btn white" onclick="saveTabs()">Opslaan</button>
             </div>
             <div id="tabsList"></div>
+          </div>
+          <!-- Prullenbak / Ongedaan maken -->
+          <div id="sec-prullenbak" style="display:none;">
+            <p class="admin-note">Per ongeluk een game of app verwijderd? Klik op <b>Terughalen</b> om hem meteen terug te zetten.</p>
+            <div class="toolbar">
+              <button type="button" class="btn pri" id="undoLastBtn" onclick="restoreLastDeleted()">↩️ Laatste terughalen</button>
+              <button type="button" class="btn danger" onclick="emptyTrash()">Prullenbak legen</button>
+            </div>
+            <div id="trashList"></div>
           </div>
 
           <div id="sec-apps" style="display:none;">
@@ -4295,6 +4325,311 @@
       updateLofiUI();
       applyAvatarUI();
       applyHubLanguage();
+    })();
+    // ===== Admin Rechten (Rollen) & Prullenbak (Ongedaan maken) =====
+    (() => {
+      const TRASH_KEY = "irfanhub_trash_v1";
+      const ROLE_LABELS = {
+        mod: "🛡️ Moderator (Kick/Ban/Chat)",
+        games: "➕ Games + Mod (Geen verwijderen)",
+        full: "👑 Volledige Admin"
+      };
+
+      let adminRole = isMaster ? "master" : "full";
+      let deletedItems = readJson(TRASH_KEY, []);
+
+      function saveTrash() {
+        try { localStorage.setItem(TRASH_KEY, JSON.stringify(deletedItems.slice(0, 30))); } catch (_) {}
+        updateTrashBadge();
+      }
+
+      function updateTrashBadge() {
+        const sb = document.getElementById("side-prullenbak");
+        if (sb) sb.textContent = deletedItems.length ? `🗑️ Ongedaan maken (${deletedItems.length})` : "🗑️ Ongedaan maken";
+        const ul = document.getElementById("undoLastBtn");
+        if (ul) ul.disabled = deletedItems.length === 0;
+      }
+
+      window.hasPerm = function (perm) {
+        if (!isAdmin) return false;
+        if (isMaster || adminRole === "master" || adminRole === "full") return true;
+        if (adminRole === "games") return perm === "mod" || perm === "games" || perm === "design";
+        if (adminRole === "mod") return perm === "mod";
+        return false;
+      };
+
+      function applyRoleClasses() {
+        const noDel = isAdmin && !hasPerm("delete");
+        const noGames = isAdmin && !hasPerm("games");
+        document.body.classList.toggle("no-del", noDel);
+        document.body.classList.toggle("no-games", noGames);
+      }
+
+      window.renderTrash = function () {
+        updateTrashBadge();
+        const el = document.getElementById("trashList");
+        if (!el) return;
+        if (!deletedItems.length) {
+          el.innerHTML = `<div class="empty-note">De prullenbak is leeg. Verwijderde games verschijnen hier zodat je ze kunt terughalen!</div>`;
+          return;
+        }
+        el.innerHTML = deletedItems.map((item, idx) => {
+          const isImg = item.icon && (item.icon.startsWith("http") || item.icon.startsWith("data:image/"));
+          const thumbStyle = isImg ? `background-image:url('${cssUrl(item.icon)}')` : "";
+          const thumbContent = isImg ? "" : escapeHtml(item.icon || "🎮");
+          const ago = item.deletedAt ? timeAgo(item.deletedAt) : "recent";
+          const by = item.deletedBy ? ` • door ${escapeHtml(item.deletedBy)}` : "";
+          return `
+            <div class="item-row">
+              <div class="item-thumb" style="${thumbStyle}">${thumbContent}</div>
+              <div class="item-info">
+                <strong>${escapeHtml(item.title)}</strong>
+                <small>Verwijderd ${escapeHtml(ago)}${by}</small>
+              </div>
+              <button type="button" class="btn pri" onclick="restoreDeletedItem(${idx})">↩️ Terughalen</button>
+              <button type="button" class="icon-btn del-btn" title="Definitief verwijderen" onclick="purgeTrashItem(${idx})">✕</button>
+            </div>`;
+        }).join("");
+      };
+
+      window.restoreDeletedItem = function (idx) {
+        if (!hasPerm("games")) return alert("Je hebt geen rechten om games terug te halen.");
+        const item = deletedItems[idx];
+        if (!item) return;
+        deletedItems.splice(idx, 1);
+        saveTrash();
+        const clean = { ...item };
+        delete clean.deletedAt; delete clean.deletedBy;
+        if (!customItems.some(x => x.id === clean.id)) {
+          customItems.unshift(clean);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(customItems));
+        }
+        logAction(`Teruggehaald uit prullenbak: ${clean.title}`);
+        render();
+        renderTrash();
+        showToast(`↩️ "${clean.title}" teruggehaald!`);
+      };
+
+      window.restoreLastDeleted = function () {
+        if (deletedItems.length) restoreDeletedItem(0);
+      };
+
+      window.purgeTrashItem = function (idx) {
+        if (!hasPerm("delete")) return;
+        deletedItems.splice(idx, 1);
+        saveTrash();
+        renderTrash();
+      };
+
+      window.emptyTrash = function () {
+        if (!hasPerm("delete")) return alert("Alleen admins met verwijder-rechten kunnen de prullenbak legen.");
+        if (!deletedItems.length || !confirm("Prullenbak definitief leegmaken?")) return;
+        deletedItems = [];
+        saveTrash();
+        renderTrash();
+      };
+
+      // Toevoegen aan prullenbak bij verwijderen
+      SECTION_INFO.prullenbak = ["Ongedaan maken", "Herstel games en apps die je per ongeluk hebt verwijderd"];
+
+      const _origOpenPanel = openPanel;
+      window.openPanel = function (section) {
+        if (!isAdmin) return openAuthModal();
+        if (section === "add" && !hasPerm("games")) return alert("Alleen moderators kunnen geen games toevoegen.");
+        if (["tabs", "apps", "prullenbak", "banners", "stijl", "instellingen"].includes(section) && !hasPerm("games")) {
+          section = "mensen";
+        }
+        if (section === "prullenbak") {
+          document.getElementById("adminPanelModal").classList.add("open");
+          document.getElementById("panelHeading").textContent = SECTION_INFO.prullenbak[0];
+          document.getElementById("panelSub").textContent = SECTION_INFO.prullenbak[1];
+          Object.keys(SECTION_INFO).forEach(k => {
+            const sec = document.getElementById("sec-" + k);
+            const side = document.getElementById("side-" + k);
+            if (sec) sec.style.display = k === "prullenbak" ? "block" : "none";
+            if (side) side.classList.toggle("active", k === "prullenbak");
+          });
+          renderTrash();
+          return;
+        }
+        const pruSec = document.getElementById("sec-prullenbak");
+        const pruSide = document.getElementById("side-prullenbak");
+        if (pruSec) pruSec.style.display = "none";
+        if (pruSide) pruSide.classList.remove("active");
+        _origOpenPanel(section);
+      };
+
+      const _origDeleteCustom = deleteCustom;
+      window.deleteCustom = function (e, id) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        if (!hasPerm("delete")) return alert("Je hebt geen rechten om games te verwijderen.");
+        const item = customItems.find(i => i.id === id);
+        if (item) {
+          deletedItems.unshift({ ...item, deletedAt: Date.now(), deletedBy: adminName });
+          saveTrash();
+        }
+        _origDeleteCustom(null, id);
+        if (item) showToast(`🗑️ "${item.title}" verwijderd (herstel in Beheer → Ongedaan maken)`);
+      };
+
+      window.deleteFromAdmin = function (id) {
+        if (!hasPerm("delete")) return alert("Je hebt geen rechten om games te verwijderen.");
+        const item = customItems.find(i => i.id === id);
+        if (!item) return;
+        if (!confirm(`"${item.title}" verwijderen? (Je kunt het later nog terughalen bij Ongedaan maken)`)) return;
+        deleteCustom(null, id);
+      };
+
+      const _origResetCustom = resetCustomItems;
+      window.resetCustomItems = function () {
+        if (!hasPerm("delete")) return alert("Je hebt geen rechten om alles te resetten.");
+        if (customItems.length) {
+          customItems.forEach(item => deletedItems.unshift({ ...item, deletedAt: Date.now(), deletedBy: adminName }));
+          saveTrash();
+        }
+        _origResetCustom();
+      };
+
+      const _origSaveItem = saveItem;
+      window.saveItem = function () {
+        if (!hasPerm("games")) return alert("Je hebt geen rechten om games toe te voegen.");
+        _origSaveItem();
+      };
+
+      const _origSaveEdited = saveEditedItem;
+      window.saveEditedItem = function () {
+        if (!hasPerm("games")) return alert("Je hebt geen rechten om games te bewerken.");
+        _origSaveEdited();
+      };
+
+      const _origAuthLogin = authLogin;
+      window.authLogin = async function (code) {
+        await _origAuthLogin(code);
+        if (isMaster) {
+          adminRole = "master";
+        } else {
+          const res = await dbFetch("/admins/" + adminUid);
+          const rec = res.ok ? await res.json() : null;
+          adminRole = (rec && rec.role) || "full";
+        }
+        applyRoleClasses();
+      };
+
+      const _origEnterAdmin = enterAdminMode;
+      window.enterAdminMode = function () {
+        _origEnterAdmin();
+        if (isMaster) adminRole = "master";
+        applyRoleClasses();
+        updateTrashBadge();
+        if (!isMaster) checkAdminAccess();
+      };
+
+      const _origLockAdmin = lockAdmin;
+      window.lockAdmin = function () {
+        adminRole = "full";
+        document.body.classList.remove("no-del", "no-games");
+        _origLockAdmin();
+      };
+
+      window.checkAdminAccess = async function () {
+        if (!AUTH_ON || !isAdmin || isMaster) return;
+        try {
+          const res = await dbFetch("/admins/" + adminUid);
+          if (res.ok) {
+            const rec = await res.json();
+            if (!rec || rec.active !== true) { forceRevoked(); return; }
+            const nextRole = rec.role || "full";
+            if (nextRole !== adminRole) {
+              adminRole = nextRole;
+              applyRoleClasses();
+              render();
+            }
+          } else if (res.status === 401 || res.status === 403) {
+            forceRevoked();
+          }
+        } catch (_) {}
+      };
+
+      window.createHelper = async function () {
+        if (!isMaster) return;
+        if (!AUTH_ON) return alert("Stel eerst de Firebase-login in.");
+        const input = document.getElementById("helperName");
+        const role = document.getElementById("helperRole").value || "mod";
+        const name = input.value.trim();
+        if (!name) return alert("Vul eerst een naam in.");
+        const base = name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "").slice(0, 12) || "admin";
+        const id = base + "-" + randomText(3);
+        const password = randomText(10);
+        try {
+          const res = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + encodeURIComponent(FIREBASE_API_KEY), {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: id + "@" + HELPER_DOMAIN, password, returnSecureToken: true })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(authErrorText(data, "Account maken mislukt"));
+          const put = await dbFetch("/admins/" + data.localId, {
+            method: "PUT", body: { name, id, role, active: true, created: Date.now() }
+          });
+          if (!put.ok) throw new Error("Opslaan mislukt (HTTP " + put.status + "). Controleer de Rules.");
+          lastIssuedCode = { name, code: id + "~" + password };
+          input.value = "";
+          logAction(`Admin (${ROLE_LABELS[role] || role}) gegeven aan ${name}`);
+          renderHelperList();
+        } catch (err) { alert("Admin geven mislukt: " + err.message); }
+      };
+
+      window.setHelperRole = async function (uid, name, newRole) {
+        if (!isMaster) return;
+        try {
+          const res = await dbFetch("/admins/" + uid, { method: "PATCH", body: { role: newRole } });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          logAction(`Rechten van ${name} gewijzigd naar ${ROLE_LABELS[newRole] || newRole}`);
+          renderHelperList();
+        } catch (err) { alert("Mislukt: " + err.message); }
+      };
+
+      window.renderHelperList = async function () {
+        const notice = document.getElementById("adminManagerNotice");
+        const listEl = document.getElementById("helperList");
+        const issued = document.getElementById("issuedCode");
+        if (!AUTH_ON) { notice.innerHTML = `<div class="box-card"><h4>Eerst de Firebase-login instellen</h4></div>`; listEl.innerHTML = ""; return; }
+        notice.innerHTML = "";
+        issued.innerHTML = lastIssuedCode ? `<div class="issued"><div>Inlogcode voor <b>${escapeHtml(lastIssuedCode.name)}</b>:</div><code>${escapeHtml(inviteLinkFor(lastIssuedCode.code))}</code><div class="inline-row" style="margin-top:8px;"><button type="button" class="btn white" onclick="copyIssuedLink()">Kopieer link</button><button type="button" class="btn" onclick="copyIssuedCode()">Alleen de code kopiëren</button></div></div>` : "";
+        try {
+          const res = await dbFetch("/admins");
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = (await res.json()) || {};
+          const rows = Object.entries(data).filter(([, r]) => r && typeof r.name === "string");
+          if (!rows.length) { listEl.innerHTML = `<div class="empty-note">Nog geen andere beheerders.</div>`; return; }
+          listEl.innerHTML = rows.map(([uid, r]) => {
+            const last = adminLog.find(e => e.who === r.name);
+            const curRole = r.role || "full";
+            const status = r.active === true ? `<span class="chip ok">Actief</span>` : `<span class="chip off">Ingetrokken</span>`;
+            const lastTxt = last ? `Laatst: ${escapeHtml(last.text)} · ${escapeHtml(timeAgo(last.t))}` : "Nog niets gedaan";
+            const safeN = escapeHtml(r.name).replace(/'/g, "&#39;");
+            const toggle = r.active === true
+              ? `<button type="button" class="btn danger" onclick="setHelperActive('${escapeHtml(uid)}', '${safeN}', false)">Intrekken</button>`
+              : `<button type="button" class="btn pri" onclick="setHelperActive('${escapeHtml(uid)}', '${safeN}', true)">Activeren</button>`;
+            return `
+              <div class="item-row">
+                <div class="item-info">
+                  <strong>${escapeHtml(r.name)} ${status}</strong>
+                  <small>${lastTxt}</small>
+                </div>
+                <select class="mini-select" onchange="setHelperRole('${escapeHtml(uid)}', '${safeN}', this.value)">
+                  <option value="mod" ${curRole === "mod" ? "selected" : ""}>🛡️ Alleen Kick/Ban/Chat</option>
+                  <option value="games" ${curRole === "games" ? "selected" : ""}>➕ Games + Mod (Geen del)</option>
+                  <option value="full" ${curRole === "full" ? "selected" : ""}>👑 Volledige Admin</option>
+                </select>
+                ${toggle}
+                <button type="button" class="icon-btn del-btn" title="Verwijderen" onclick="deleteHelper('${escapeHtml(uid)}', '${safeN}')">✕</button>
+              </div>`;
+          }).join("");
+        } catch (err) { listEl.innerHTML = `<div class="empty-note">Lijst laden mislukt (${escapeHtml(err.message)}).</div>`; }
+      };
+
+      applyRoleClasses();
+      updateTrashBadge();
     })();
   </script>
 </body>
