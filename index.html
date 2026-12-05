@@ -1282,6 +1282,34 @@
       0% { filter: hue-rotate(0deg); }
       100% { filter: hue-rotate(360deg); }
     }
+    .av-ring-ice {
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 14px #38bdf8, 0 0 26px #bae6fd !important;
+      animation: pulseIce 2.2s ease-in-out infinite;
+    }
+    .av-ring-cyber {
+      border-color: #22d3ee !important;
+      box-shadow: 0 0 14px #22d3ee, 0 0 24px #ec4899 !important;
+    }
+    .av-ring-emerald {
+      border-color: #34d399 !important;
+      box-shadow: 0 0 14px #10b981, 0 0 24px #34d399 !important;
+    }
+    @keyframes pulseIce {
+      0%, 100% { box-shadow: 0 0 10px #38bdf8, 0 0 20px #bae6fd; }
+      50% { box-shadow: 0 0 18px #7dd3fc, 0 0 34px #e0f2fe; }
+    }
+    .shop-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 4px; }
+    .shop-tab {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.05); color: var(--muted); font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .shop-tab.active { background: #fff; color: #050914; border-color: #fff; }
+    body.fx-pop .tile:hover { transform: translateY(-10px) scale(1.06) !important; }
+    body.fx-lights header.top {
+      border-bottom: 2px solid transparent !important;
+      box-shadow: 0 16px 40px -14px rgba(0,0,0,0.9), 0 2px 18px rgba(244,63,94,0.45), 0 -1px 16px rgba(52,211,153,0.35) !important;
+    }
   </style>
 </head>
 <body>
@@ -3939,8 +3967,17 @@
     (() => {
       // ---------- A) CUSTOM AVATAR & PROFILE ----------
       const AV_KEY = "irfanhub_avatar_v1";
-      const AV_ICONS = ["😎","🎮","🚀","🦊","🐱","👾","👑","⚡","🔥","🎧","🐉","🥷","🌙","⭐","🏀","🧠"];
-      const AV_COLORS = ["#1f6fe5","#8b5cf6","#ec4899","#ef4444","#f59e0b","#22c55e","#06b6d4","#ffffff"];
+     const AV_ICONS = [
+        "😎","🎮","🚀","🦊","🐱","👾","👑","⚡",
+        "🔥","🎧","🐉","🥷","🌙","⭐","🏀","🧠",
+        "🐺","🦁","🐼","🐸","🤖","👽","💀","👻",
+        "🧙‍♂️","🦸","🏎️","⚽","🎯","🏆","💎","❄️",
+        "🌊","🌸","🍀","🎸","🕹️","🕶️","🦄","🦅"
+      ];
+      const AV_COLORS = [
+        "#1f6fe5","#8b5cf6","#ec4899","#ef4444","#f59e0b","#22c55e",
+        "#06b6d4","#ffffff","#a3e635","#fb7185","#38bdf8","#c084fc"
+      ];
       let av = { icon: "😎", photo: "", ring: "#1f6fe5", bio: "Klaar om te gamen!" };
       try { const s = JSON.parse(localStorage.getItem(AV_KEY) || "null"); if (s) av = { ...av, ...s }; } catch (_) {}
 
@@ -4696,104 +4733,118 @@
       applyRoleClasses();
       updateTrashBadge();
     })();
-    // ===== #15 Hub Coins & Winkel (Infinite voor Master Admin) + #19 December Sneeuwval =====
+   // ===== #15 Hub Coins & Winkel (20 Items + Filter Tabs) + #19 December Sneeuwval =====
     (() => {
       const SHOP_KEY = "irfanhub_shop_v1";
       const isDec = new Date().getMonth() === 11;
 
-      // Maak #shopModal automatisch aan als hij nog niet in de HTML stond
       if (!document.getElementById("shopModal")) {
         const m = document.createElement("div");
         m.className = "overlay";
         m.id = "shopModal";
         m.onclick = (e) => { if (e.target === m) closeShopModal(); };
         m.innerHTML = `
-          <div class="dialog" style="max-width:580px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+          <div class="dialog" style="max-width:600px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
               <h3 style="margin:0;">🪙 Hub Winkel</h3>
               <div style="display:flex;align-items:center;gap:8px;">
                 <span class="shop-bal">🪙 <span id="shopCoins">50</span></span>
                 <button type="button" class="admin-x" onclick="closeShopModal()">✕</button>
               </div>
             </div>
-            <p class="admin-note" style="margin-bottom:6px;">Verdien <b>+10 🪙</b> elke keer als je een game speelt en ontgrendel zeldzame avatar-ringen, titels &amp; achtergronden!</p>
+            <p class="admin-note" style="margin-bottom:6px;">Verdien <b>+10 🪙</b> per game en ontgrendel 20 zeldzame items!</p>
+            <div class="shop-tabs" id="shopTabs"></div>
             <div class="shop-grid" id="shopGrid"></div>
             <div class="dialog-actions">
               <button type="button" class="btn pri" onclick="closeShopModal()">Sluiten</button>
             </div>
           </div>`;
         document.body.appendChild(m);
+      } else if (!document.getElementById("shopTabs")) {
+        const grid = document.getElementById("shopGrid");
+        if (grid) {
+          const tabsDiv = document.createElement("div");
+          tabsDiv.className = "shop-tabs";
+          tabsDiv.id = "shopTabs";
+          grid.parentNode.insertBefore(tabsDiv, grid);
+        }
       }
 
       const SHOP_ITEMS = [
-        { id: "ring_rainbow", type: "ring",  cls: "av-ring-rainbow", icon: "🌈", name: "Rainbow Neon Ring",   desc: "Bewegende regenboog-gloed om je avatar", price: 40 },
-        { id: "ring_fire",    type: "ring",  cls: "av-ring-fire",    icon: "🔥", name: "Fire Aura Ring",      desc: "Vurige oranje/rode gloed",               price: 75 },
-        { id: "ring_gold",    type: "ring",  cls: "av-ring-gold",    icon: "👑", name: "Royal Gold Ring",     desc: "Luxe gouden avatar-rand",                price: 120 },
-        { id: "title_legend", type: "title", txt: "⚡ Legend",       icon: "⚡", name: "Legend Titel",        desc: "Toont ⚡ Legend bij je profielnaam",      price: 50 },
-        { id: "title_vip",    type: "title", txt: "💎 VIP Gamer",    icon: "💎", name: "VIP Gamer Titel",     desc: "Toont 💎 VIP Gamer bij je profielnaam",   price: 100 },
+        // Ringen
+        { id: "ring_rainbow", type: "ring",  cls: "av-ring-rainbow", icon: "🌈", name: "Rainbow Neon Ring",   desc: "Bewegende regenboog-gloed", price: 40 },
+        { id: "ring_ice",     type: "ring",  cls: "av-ring-ice",     icon: "❄️", name: "Frost Ice Ring",      desc: "Pulserende ijsblauwe gloed", price: 65 },
+        { id: "ring_fire",    type: "ring",  cls: "av-ring-fire",    icon: "🔥", name: "Fire Aura Ring",      desc: "Vurige oranje/rode gloed", price: 75 },
+        { id: "ring_emerald", type: "ring",  cls: "av-ring-emerald", icon: "💚", name: "Emerald Matrix Ring", desc: "Felle smaragdgroene gloed", price: 85 },
+        { id: "ring_cyber",   type: "ring",  cls: "av-ring-cyber",   icon: "⚡", name: "Cyber Glitch Ring",   desc: "Cyaan + roze neon rand", price: 95 },
+        { id: "ring_gold",    type: "ring",  cls: "av-ring-gold",    icon: "👑", name: "Royal Gold Ring",     desc: "Luxe gouden avatar-rand", price: 120 },
+
+        // Titels
+        { id: "title_winter", type: "title", txt: "❄️ Winter Champ",  icon: "❄️", name: "Winter Champ Titel",  desc: "Toont ❄️ Winter Champ", price: 35 },
+        { id: "title_legend", type: "title", txt: "⚡ Legend",        icon: "⚡", name: "Legend Titel",        desc: "Toont ⚡ Legend", price: 50 },
+        { id: "title_ninja",  type: "title", txt: "🥷 Shadow Ninja",  icon: "🥷", name: "Shadow Ninja Titel",  desc: "Toont 🥷 Shadow Ninja", price: 80 },
+        { id: "title_astro",  type: "title", txt: "🚀 Pro Astronaut", icon: "🚀", name: "Astronaut Titel",     desc: "Toont 🚀 Pro Astronaut", price: 90 },
+        { id: "title_vip",    type: "title", txt: "💎 VIP Gamer",     icon: "💎", name: "VIP Gamer Titel",     desc: "Toont 💎 VIP Gamer", price: 100 },
+        { id: "title_boss",   type: "title", txt: "👑 Hub Boss",      icon: "👑", name: "Hub Boss Titel",      desc: "Toont 👑 Hub Boss", price: 150 },
+
+        // Achtergronden
         { id: "bg_winter",    type: "bg",    bg: "radial-gradient(circle at 20% 20%, #38bdf866, transparent 48%), radial-gradient(circle at 80% 80%, #93c5fd55, transparent 50%), linear-gradient(135deg, #071326, #040812)", icon: "❄️", name: "Winter Wonderland", desc: "Frosty December-achtergrond", price: 0 },
-        { id: "bg_galaxy",    type: "bg",    bg: "radial-gradient(circle at 25% 20%, #a855f788, transparent 45%), radial-gradient(circle at 75% 75%, #ec489966, transparent 48%), linear-gradient(135deg, #0e061c, #05040c)", icon: "🌌", name: "Galaxy Nebula Pro", desc: "Zeldzame paarse nevel-achtergrond", price: 90 },
-        { id: "bg_dragon",    type: "bg",    bg: "radial-gradient(circle at 20% 25%, #f59e0b88, transparent 45%), radial-gradient(circle at 80% 75%, #ef444466, transparent 48%), linear-gradient(135deg, #170a06, #080405)", icon: "🐉", name: "Golden Dragon",    desc: "Epische gouden vuurgloed",               price: 150 }
+        { id: "bg_ocean",     type: "bg",    bg: "radial-gradient(circle at 18% 25%, #06b6d477, transparent 48%), radial-gradient(circle at 82% 80%, #2563eb66, transparent 50%), linear-gradient(135deg, #03121c, #040712)", icon: "🌊", name: "Deep Ocean Abyss",  desc: "Diepblauwe oceaan gloed", price: 70 },
+        { id: "bg_sakura",    type: "bg",    bg: "radial-gradient(circle at 22% 20%, #f472b677, transparent 48%), radial-gradient(circle at 80% 80%, #a855f755, transparent 50%), linear-gradient(135deg, #1b0816, #090510)", icon: "🌸", name: "Sakura Night",      desc: "Zachte roze bloesemnacht", price: 85 },
+        { id: "bg_galaxy",    type: "bg",    bg: "radial-gradient(circle at 25% 20%, #a855f788, transparent 45%), radial-gradient(circle at 75% 75%, #ec489966, transparent 48%), linear-gradient(135deg, #0e061c, #05040c)", icon: "🌌", name: "Galaxy Nebula Pro", desc: "Zeldzame paarse nevel", price: 90 },
+        { id: "bg_cyber",     type: "bg",    bg: "radial-gradient(circle at 20% 20%, #ec489977, transparent 42%), radial-gradient(circle at 82% 78%, #22d3ee77, transparent 45%), linear-gradient(135deg, #090314, #040a14)", icon: "🤖", name: "Cyberpunk Neon",    desc: "Felle neon cyaan & roze", price: 130 },
+        { id: "bg_dragon",    type: "bg",    bg: "radial-gradient(circle at 20% 25%, #f59e0b88, transparent 45%), radial-gradient(circle at 80% 75%, #ef444466, transparent 48%), linear-gradient(135deg, #170a06, #080405)", icon: "🐉", name: "Golden Dragon",     desc: "Epische gouden vuurgloed", price: 150 },
+
+        // Extra Effects
+        { id: "fx_lights",    type: "fx",    cls: "fx-lights", icon: "🎄", name: "Feestdagen Balk", desc: "Kerst/feestgloed op de bovenbalk", price: 60 },
+        { id: "fx_pop",       type: "fx",    cls: "fx-pop",    icon: "✨", name: "Super Hover Pop", desc: "Games springen extra ver omhoog", price: 110 }
       ];
 
+      let shopFilter = "all";
       let shop = {
         coins: 50,
         owned: ["bg_winter"],
         eqRing: "",
         eqTitle: "",
         eqBg: "",
+        eqFx: [],
         snow: isDec,
         snowColor: "white"
       };
 
       try {
         const s = JSON.parse(localStorage.getItem(SHOP_KEY) || "null");
-        if (s) shop = { ...shop, ...s, owned: Array.isArray(s.owned) ? s.owned : ["bg_winter"] };
+        if (s) shop = { ...shop, ...s, owned: Array.isArray(s.owned) ? s.owned : ["bg_winter"], eqFx: Array.isArray(s.eqFx) ? s.eqFx : [] };
       } catch (_) {}
       if (!shop.owned.includes("bg_winter")) shop.owned.push("bg_winter");
 
-      function hasInfiniteCoins() {
-        return Boolean(isAdmin && (isMaster || !AUTH_ON));
-      }
-
-      function saveShop() {
-        try { localStorage.setItem(SHOP_KEY, JSON.stringify(shop)); } catch (_) {}
-        updateCoinUI();
-      }
+      function hasInfiniteCoins() { return Boolean(isAdmin && (isMaster || !AUTH_ON)); }
+      function saveShop() { try { localStorage.setItem(SHOP_KEY, JSON.stringify(shop)); } catch (_) {} updateCoinUI(); }
 
       function updateCoinUI() {
         const inf = hasInfiniteCoins();
-        const c1 = document.getElementById("coinCount");
-        const c2 = document.getElementById("shopCoins");
+        const c1 = document.getElementById("coinCount"), c2 = document.getElementById("shopCoins");
         if (c1) c1.textContent = inf ? "∞" : shop.coins;
         if (c2) c2.textContent = inf ? "∞ (Admin)" : shop.coins;
       }
 
       // ---- ❄️ Snowfall Canvas ----
       let snowCanvas = document.getElementById("snowCanvas");
-      if (!snowCanvas) {
-        snowCanvas = document.createElement("canvas");
-        snowCanvas.id = "snowCanvas";
-        document.body.appendChild(snowCanvas);
-      }
+      if (!snowCanvas) { snowCanvas = document.createElement("canvas"); snowCanvas.id = "snowCanvas"; document.body.appendChild(snowCanvas); }
       let snowRaf = null;
       const flakes = Array.from({ length: 48 }, () => ({
         x: Math.random(), y: Math.random(), r: 1.4 + Math.random() * 2.8,
         spd: 0.0007 + Math.random() * 0.0014, sway: Math.random() * Math.PI * 2
       }));
-
       function snowFill() {
         if (shop.snowColor === "ice") return "rgba(147, 210, 255, 0.78)";
         if (shop.snowColor === "gold") return "rgba(253, 224, 138, 0.78)";
         return "rgba(255, 255, 255, 0.75)";
       }
-
       function applySnow() {
-        const tgl = document.getElementById("snowToggle");
-        const sel = document.getElementById("snowColorSel");
+        const tgl = document.getElementById("snowToggle"), sel = document.getElementById("snowColorSel");
         if (tgl) tgl.checked = Boolean(shop.snow);
         if (sel) sel.value = shop.snowColor || "white";
-
         if (!shop.snow || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
           snowCanvas.style.display = "none";
           if (snowRaf) { cancelAnimationFrame(snowRaf); snowRaf = null; }
@@ -4803,9 +4854,7 @@
         if (snowRaf) return;
         const sctx = snowCanvas.getContext("2d");
         function resize() { snowCanvas.width = window.innerWidth; snowCanvas.height = window.innerHeight; }
-        resize();
-        window.addEventListener("resize", resize);
-
+        resize(); window.addEventListener("resize", resize);
         function tick() {
           if (!shop.snow) { snowRaf = null; return; }
           sctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
@@ -4814,9 +4863,7 @@
             f.y += f.spd; f.sway += 0.015; f.x += Math.sin(f.sway) * 0.00035;
             if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
             if (f.x > 1) f.x = 0; if (f.x < 0) f.x = 1;
-            sctx.beginPath();
-            sctx.arc(f.x * snowCanvas.width, f.y * snowCanvas.height, f.r, 0, Math.PI * 2);
-            sctx.fill();
+            sctx.beginPath(); sctx.arc(f.x * snowCanvas.width, f.y * snowCanvas.height, f.r, 0, Math.PI * 2); sctx.fill();
           }
           snowRaf = requestAnimationFrame(tick);
         }
@@ -4824,20 +4871,15 @@
       }
 
       function applyCosmetics() {
-        const hdrIco = document.getElementById("avHdrIco");
-        const bigAv = document.getElementById("avBigPreview");
-        const ringClasses = ["av-ring-rainbow", "av-ring-fire", "av-ring-gold"];
+        const hdrIco = document.getElementById("avHdrIco"), bigAv = document.getElementById("avBigPreview");
+        const ringClasses = ["av-ring-rainbow", "av-ring-fire", "av-ring-gold", "av-ring-ice", "av-ring-cyber", "av-ring-emerald"];
         [hdrIco, bigAv].forEach(el => {
           if (!el) return;
           ringClasses.forEach(c => el.classList.remove(c));
-          if (shop.eqRing) {
-            const it = SHOP_ITEMS.find(x => x.id === shop.eqRing);
-            if (it && it.cls) el.classList.add(it.cls);
-          }
+          if (shop.eqRing) { const it = SHOP_ITEMS.find(x => x.id === shop.eqRing); if (it && it.cls) el.classList.add(it.cls); }
         });
 
-        const namePv = document.getElementById("avNamePreview");
-        const hdrName = document.getElementById("avHdrName");
+        const namePv = document.getElementById("avNamePreview"), hdrName = document.getElementById("avHdrName");
         if (shop.eqTitle) {
           const tObj = SHOP_ITEMS.find(x => x.id === shop.eqTitle);
           if (tObj) {
@@ -4847,91 +4889,69 @@
           }
         }
 
+        document.body.classList.remove("fx-pop", "fx-lights");
+        (shop.eqFx || []).forEach(id => { const f = SHOP_ITEMS.find(x => x.id === id); if (f && f.cls) document.body.classList.add(f.cls); });
+
         if (shop.eqBg) {
-          const bgObj = SHOP_ITEMS.find(x => x.id === shop.eqBg);
-          const bgLayer = document.getElementById("userBgLayer");
-          const glow = document.querySelector(".glow");
+          const bgObj = SHOP_ITEMS.find(x => x.id === shop.eqBg), bgLayer = document.getElementById("userBgLayer"), glow = document.querySelector(".glow");
           if (bgObj && bgLayer) {
             if (glow) glow.style.display = "none";
-            bgLayer.style.display = "block";
-            bgLayer.style.filter = "none";
-            bgLayer.style.backgroundImage = bgObj.bg;
-            bgLayer.style.backgroundColor = "#05060d";
+            bgLayer.style.display = "block"; bgLayer.style.filter = "none";
+            bgLayer.style.backgroundImage = bgObj.bg; bgLayer.style.backgroundColor = "#05060d";
           }
         }
       }
 
       const _origApplyTheme = window.applyUserTheme;
-      if (typeof _origApplyTheme === "function") {
-        window.applyUserTheme = function () { _origApplyTheme(); applyCosmetics(); };
-      }
+      if (typeof _origApplyTheme === "function") window.applyUserTheme = function () { _origApplyTheme(); applyCosmetics(); };
       const _origOpenAv = window.openAvatarModal;
-      if (typeof _origOpenAv === "function") {
-        window.openAvatarModal = function () { _origOpenAv(); applyCosmetics(); };
-      }
-      document.getElementById("thPresets")?.addEventListener("click", (e) => {
-        if (e.target.closest("[data-preset]") && shop.eqBg) { shop.eqBg = ""; saveShop(); }
-      }, true);
+      if (typeof _origOpenAv === "function") window.openAvatarModal = function () { _origOpenAv(); applyCosmetics(); };
+      document.getElementById("thPresets")?.addEventListener("click", (e) => { if (e.target.closest("[data-preset]") && shop.eqBg) { shop.eqBg = ""; saveShop(); } }, true);
 
-      // Update coins als Irfan (Master Admin) inlogt of uitlogt
       const _prevEnter = window.enterAdminMode;
-      if (typeof _prevEnter === "function") {
-        window.enterAdminMode = function () {
-          _prevEnter.apply(this, arguments);
-          updateCoinUI();
-          if (document.getElementById("shopModal")?.classList.contains("open")) renderShop();
-        };
-      }
+      if (typeof _prevEnter === "function") window.enterAdminMode = function () { _prevEnter.apply(this, arguments); updateCoinUI(); if (document.getElementById("shopModal")?.classList.contains("open")) renderShop(); };
       const _prevLock = window.lockAdmin;
-      if (typeof _prevLock === "function") {
-        window.lockAdmin = function () {
-          _prevLock.apply(this, arguments);
-          updateCoinUI();
-        };
-      }
+      if (typeof _prevLock === "function") window.lockAdmin = function () { _prevLock.apply(this, arguments); updateCoinUI(); };
 
       function renderShop() {
         updateCoinUI();
         const inf = hasInfiniteCoins();
+
+        const tabsEl = document.getElementById("shopTabs");
+        if (tabsEl) {
+          const cats = [["all", "Alles (20)"], ["ring", "💍 Ringen"], ["title", "🏷️ Titels"], ["bg", "🖼️ Achtergronden"], ["fx", "✨ Effecten"]];
+          tabsEl.innerHTML = cats.map(([k, lbl]) =>
+            `<button type="button" class="shop-tab ${shopFilter === k ? "active" : ""}" onclick="setShopFilter('${k}')">${lbl}</button>`
+          ).join("");
+        }
+
         const grid = document.getElementById("shopGrid");
         if (!grid) return;
-        grid.innerHTML = SHOP_ITEMS.map(item => {
+        const list = SHOP_ITEMS.filter(i => shopFilter === "all" || i.type === shopFilter);
+        grid.innerHTML = list.map(item => {
           const isOwned = inf || shop.owned.includes(item.id);
           const isEq = (item.type === "ring" && shop.eqRing === item.id) ||
                        (item.type === "title" && shop.eqTitle === item.id) ||
-                       (item.type === "bg" && shop.eqBg === item.id);
+                       (item.type === "bg" && shop.eqBg === item.id) ||
+                       (item.type === "fx" && (shop.eqFx || []).includes(item.id));
           let btnHtml = "";
-          if (isEq) {
-            btnHtml = `<button type="button" class="btn sm" onclick="unequipShop('${item.type}')">✓ Actief (Uit)</button>`;
-          } else if (isOwned) {
-            btnHtml = `<button type="button" class="btn sm pri" onclick="equipShop('${item.id}')">${inf && !shop.owned.includes(item.id) ? "✨ Gebruiken (Gratis)" : "Gebruiken"}</button>`;
-          } else {
-            const canBuy = shop.coins >= item.price;
-            btnHtml = `<button type="button" class="btn sm pri" ${canBuy ? "" : "disabled"} onclick="buyShopItem('${item.id}')">Koop · ${item.price} 🪙</button>`;
-          }
+          if (isEq) btnHtml = `<button type="button" class="btn sm" onclick="unequipShop('${item.type}','${item.id}')">✓ Actief (Uit)</button>`;
+          else if (isOwned) btnHtml = `<button type="button" class="btn sm pri" onclick="equipShop('${item.id}')">${inf && !shop.owned.includes(item.id) ? "✨ Gebruiken (Gratis)" : "Gebruiken"}</button>`;
+          else btnHtml = `<button type="button" class="btn sm pri" ${shop.coins >= item.price ? "" : "disabled"} onclick="buyShopItem('${item.id}')">Koop · ${item.price} 🪙</button>`;
           return `
             <div class="shop-card ${isEq ? "equipped" : ""}">
               <div class="shop-card-top">
                 <div class="shop-ico">${item.icon}</div>
-                <div style="min-width:0;">
-                  <b>${item.name}</b>
-                  <small>${item.desc}</small>
-                </div>
+                <div style="min-width:0;"><b>${item.name}</b><small>${item.desc}</small></div>
               </div>
               <div style="margin-top:auto;display:flex;justify-content:flex-end;">${btnHtml}</div>
             </div>`;
         }).join("");
       }
 
-      window.openShopModal = () => {
-        renderShop();
-        const sm = document.getElementById("shopModal");
-        if (sm) sm.classList.add("open");
-      };
-      window.closeShopModal = () => {
-        const sm = document.getElementById("shopModal");
-        if (sm) sm.classList.remove("open");
-      };
+      window.setShopFilter = (f) => { shopFilter = f; renderShop(); };
+      window.openShopModal = () => { renderShop(); const sm = document.getElementById("shopModal"); if (sm) sm.classList.add("open"); };
+      window.closeShopModal = () => { const sm = document.getElementById("shopModal"); if (sm) sm.classList.remove("open"); };
 
       const coinBtn = document.getElementById("coinBtn");
       if (coinBtn) coinBtn.onclick = window.openShopModal;
@@ -4956,16 +4976,18 @@
         if (item.type === "ring") shop.eqRing = id;
         if (item.type === "title") shop.eqTitle = id;
         if (item.type === "bg") shop.eqBg = id;
+        if (item.type === "fx") { shop.eqFx = shop.eqFx || []; if (!shop.eqFx.includes(id)) shop.eqFx.push(id); }
         saveShop();
         if (item.type === "bg" && window.applyUserTheme) window.applyUserTheme();
         else applyCosmetics();
         renderShop();
       };
 
-      window.unequipShop = (type) => {
+      window.unequipShop = (type, id) => {
         if (type === "ring") shop.eqRing = "";
         if (type === "title") shop.eqTitle = "";
         if (type === "bg") shop.eqBg = "";
+        if (type === "fx") shop.eqFx = (shop.eqFx || []).filter(x => x !== id);
         saveShop();
         if (type === "bg" && window.applyUserTheme) window.applyUserTheme();
         else applyCosmetics();
@@ -4980,23 +5002,17 @@
           _origRecordPlay.apply(this, arguments);
           if (hasInfiniteCoins()) return;
           const after = xpState(), afterLvl = levelInfo(after.xp).lvl;
-          let earned = 10;
-          if (isFirstToday) earned += 35;
-          if (afterLvl > beforeLvl) earned += 50;
-          shop.coins += earned;
-          saveShop();
+          let earned = 10; if (isFirstToday) earned += 35; if (afterLvl > beforeLvl) earned += 50;
+          shop.coins += earned; saveShop();
           if (!isFirstToday && afterLvl === beforeLvl) showToast(`🪙 +${earned} Hub Coins!`);
         };
       }
 
-      const snowTgl = document.getElementById("snowToggle");
-      const snowCol = document.getElementById("snowColorSel");
+      const snowTgl = document.getElementById("snowToggle"), snowCol = document.getElementById("snowColorSel");
       if (snowTgl) snowTgl.onchange = () => { shop.snow = snowTgl.checked; saveShop(); applySnow(); };
       if (snowCol) snowCol.onchange = () => { shop.snowColor = snowCol.value; saveShop(); applySnow(); };
 
-      updateCoinUI();
-      applySnow();
-      applyCosmetics();
+      updateCoinUI(); applySnow(); applyCosmetics();
     })();
   </script>
 </body>
