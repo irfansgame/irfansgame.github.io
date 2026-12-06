@@ -2086,6 +2086,7 @@
     </div>
     <iframe id="frame" allow="fullscreen; autoplay; gamepad; clipboard-write" allowfullscreen sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"></iframe>
   </div>
+  html
   <script>
     const ADMIN_CODE = "irfan";
 
@@ -4179,10 +4180,7 @@
           heroTitle.textContent = en ? "No games added yet" : "Nog geen game toegevoegd";
         }
         const foot = document.querySelector(".site-footer");
-        if (foot) {
-          if (!foot.firstChild || foot.firstChild.nodeType !== 3) foot.prepend(document.createTextNode(""));
-          foot.firstChild.textContent = en ? "Made by Irfan · IrfanGames Hub" : "Gemaakt door Irfan · IrfanGames Hub";
-        }
+        if (foot) foot.textContent = en ? "Made by Irfan · IrfanGames Hub" : "Gemaakt door Irfan · IrfanGames Hub";
 
         document.querySelectorAll("#contentArea h2").forEach(h2 => {
           h2.childNodes.forEach(n => {
@@ -5337,9 +5335,9 @@
 
       renderAnnouncementsUI();
     })();
+  </script>
   <script>
-   <script>
-    // ===== 8 Admin & Beheer Superpowers (Poll Fixed) =====
+    // ===== 8 Admin & Beheer Superpowers (Zelfstandig Script) =====
     (() => {
       try {
         const PERMS = [
@@ -5364,7 +5362,7 @@
         let currentPlayingTitle = "";
         let lastLiveEv = null, lastChatTime = 0, strictVisitors = false;
 
-        // ---- 0. Nieuwe Beheer tabs (📊 Stats & Poll + 📩 Verzoekjes) ----
+        // ---- 0. Injecteer nieuwe Beheer tabs (📊 Stats & Poll + 📩 Verzoekjes) ----
         const sideNav = document.querySelector(".admin-side");
         const sideBottom = document.querySelector(".side-bottom");
         const adminBody = document.querySelector(".admin-body");
@@ -5393,23 +5391,14 @@
               <h4>🗳️ Live Stem-Poll voor bezoekers</h4>
               <p class="admin-note">Laat bezoekers op je site stemmen op een poll!</p>
               <div class="field"><label>Vraag</label><input type="text" id="pollQ" placeholder="Bijv. Welke game moet ik toevoegen?"></div>
-              <div class="field"><label>Keuzes (komma ertussen, bijv: Slope, Minecraft, Roblox)</label><input type="text" id="pollOpts" placeholder="Slope, Minecraft, Roblox, Tetris"></div>
+              <div class="field"><label>Keuzes (komma ertussen)</label><input type="text" id="pollOpts" placeholder="Slope, Minecraft, Roblox, Tetris"></div>
               <div class="inline-row">
-                <button type="button" class="btn pri" id="btnStartPoll">📊 Poll starten</button>
-                <button type="button" class="btn" id="btnViewPoll">👁️ Bekijk op site</button>
-                <button type="button" class="btn danger" id="btnStopPoll">⏹ Poll sluiten</button>
+                <button type="button" class="btn pri" onclick="startHubPoll()">📊 Poll starten</button>
+                <button type="button" class="btn danger" onclick="stopHubPoll()">⏹ Poll sluiten</button>
               </div>
               <div id="adminPollResults" style="margin-top:12px;"></div>
             </div>`;
           adminBody.appendChild(s1);
-
-          document.getElementById("btnStartPoll").onclick = () => startHubPoll();
-          document.getElementById("btnStopPoll").onclick = () => stopHubPoll();
-          document.getElementById("btnViewPoll").onclick = () => {
-            closePanel();
-            const pb = document.getElementById("pollBanner");
-            if (pb) pb.scrollIntoView({ behavior: "smooth", block: "center" });
-          };
 
           const s2 = document.createElement("div");
           s2.id = "sec-verzoekjes"; s2.style.display = "none";
@@ -5417,19 +5406,18 @@
             <div class="box-card">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
                 <h4 style="margin:0;">📩 Game Aanvragen &amp; 🚩 Meldingen</h4>
-                <button type="button" class="btn sm" id="btnRefreshReqs">↻ Vernieuwen</button>
+                <button type="button" class="btn sm" onclick="renderRequestsTab()">↻ Vernieuwen</button>
               </div>
               <p class="admin-note">Bezoekers kunnen games aanvragen via de knop onderaan of melden als een game niet werkt.</p>
               <div id="reqListAdmin"></div>
             </div>`;
           adminBody.appendChild(s2);
-          document.getElementById("btnRefreshReqs").onclick = () => renderRequestsTab();
 
           SECTION_INFO.statspoll = ["📊 Stats & Poll", "Statistieken en live stem-poll"];
           SECTION_INFO.verzoekjes = ["📩 Verzoekjes & Meldingen", "Game aanvragen en kapotte games van bezoekers"];
         }
 
-        // ---- Visitor UI ----
+        // ---- Visitor UI: Poll Card, Request Button, Report Button, Site Lock, Confetti, Warning ----
         const contentArea = document.getElementById("contentArea");
         if (contentArea && !document.getElementById("pollBanner")) {
           const pc = document.createElement("div");
@@ -5443,7 +5431,7 @@
           rBtn.type = "button"; rBtn.id = "reqGameBtn"; rBtn.className = "btn";
           rBtn.style.cssText = "margin-left:12px;padding:6px 14px;font-size:0.8rem;";
           rBtn.textContent = "📩 Game aanvragen";
-          rBtn.onclick = () => openRequestModal();
+          rBtn.onclick = openRequestModal;
           footer.appendChild(rBtn);
         }
 
@@ -5452,11 +5440,11 @@
           const rb = document.createElement("button");
           rb.type = "button"; rb.id = "reportBrokenBtn"; rb.className = "btn";
           rb.textContent = "🚩 Werkt niet?"; rb.title = "Meld aan Irfan dat deze game niet werkt";
-          rb.onclick = () => reportBrokenGame();
+          rb.onclick = reportBrokenGame;
           playerBarBtns.insertBefore(rb, playerBarBtns.firstChild);
         }
 
-        // Confetti + Warning + Site Pass
+        // Confetti + Warning + Site Pass + Request Modal
         const confC = document.createElement("canvas"); confC.id = "confettiCanvas"; document.body.appendChild(confC);
 
         const warnM = document.createElement("div"); warnM.className = "overlay"; warnM.id = "warnPopModal";
@@ -5487,8 +5475,11 @@
             localStorage.setItem("irfanhub_pass_ok_v1", val);
             document.getElementById("sitePassErr").style.display = "none";
             passGate.classList.remove("open");
-          } else document.getElementById("sitePassErr").style.display = "block";
+          } else {
+            document.getElementById("sitePassErr").style.display = "block";
+          }
         }
+
         function updatePassGate() {
           const ok = localStorage.getItem("irfanhub_pass_ok_v1") === sitePass.code;
           passGate.classList.toggle("open", Boolean(!isAdmin && sitePass.on && sitePass.code && !ok));
@@ -5497,7 +5488,8 @@
         function shootConfetti() {
           if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
           const ctx = confC.getContext("2d");
-          confC.width = window.innerWidth; confC.height = window.innerHeight; confC.style.display = "block";
+          confC.width = window.innerWidth; confC.height = window.innerHeight;
+          confC.style.display = "block";
           const cols = ["#f43f5e", "#fbbf24", "#22c55e", "#38bdf8", "#a855f7", "#ffffff"];
           const pts = Array.from({ length: 85 }, () => ({
             x: Math.random() * confC.width, y: -20 - Math.random() * 140,
@@ -5630,7 +5622,7 @@
           } catch (err) { listEl.innerHTML = `<div class="empty-note">Fout: ${escapeHtml(err.message)}</div>`; }
         };
 
-        // ---- 2. Mensen: Site Toegangscode + Live Events ----
+        // ---- 2. Mensen: Site Toegangscode + Live Events (Confetti / Muntenregen) ----
         const secMensen = document.getElementById("sec-mensen");
         if (secMensen && !document.getElementById("liveEventBox")) {
           const passCard = document.createElement("div"); passCard.className = "box-card";
@@ -5654,7 +5646,7 @@
         }
 
         window.saveSitePass = async () => {
-          if (!hasPerm("mod")) return alert("Geen toestemming.");
+          if (!hasPerm("mod")) return;
           sitePass.on = document.getElementById("spToggle").checked;
           sitePass.code = document.getElementById("spCodeIn").value.trim();
           if (sitePass.on && !sitePass.code) return alert("Vul eerst een toegangscode in.");
@@ -5665,7 +5657,7 @@
         };
 
         window.triggerLiveEvent = async (type) => {
-          if (!hasPerm("mod")) return alert("Geen toestemming.");
+          if (!hasPerm("mod")) return;
           lastLiveEv = { id: "ev_" + Date.now().toString(36), type, amount: 50, by: adminName || "Irfan", t: Date.now() };
           logAction(type === "coins" ? "Muntenregen (+50) gestart" : "Confetti-feestje gestart");
           shootConfetti();
@@ -5673,17 +5665,23 @@
           if (CLOUD_ON) await pushCloudNow();
         };
 
-        // ---- 3. Live "Wie speelt wat?", Game Requests & Broken Reports ----
+        // ---- 3. Live "Wie speelt wat?", Game Requests & Broken Reports (via /visitors + fallback /thread) ----
         const _origPubFetch = window.pubFetch;
         window.pubFetch = function (path, opts = {}) {
           if (!strictVisitors && path === "/visitors/" + visitorId && opts.method === "PUT" && opts.body) {
             const body = { ...opts.body };
             if (currentPlayingTitle) body.playing = currentPlayingTitle;
-            const myVote = readJson("irfanhub_my_vote_v1", null); if (myVote) body.vote = myVote;
-            const myReq = readJson("irfanhub_my_req_v1", null); if (myReq) body.req = myReq;
-            const myBrk = readJson("irfanhub_my_brk_v1", null); if (myBrk) body.broken = myBrk;
+            const myVote = readJson("irfanhub_my_vote_v1", null);
+            if (myVote) body.vote = myVote;
+            const myReq = readJson("irfanhub_my_req_v1", null);
+            if (myReq) body.req = myReq;
+            const myBrk = readJson("irfanhub_my_brk_v1", null);
+            if (myBrk) body.broken = myBrk;
             return _origPubFetch(path, { ...opts, body }).then(r => {
-              if (!r.ok && (r.status === 401 || r.status === 403)) { strictVisitors = true; return _origPubFetch(path, opts); }
+              if (!r.ok && (r.status === 401 || r.status === 403)) {
+                strictVisitors = true;
+                return _origPubFetch(path, opts);
+              }
               return r;
             });
           }
@@ -5727,13 +5725,15 @@
         };
 
         window.renderRequestsTab = async function () {
-          const box = document.getElementById("reqListAdmin"); if (!box) return;
+          const box = document.getElementById("reqListAdmin");
+          if (!box) return;
           const items = [];
           if (AUTH_ON && isAdmin) {
             try {
               const res = await dbFetch("/visitors");
               if (res.ok) {
-                const vData = (await res.json()) || {}; visitorsCache = vData;
+                const vData = (await res.json()) || {};
+                visitorsCache = vData;
                 Object.entries(vData).forEach(([vid, v]) => {
                   if (!v) return;
                   if (v.req && v.req.text) items.push({ kind: "📩 Aanvraag", text: v.req.text, from: v.name || "#" + vid.slice(0, 6), t: v.req.t || v.seen });
@@ -5753,40 +5753,35 @@
             </div>`).join("") : `<div class="empty-note">Nog geen aanvragen of meldingen!</div>`;
         };
 
-        // ---- 4. Stats & Live Stem-Poll (Fixed!) ----
+        // ---- 4. Stats & Live Stem-Poll ----
         window.startHubPoll = async () => {
-          if (!isAdmin) return alert("Log eerst in als Admin.");
+          if (!hasPerm("games") && !hasPerm("ann")) return;
           const q = document.getElementById("pollQ").value.trim();
-          const opts = document.getElementById("pollOpts").value.split(/[,\n]+/).map(s => s.trim()).filter(Boolean).slice(0, 5);
-          if (!q) return alert("Vul eerst een vraag in bij 'Vraag'!");
-          if (opts.length < 2) return alert("Vul minimaal 2 keuzes in met een komma ertussen (bijv: Slope, Minecraft).");
+          const opts = document.getElementById("pollOpts").value.split(",").map(s => s.trim()).filter(Boolean).slice(0, 5);
+          if (!q || opts.length < 2) return alert("Vul een vraag in en minimaal 2 keuzes (komma ertussen).");
           livePoll = { id: "poll_" + Date.now().toString(36), q, opts, t: Date.now() };
           localStorage.setItem("irfanhub_poll_v1", JSON.stringify(livePoll));
           logAction(`Poll gestart: ${q}`);
-          renderPollBanner();
-          renderStatsPoll();
+          renderPollBanner(); renderStatsPoll();
           if (CLOUD_ON) await pushCloudNow();
-          showToast("📊 Poll staat nu live op je website!");
+          showToast("📊 Poll staat live!");
         };
 
         window.stopHubPoll = async () => {
-          if (!isAdmin) return;
-          livePoll = null;
-          localStorage.removeItem("irfanhub_poll_v1");
-          logAction("Poll gesloten");
-          renderPollBanner();
-          renderStatsPoll();
+          if (!hasPerm("games") && !hasPerm("ann")) return;
+          livePoll = null; localStorage.removeItem("irfanhub_poll_v1");
+          logAction("Poll gesloten"); renderPollBanner(); renderStatsPoll();
           if (CLOUD_ON) await pushCloudNow();
-          showToast("⏹ Poll gesloten.");
         };
 
         function getVoteCounts() {
           const counts = (livePoll && livePoll.opts ? livePoll.opts : []).map(() => 0);
           const myVote = readJson("irfanhub_my_vote_v1", null);
           if (livePoll && myVote && myVote.pollId === livePoll.id && counts[myVote.idx] !== undefined) counts[myVote.idx]++;
-          Object.entries(visitorsCache || {}).forEach(([vid, v]) => {
-            if (vid === visitorId && myVote) return;
-            if (v && v.vote && livePoll && v.vote.pollId === livePoll.id && counts[v.vote.idx] !== undefined) counts[v.vote.idx]++;
+          Object.values(visitorsCache || {}).forEach(v => {
+            if (v && v.vote && livePoll && v.vote.pollId === livePoll.id && counts[v.vote.idx] !== undefined) {
+              if (!myVote || v.name !== visitorName) counts[v.vote.idx]++;
+            }
           });
           return counts;
         }
@@ -5794,36 +5789,25 @@
         function renderPollBanner() {
           const box = document.getElementById("pollBanner");
           if (!box) return;
-          if (!livePoll || !Array.isArray(livePoll.opts) || !livePoll.opts.length) {
-            box.classList.remove("show");
-            box.innerHTML = "";
-            return;
-          }
+          if (!livePoll || !livePoll.opts) { box.classList.remove("show"); return; }
           const counts = getVoteCounts(), total = counts.reduce((a, b) => a + b, 0);
-          const myVote = readJson("irfanhub_my_vote_v1", null);
-          const votedIdx = (myVote && myVote.pollId === livePoll.id) ? myVote.idx : -1;
-
+          const myVote = readJson("irfanhub_my_vote_v1", null), votedIdx = (myVote && myVote.pollId === livePoll.id) ? myVote.idx : -1;
           box.classList.add("show");
           box.innerHTML = `<div style="font-weight:800;font-size:1rem;margin-bottom:6px;">📊 ${escapeHtml(livePoll.q)} <small style="color:var(--muted);font-weight:500;">(${total} stemmen)</small></div>` +
             livePoll.opts.map((opt, idx) => {
               const pct = total ? Math.round((counts[idx] / total) * 100) : 0;
-              return `<button type="button" class="poll-opt ${votedIdx === idx ? "voted" : ""}" data-pidx="${idx}">
+              return `<button type="button" class="poll-opt ${votedIdx === idx ? "voted" : ""}" onclick="voteHubPoll(${idx})">
                 <div class="poll-fill" style="width:${pct}%"></div>
                 <span>${votedIdx === idx ? "✓ " : ""}${escapeHtml(opt)}</span>
                 <span>${pct}%</span>
               </button>`;
             }).join("");
-
-          box.querySelectorAll("[data-pidx]").forEach(btn => {
-            btn.addEventListener("click", () => voteHubPoll(Number(btn.getAttribute("data-pidx"))));
-          });
         }
 
         window.voteHubPoll = async (idx) => {
           if (!livePoll) return;
           try { localStorage.setItem("irfanhub_my_vote_v1", JSON.stringify({ pollId: livePoll.id, idx })); } catch (_) {}
           renderPollBanner();
-          if (document.getElementById("sec-statspoll")?.style.display === "block") renderStatsPoll();
           showToast("✅ Gestemd!");
           if (CLOUD_ON && !isAdmin) visitorTick(true);
         };
@@ -5853,7 +5837,7 @@
           }
         };
 
-        // ---- 5. Warnings, Chat-Mute, Filter ----
+        // ---- 5. Warnings, Chat-Mute, Filter, Wie speelt wat ----
         window.warnVisitor = async (vid, name) => {
           if (!hasPerm("mod")) return;
           const msg = prompt(`Waarschuwing sturen naar ${name || vid.slice(0, 6)}:`, "Let op je gedrag in de chat!");
@@ -5972,36 +5956,17 @@
           secInst.insertBefore(note, secInst.firstChild);
         }
 
-        // ---- Hook openPanel (100% veilig voor alle tabs!) ----
+        // ---- Hook openPanel & Cloud Sync ----
         const _origOpen = window.openPanel;
         window.openPanel = function (section) {
-          if (!isAdmin) return openAuthModal();
-          if (section === "statspoll" || section === "verzoekjes") {
-            document.getElementById("adminPanelModal").classList.add("open");
-            document.getElementById("panelHeading").textContent = SECTION_INFO[section][0];
-            document.getElementById("panelSub").textContent = SECTION_INFO[section][1];
-            document.querySelectorAll(".admin-body > div[id^='sec-']").forEach(el => {
-              el.style.display = el.id === "sec-" + section ? "block" : "none";
-            });
-            document.querySelectorAll(".admin-side .side-btn[id^='side-']").forEach(el => {
-              el.classList.toggle("active", el.id === "side-" + section);
-            });
-            if (section === "statspoll") renderStatsPoll();
-            if (section === "verzoekjes") renderRequestsTab();
-            const body = document.querySelector(".admin-body");
-            if (body) body.scrollTop = 0;
-            return;
-          }
-          const s1 = document.getElementById("sec-statspoll"), sb1 = document.getElementById("side-statspoll");
-          const s2 = document.getElementById("sec-verzoekjes"), sb2 = document.getElementById("side-verzoekjes");
-          if (s1) s1.style.display = "none"; if (sb1) sb1.classList.remove("active");
-          if (s2) s2.style.display = "none"; if (sb2) sb2.classList.remove("active");
           _origOpen.apply(this, arguments);
           if (section === "mensen") {
             const t = document.getElementById("spToggle"), ci = document.getElementById("spCodeIn");
             if (t) t.checked = Boolean(sitePass.on);
             if (ci) ci.value = sitePass.code || "";
           }
+          if (section === "statspoll") renderStatsPoll();
+          if (section === "verzoekjes") renderRequestsTab();
         };
 
         const _origBuild = window.buildPublicState;
