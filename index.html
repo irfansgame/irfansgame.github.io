@@ -2086,7 +2086,6 @@
     </div>
     <iframe id="frame" allow="fullscreen; autoplay; gamepad; clipboard-write" allowfullscreen sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"></iframe>
   </div>
-  html
   <script>
     const ADMIN_CODE = "irfan";
 
@@ -4180,7 +4179,10 @@
           heroTitle.textContent = en ? "No games added yet" : "Nog geen game toegevoegd";
         }
         const foot = document.querySelector(".site-footer");
-        if (foot) foot.textContent = en ? "Made by Irfan · IrfanGames Hub" : "Gemaakt door Irfan · IrfanGames Hub";
+        if (foot) {
+          if (!foot.firstChild || foot.firstChild.nodeType !== 3) foot.prepend(document.createTextNode(""));
+          foot.firstChild.textContent = en ? "Made by Irfan · IrfanGames Hub" : "Gemaakt door Irfan · IrfanGames Hub";
+        }
 
         document.querySelectorAll("#contentArea h2").forEach(h2 => {
           h2.childNodes.forEach(n => {
@@ -5335,7 +5337,6 @@
 
       renderAnnouncementsUI();
     })();
-  </script>
   <script>
    <script>
     // ===== 8 Admin & Beheer Superpowers (Poll Fixed) =====
