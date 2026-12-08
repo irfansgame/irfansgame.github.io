@@ -6161,7 +6161,7 @@
           wb.type = "button"; wb.id = "wheelBtn"; wb.className = "wheel-btn";
           wb.title = "Dagelijks Rad van Fortuin";
           wb.innerHTML = `🎡<span class="wheel-dot"></span>`;
-          wb.onclick = openWheelModal;
+          wb.onclick = () => window.openWheelModal();
           hdrRight.insertBefore(wb, coinBtn);
         }
 
@@ -6343,7 +6343,7 @@
           clearInterval(lobbyTimer);
           const isOpen = document.getElementById("chatPanel").classList.contains("open");
           if (isOpen) {
-            if (isAdmin) {
+            if (isAdmin || localStorage.getItem("irfanhub_vname_v1")) {
               document.getElementById("chatNameRow").style.display = "none";
               document.getElementById("chatForm").style.display = "flex";
             }
