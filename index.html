@@ -4924,6 +4924,7 @@
 
       function hasInfiniteCoins() { return Boolean(isAdmin && (isMaster || !AUTH_ON)); }
       function saveShop() { try { localStorage.setItem(SHOP_KEY, JSON.stringify(shop)); } catch (_) {} updateCoinUI(); }
+      window.addHubCoins = (n) => { if (hasInfiniteCoins()) return; shop.coins = Math.max(0, shop.coins + Number(n || 0)); saveShop(); };
 
       function updateCoinUI() {
         const inf = hasInfiniteCoins();
@@ -6059,6 +6060,444 @@
         render();
       } catch (err) {
         console.error("Admin Superpowers fout:", err);
+      }
+    })();
+  </script>
+  <script>
+    // ===== #2 Dagelijks Rad + #3 Lobby Chat + #5 Anti-Spam Coins & Speeltijd =====
+    (() => {
+      try {
+        const WHEEL_KEY = "irfanhub_wheel_day_v1";
+        const PLAYTIME_KEY = "irfanhub_playtime_v1";
+        const LOBBY_READ_KEY = "irfanhub_lobby_read_v1";
+        const AV_KEY = "irfanhub_avatar_v1";
+
+        // ---- 1. CSS injecteren ----
+        const st = document.createElement("style");
+        st.textContent = `
+          .wheel-btn {
+            position: relative; height: 44px; width: 44px; padding: 0; border-radius: 50%; cursor: pointer;
+            font-size: 1.2rem; color: #fff; border: 1px solid var(--line-2);
+            background: rgba(255,255,255,0.06); display: inline-flex; align-items: center; justify-content: center;
+            transition: transform 0.2s, border-color 0.2s; flex-shrink: 0;
+          }
+          .wheel-btn:hover { transform: translateY(-1px) scale(1.06); border-color: #fbbf24; }
+          .wheel-dot {
+            display: none; position: absolute; top: 2px; right: 2px; width: 10px; height: 10px;
+            border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e;
+          }
+          .wheel-btn.ready .wheel-dot { display: block; }
+          #wheelModal { z-index: 111; }
+          .wheel-wrap { position: relative; width: 280px; height: 280px; margin: 12px auto 16px; }
+          .wheel-ptr {
+            position: absolute; top: -10px; left: 50%; transform: translateX(-50%); z-index: 2;
+            width: 0; height: 0; border-left: 13px solid transparent; border-right: 13px solid transparent;
+            border-top: 24px solid #fff; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.6));
+          }
+          #wheelCanvas { width: 280px; height: 280px; border-radius: 50%; box-shadow: 0 0 32px rgba(31,111,229,0.45), 0 0 0 4px rgba(255,255,255,0.18); }
+
+          .chat-tabs { display: flex; gap: 6px; padding: 8px 12px 0; border-bottom: 1px solid var(--border); }
+          .chat-tab {
+            flex: 1; padding: 7px 8px; border-radius: 10px 10px 0 0; border: 1px solid transparent; border-bottom: none;
+            background: transparent; color: var(--muted); font-size: 0.82rem; font-weight: 700; cursor: pointer;
+          }
+          .chat-tab.active { background: rgba(255,255,255,0.08); color: #fff; border-color: var(--border); }
+          .play-timer-pill {
+            padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 800;
+            background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35); color: #bae6fd;
+          }
+        `;
+        document.head.appendChild(st);
+
+        // ---- Helper: Coins & XP veilig toevoegen ----
+        function giveCoins(n) {
+          if (typeof window.addHubCoins === "function") {
+            window.addHubCoins(n);
+            return;
+          }
+          try {
+            const cc = document.getElementById("coinCount");
+            if (cc && cc.textContent === "∞") return;
+            const sk = "irfanhub_shop_v1";
+            const sd = JSON.parse(localStorage.getItem(sk) || "{}");
+            sd.coins = Math.max(0, (Number(sd.coins) || 50) + Number(n || 0));
+            localStorage.setItem(sk, JSON.stringify(sd));
+            if (cc) cc.textContent = sd.coins;
+          } catch (_) {}
+        }
+
+        function giveXp(n) {
+          try {
+            const s = xpState();
+            const before = levelInfo(s.xp).lvl;
+            s.xp += n;
+            localStorage.setItem("irfanhub_xp_v1", JSON.stringify(s));
+            const after = levelInfo(s.xp).lvl;
+            updateLevelChip();
+            if (after > before) showToast(`🎉 Level ${after} bereikt!`);
+          } catch (_) {}
+        }
+
+        function getMyAvatarIcon() {
+          try { const a = JSON.parse(localStorage.getItem(AV_KEY) || "{}"); return a.icon || "😎"; } catch (_) { return "😎"; }
+        }
+
+        // ---- 2. #2 DAGELIJKS RAD VAN FORTUIN ----
+        const PRIZES = [
+          { label: "15 🪙",  type: "coins", val: 15,  col: "#1f6fe5" },
+          { label: "25 🪙",  type: "coins", val: 25,  col: "#8b5cf6" },
+          { label: "30 ⚡XP", type: "xp",    val: 30,  col: "#06b6d4" },
+          { label: "50 🪙",  type: "coins", val: 50,  col: "#10b981" },
+          { label: "15 🪙",  type: "coins", val: 15,  col: "#3b82f6" },
+          { label: "40 🪙",  type: "coins", val: 40,  col: "#f59e0b" },
+          { label: "50 ⚡XP", type: "xp",    val: 50,  col: "#ec4899" },
+          { label: "100 🪙", type: "coins", val: 100, col: "#ef4444" }
+        ];
+
+        const hdrRight = document.querySelector(".header-right");
+        const coinBtn = document.getElementById("coinBtn");
+        if (hdrRight && coinBtn && !document.getElementById("wheelBtn")) {
+          const wb = document.createElement("button");
+          wb.type = "button"; wb.id = "wheelBtn"; wb.className = "wheel-btn";
+          wb.title = "Dagelijks Rad van Fortuin";
+          wb.innerHTML = `🎡<span class="wheel-dot"></span>`;
+          wb.onclick = openWheelModal;
+          hdrRight.insertBefore(wb, coinBtn);
+        }
+
+        const wm = document.createElement("div");
+        wm.className = "overlay"; wm.id = "wheelModal";
+        wm.onclick = (e) => { if (e.target === wm) closeWheelModal(); };
+        wm.innerHTML = `
+          <div class="dialog" style="max-width:410px;text-align:center;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <h3 style="margin:0;">🎡 Dagelijks Rad</h3>
+              <button type="button" class="admin-x" onclick="closeWheelModal()">✕</button>
+            </div>
+            <p class="admin-note" id="wheelSub" style="margin-bottom:8px;">Draai elke dag gratis voor Hub Coins &amp; XP!</p>
+            <div class="wheel-wrap">
+              <div class="wheel-ptr"></div>
+              <canvas id="wheelCanvas" width="280" height="280"></canvas>
+            </div>
+            <button type="button" class="btn pri" id="spinBtn" style="width:100%;font-size:1.05rem;padding:13px;">🎰 Draaien!</button>
+            <div id="wheelResult" style="margin-top:12px;font-weight:800;font-size:1rem;min-height:24px;"></div>
+          </div>`;
+        document.body.appendChild(wm);
+
+        let wheelAngle = 0, wheelSpinning = false;
+        function todayKey() { return new Date().toLocaleDateString("sv-SE"); }
+        function canSpinToday() { return localStorage.getItem(WHEEL_KEY) !== todayKey(); }
+
+        function updateWheelBadge() {
+          const wb = document.getElementById("wheelBtn");
+          if (wb) wb.classList.toggle("ready", canSpinToday());
+          const sb = document.getElementById("spinBtn");
+          const sub = document.getElementById("wheelSub");
+          if (sb && sub) {
+            const ok = canSpinToday();
+            sb.disabled = !ok || wheelSpinning;
+            sb.textContent = ok ? "🎰 Draaien!" : "⏳ Morgen weer draaien!";
+            sub.textContent = ok ? "Je hebt vandaag 1 gratis draai!" : "Je hebt vandaag al gedraaid. Kom morgen terug!";
+          }
+        }
+
+        function drawWheel(angle) {
+          const c = document.getElementById("wheelCanvas");
+          if (!c) return;
+          const ctx = c.getContext("2d"), cx = 140, cy = 140, r = 136;
+          const slice = (Math.PI * 2) / PRIZES.length;
+          ctx.clearRect(0, 0, 280, 280);
+          PRIZES.forEach((p, i) => {
+            const a0 = angle + i * slice, a1 = a0 + slice;
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, a0, a1); ctx.closePath();
+            ctx.fillStyle = p.col; ctx.fill();
+            ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 2; ctx.stroke();
+
+            ctx.save(); ctx.translate(cx, cy); ctx.rotate(a0 + slice / 2);
+            ctx.textAlign = "right"; ctx.fillStyle = "#fff";
+            ctx.font = "800 14px system-ui, sans-serif";
+            ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 4;
+            ctx.fillText(p.label, r - 14, 5);
+            ctx.restore();
+          });
+          ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+          ctx.fillStyle = "#0b1222"; ctx.fill();
+          ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
+        }
+
+        window.openWheelModal = () => {
+          document.getElementById("wheelResult").textContent = "";
+          drawWheel(wheelAngle);
+          updateWheelBadge();
+          wm.classList.add("open");
+        };
+        window.closeWheelModal = () => { if (!wheelSpinning) wm.classList.remove("open"); };
+
+        document.getElementById("spinBtn").onclick = () => {
+          if (wheelSpinning || !canSpinToday()) return;
+          wheelSpinning = true;
+          updateWheelBadge();
+          document.getElementById("wheelResult").textContent = "Draaien...";
+          const winIdx = Math.floor(Math.random() * PRIZES.length);
+          const slice = (Math.PI * 2) / PRIZES.length;
+          // Pointer zit bovenaan (-PI/2)
+          const targetMid = -Math.PI / 2 - (winIdx + 0.5) * slice;
+          const extraSpins = (5 + Math.floor(Math.random() * 3)) * Math.PI * 2;
+          const startAngle = wheelAngle;
+          let delta = ((targetMid - startAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+          const endAngle = startAngle + extraSpins + delta;
+          const t0 = performance.now(), dur = 3800;
+
+          function frame(now) {
+            const p = Math.min(1, (now - t0) / dur);
+            const ease = 1 - Math.pow(1 - p, 3);
+            wheelAngle = startAngle + (endAngle - startAngle) * ease;
+            drawWheel(wheelAngle);
+            if (p < 1) {
+              requestAnimationFrame(frame);
+            } else {
+              wheelSpinning = false;
+              localStorage.setItem(WHEEL_KEY, todayKey());
+              const prize = PRIZES[winIdx];
+              if (prize.type === "coins") giveCoins(prize.val);
+              else giveXp(prize.val);
+              document.getElementById("wheelResult").innerHTML = `🎉 Gewonnen: <span style="color:#34d399;">${prize.label}</span>!`;
+              showToast(`🎡 Rad van Fortuin: +${prize.label}!`);
+              updateWheelBadge();
+            }
+          }
+          requestAnimationFrame(frame);
+        };
+        updateWheelBadge();
+
+        // ---- 3. #3 WERELDCHAT / LOBBY CHAT ----
+        const chatPanel = document.getElementById("chatPanel");
+        const chatHead = chatPanel && chatPanel.querySelector(".chat-head");
+        let chatMode = "lobby"; // 'lobby' | 'admin'
+        let lobbyTimer = null, lastLobbySend = 0;
+
+        if (chatPanel && chatHead && !document.getElementById("chatTabsBar")) {
+          const bar = document.createElement("div");
+          bar.id = "chatTabsBar"; bar.className = "chat-tabs";
+          bar.innerHTML = `
+            <button type="button" class="chat-tab active" data-cm="lobby">🌍 Lobby (Iedereen)</button>
+            <button type="button" class="chat-tab" data-cm="admin">🔒 Beheerder</button>`;
+          chatHead.insertAdjacentElement("afterend", bar);
+          bar.querySelectorAll(".chat-tab").forEach(b => {
+            b.onclick = () => switchChatTab(b.dataset.cm);
+          });
+        }
+
+        function switchChatTab(m) {
+          chatMode = m;
+          document.querySelectorAll("#chatTabsBar .chat-tab").forEach(b => b.classList.toggle("active", b.dataset.cm === m));
+          const title = chatPanel.querySelector(".chat-head b");
+          if (title) title.textContent = m === "lobby" ? "🌍 Wereldchat (Iedereen)" : "🔒 Chat met de beheerder";
+          if (m === "lobby") {
+            fetchLobby();
+          } else {
+            if (typeof fetchThread === "function") fetchThread();
+          }
+        }
+
+        // Ook voor Admin bereikbaar maken
+        const _origUpdateFab = window.updateChatFab;
+        window.updateChatFab = function () {
+          if (_origUpdateFab) _origUpdateFab();
+          const fab = document.getElementById("chatFab");
+          if (fab && CLOUD_ON && !activeBan && siteSettings.chat !== false) {
+            fab.style.display = "block";
+          }
+        };
+
+        async function fetchLobby() {
+          if (!CLOUD_ON) return;
+          try {
+            const res = await pubFetch("/thread/lobby", { query: "orderBy=%22%24key%22&limitToLast=45" });
+            if (!res.ok) return;
+            const data = await res.json();
+            const msgs = Object.values(data || {})
+              .filter(m => m && typeof m.t === "number" && typeof m.text === "string")
+              .sort((a, b) => a.t - b.t);
+
+            if (document.getElementById("chatPanel").classList.contains("open") && chatMode === "lobby") {
+              const myTag = (isAdmin ? "👑 " + adminName : (getMyAvatarIcon() + " " + (localStorage.getItem("irfanhub_vname_v1") || "Speler")));
+              const el = document.getElementById("chatMsgs");
+              const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+              el.innerHTML = msgs.length ? msgs.map(m => {
+                const isMe = (m.vid && m.vid === visitorId) || (!m.vid && m.name === myTag);
+                return `<div class="chat-msg ${isMe ? "me" : "them"}">
+                  <small>${escapeHtml(m.name || "Speler")} · ${escapeHtml(timeAgo(m.t))}</small>
+                  ${escapeHtml(m.text)}
+                </div>`;
+              }).join("") : `<div class="empty-note">Nog geen berichten in de lobby. Zeg hoi! 👋</div>`;
+              if (atBottom) el.scrollTop = el.scrollHeight;
+              if (msgs.length) localStorage.setItem(LOBBY_READ_KEY, String(msgs[msgs.length - 1].t));
+            }
+          } catch (_) {}
+        }
+
+        const _origToggleChat = window.toggleChat;
+        window.toggleChat = function () {
+          _origToggleChat();
+          clearInterval(lobbyTimer);
+          const isOpen = document.getElementById("chatPanel").classList.contains("open");
+          if (isOpen) {
+            if (isAdmin) {
+              document.getElementById("chatNameRow").style.display = "none";
+              document.getElementById("chatForm").style.display = "flex";
+            }
+            switchChatTab(chatMode);
+            lobbyTimer = setInterval(() => { if (chatMode === "lobby") fetchLobby(); }, 4000);
+          }
+        };
+
+        const _origSendChat = window.sendChat;
+        window.sendChat = async function () {
+          if (chatMode !== "lobby") return _origSendChat();
+          const input = document.getElementById("chatInput");
+          let text = (input.value || "").trim();
+          if (!text) return;
+
+          // Check mute & slow-mode & word filter uit Admin Superpowers
+          const mutes = readJson("irfanhub_mutes_v1", {});
+          if (!isAdmin && mutes[visitorId]) return alert("Je bent tijdelijk gedempt in de chat.");
+          const cfg = readJson("irfanhub_chatcfg_v1", { words: "", cd: 0 });
+          const cd = Number(cfg.cd || 0) * 1000;
+          if (!isAdmin && cd && Date.now() - lastLobbySend < cd) {
+            return alert(`Slow-mode! Wacht nog ${Math.ceil((cd - (Date.now() - lastLobbySend)) / 1000)}s.`);
+          }
+          if (cfg.words) {
+            cfg.words.split(",").map(w => w.trim()).filter(Boolean).forEach(w => {
+              text = text.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "***");
+            });
+          }
+
+          lastLobbySend = Date.now();
+          input.value = "";
+          const nm = isAdmin
+            ? ("👑 " + (adminName || "Irfan"))
+            : (getMyAvatarIcon() + " " + (localStorage.getItem("irfanhub_vname_v1") || "Speler")).slice(0, 30);
+
+          try {
+            let res = await pubFetch("/thread/lobby", {
+              method: "POST",
+              body: { t: Date.now(), from: "u", name: nm, text, vid: visitorId }
+            });
+            if (!res.ok) {
+              res = await pubFetch("/thread/lobby", {
+                method: "POST",
+                body: { t: Date.now(), from: "u", name: nm, text }
+              });
+            }
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            fetchLobby();
+          } catch (err) {
+            input.value = text;
+            alert("Lobby-bericht mislukt (controleer eventueel Firebase Rules voor /thread/lobby).");
+          }
+        };
+
+        // ---- 4. #5 ANTI-SPAM COINS + SPEELTIJD BELONINGEN ----
+        let playSecs = 0, playTickTimer = null, initialRewardDone = false, lastExtRewardAt = 0;
+
+        function getTotalPlaySecs() { return Number(localStorage.getItem(PLAYTIME_KEY) || 0); }
+        function addTotalPlaySecs(s) { localStorage.setItem(PLAYTIME_KEY, String(getTotalPlaySecs() + s)); }
+        function fmtPlayTime(sec) {
+          const m = Math.floor(sec / 60), h = Math.floor(m / 60);
+          return h > 0 ? `${h}u ${m % 60}m` : `${m} min`;
+        }
+
+        // Timer-pill toevoegen in de player-bar
+        const pBarBtns = document.querySelector("#player .player-bar div");
+        if (pBarBtns && !document.getElementById("playTimerPill")) {
+          const pill = document.createElement("span");
+          pill.id = "playTimerPill"; pill.className = "play-timer-pill";
+          pill.textContent = "⏱️ 00:00";
+          pBarBtns.insertBefore(pill, pBarBtns.firstChild);
+        }
+
+        function stopPlayTimer() {
+          if (playTickTimer) { clearInterval(playTickTimer); playTickTimer = null; }
+          if (!initialRewardDone && playSecs > 0 && playSecs < 20) {
+            showToast("⏱️ Speel minstens 20 sec om coins te verdienen!");
+          }
+          playSecs = 0;
+        }
+
+        // Onderschep recordPlay zodat klik-spammen geen gratis munten geeft
+        const _realRecordPlay = window.recordPlay;
+        window.recordPlay = function (item) {
+          // Zorg dat 'Zojuist gespeeld' wel meteen werkt
+          try {
+            let rec = readJson("irfanhub_recent_v1", []).filter(id => id !== item.id);
+            rec.unshift(item.id);
+            localStorage.setItem("irfanhub_recent_v1", JSON.stringify(rec.slice(0, 12)));
+          } catch (_) {}
+
+          // Externe link (opent in nieuw tabblad): 60s cooldown tegen spam
+          if (isNoEmbedItem(item)) {
+            if (Date.now() - lastExtRewardAt >= 60000) {
+              lastExtRewardAt = Date.now();
+              if (_realRecordPlay) _realRecordPlay(item);
+            } else {
+              showToast("⏱️ Wacht 1 minuut voor de volgende link-beloning.");
+            }
+            return;
+          }
+
+          // Ingebouwde game: start echte speeltijd-timer
+          clearInterval(playTickTimer);
+          playSecs = 0;
+          initialRewardDone = false;
+          const pill = document.getElementById("playTimerPill");
+          if (pill) pill.textContent = "⏱️ 00:00";
+
+          playTickTimer = setInterval(() => {
+            if (!document.getElementById("player").classList.contains("open") || document.hidden) return;
+            playSecs++;
+            addTotalPlaySecs(1);
+            if (pill) {
+              const mm = String(Math.floor(playSecs / 60)).padStart(2, "0");
+              const ss = String(playSecs % 60).padStart(2, "0");
+              pill.textContent = `⏱️ ${mm}:${ss}`;
+            }
+            if (playSecs === 20 && !initialRewardDone) {
+              initialRewardDone = true;
+              if (_realRecordPlay) _realRecordPlay(item);
+            }
+            if (playSecs > 20 && playSecs % 120 === 0) {
+              giveCoins(10);
+              giveXp(15);
+              showToast("⏱️ 2 min gespeeld! +10 🪙 & +15 XP");
+            }
+          }, 1000);
+        };
+
+        const _origClosePlayer = window.closePlayer;
+        window.closePlayer = function () {
+          stopPlayTimer();
+          _origClosePlayer();
+        };
+
+        // Speeltijd tonen in Level modal
+        const _origOpenLvl = window.openLevelCard;
+        window.openLevelCard = function () {
+          _origOpenLvl();
+          const body = document.getElementById("levelBody");
+          const stats = body && body.querySelector(".lvl-stats");
+          if (stats && !body.querySelector(".playtime-stat")) {
+            const d = document.createElement("div");
+            d.className = "playtime-stat";
+            d.style.gridColumn = "1 / -1";
+            d.innerHTML = `<b>⏱️ ${fmtPlayTime(getTotalPlaySecs())}</b><span>totale speeltijd op dit apparaat</span>`;
+            stats.appendChild(d);
+          }
+        };
+
+        updateChatFab();
+      } catch (err) {
+        console.error("Extra features fout:", err);
       }
     })();
   </script>
