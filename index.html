@@ -7121,5 +7121,675 @@ petNameEl.onblur = () => {
       }
     })();
   </script>
+  <script>
+    // ===== #27 LIVE COUNTDOWN + MASSIVE ADMIN ABUSE POWERS =====
+    (() => {
+      try {
+        const CD_KEY = "irfanhub_countdown_v1";
+        const BOOST_KEY = "irfanhub_2xboost_v1";
+
+        let activeCountdown = readJson(CD_KEY, null);
+        let doubleBoostUntil = Number(localStorage.getItem(BOOST_KEY) || 0);
+        let lastAbuseEvent = null;
+
+        // ---- 1. CSS Styles ----
+        const st = document.createElement("style");
+        st.textContent = `
+          .cd-live-bar {
+            display: none; margin-bottom: 16px; padding: 12px 18px; border-radius: 18px;
+            background: linear-gradient(120deg, rgba(15, 23, 42, 0.92), color-mix(in srgb, var(--acc) 28%, rgba(10, 14, 28, 0.94)));
+            border: 1px solid color-mix(in srgb, var(--acc) 65%, rgba(255,255,255,0.2));
+            box-shadow: 0 14px 36px -12px color-mix(in srgb, var(--acc) 60%, #000);
+            align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+          }
+          .cd-live-bar.show { display: flex; }
+          .cd-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+          .cd-pill {
+            padding: 4px 11px; border-radius: 999px; font-size: 0.74rem; font-weight: 900;
+            letter-spacing: 0.06em; text-transform: uppercase; color: #fff;
+            background: var(--acc); box-shadow: 0 0 14px color-mix(in srgb, var(--acc) 70%, transparent);
+          }
+          .cd-pill.live-now { background: #ef4444; animation: cdPulse 1s infinite; }
+          @keyframes cdPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+          .cd-clock {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 900; font-size: 1.05rem;
+          }
+          .cd-box {
+            background: #050914; border: 1px solid rgba(255,255,255,0.18);
+            padding: 5px 9px; border-radius: 10px; color: #e0f2fe; min-width: 44px; text-align: center;
+          }
+          .boost-live-pill {
+            display: none; margin-bottom: 14px; padding: 9px 16px; border-radius: 14px;
+            background: linear-gradient(90deg, rgba(245,158,11,0.22), rgba(239,68,68,0.22));
+            border: 1px solid #fbbf24; color: #fde68a; font-weight: 800; font-size: 0.9rem;
+            align-items: center; justify-content: center; gap: 8px;
+          }
+          .boost-live-pill.show { display: flex; }
+
+          .abuse-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+          @media (max-width: 580px) { .abuse-grid { grid-template-columns: 1fr; } }
+          .abuse-card {
+            background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+            border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+          }
+          .abuse-card b { font-size: 0.92rem; }
+          .abuse-card small { color: var(--muted); font-size: 0.78rem; }
+
+          /* Chaos & Party Effects */
+          body.abuse-disco .glow {
+            animation: abuseDiscoBg 0.6s linear infinite !important;
+            opacity: 0.95 !important;
+          }
+          body.abuse-disco .tile { animation: abuseBounce 0.45s ease-in-out infinite alternate !important; }
+          @keyframes abuseDiscoBg {
+            0% { filter: hue-rotate(0deg) saturate(2); }
+            100% { filter: hue-rotate(360deg) saturate(2); }
+          }
+          @keyframes abuseBounce { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-9px) rotate(2deg); } }
+
+          body.abuse-flip .wrap {
+            transform: rotate(180deg);
+            transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+          }
+          body.abuse-matrix { filter: hue-rotate(85deg) contrast(1.18) saturate(1.6); }
+
+          #abuseFxCanvas {
+            display: none; position: fixed; inset: 0; width: 100%; height: 100%;
+            z-index: 245; pointer-events: none;
+          }
+          #abuseShoutModal { z-index: 265; }
+        `;
+        document.head.appendChild(st);
+
+        // ---- 2. Visitor UI Elements ----
+        const wrapEl = document.querySelector(".wrap");
+        if (wrapEl && !document.getElementById("countdownBar")) {
+          const cdBar = document.createElement("div");
+          cdBar.id = "countdownBar"; cdBar.className = "cd-live-bar";
+          wrapEl.insertBefore(cdBar, wrapEl.firstChild);
+
+          const bPill = document.createElement("div");
+          bPill.id = "boostLivePill"; bPill.className = "boost-live-pill";
+          wrapEl.insertBefore(bPill, cdBar.nextSibling);
+        }
+
+        const fxCanvas = document.createElement("canvas");
+        fxCanvas.id = "abuseFxCanvas";
+        document.body.appendChild(fxCanvas);
+
+        const shoutM = document.createElement("div");
+        shoutM.className = "overlay"; shoutM.id = "abuseShoutModal";
+        shoutM.innerHTML = `
+          <div class="dialog" style="max-width:480px;text-align:center;border:2px solid #fbbf24;box-shadow:0 0 50px rgba(251,191,36,0.35);">
+            <div style="font-size:2.8rem;margin-bottom:6px;">⚡</div>
+            <h3 style="color:#fde68a;font-size:1.6rem;margin-bottom:8px;" id="abShoutTitle">ADMIN ABUSE!</h3>
+            <p id="abShoutMsg" style="font-size:1.1rem;line-height:1.5;color:#fff;margin-bottom:18px;white-space:pre-wrap;"></p>
+            <button type="button" class="btn pri" onclick="document.getElementById('abuseShoutModal').classList.remove('open')">🔥 Let's Go!</button>
+          </div>`;
+        document.body.appendChild(shoutM);
+
+        // ---- 3. 2x Coins Hook + Safe Coin Helper ----
+        const _origAddCoins = window.addHubCoins;
+        if (typeof _origAddCoins === "function") {
+          window.addHubCoins = function (n, skipDouble) {
+            const val = Number(n || 0);
+            const mult = (!skipDouble && val > 0 && Date.now() < doubleBoostUntil) ? 2 : 1;
+            return _origAddCoins.call(this, val * mult);
+          };
+        }
+
+        function giveExactCoins(n) {
+          if (typeof window.addHubCoins === "function") {
+            window.addHubCoins(n, true);
+            return;
+          }
+          try {
+            const cc = document.getElementById("coinCount");
+            if (cc && cc.textContent === "∞") return;
+            const sk = "irfanhub_shop_v1", sd = JSON.parse(localStorage.getItem(sk) || "{}");
+            sd.coins = Math.max(0, (Number(sd.coins) || 50) + Number(n || 0));
+            localStorage.setItem(sk, JSON.stringify(sd));
+            if (cc) cc.textContent = sd.coins;
+          } catch (_) {}
+        }
+
+        // ---- 4. Visual Particle Storm (Gold/Stars) & Confetti ----
+        let fxRaf = null, fxStopAt = 0;
+        function startGoldStorm(ms) {
+          fxStopAt = Date.now() + ms;
+          fxCanvas.style.display = "block";
+          if (fxRaf) return;
+          const ctx = fxCanvas.getContext("2d");
+          let w = fxCanvas.width = window.innerWidth, h = fxCanvas.height = window.innerHeight;
+          const items = Array.from({ length: 55 }, () => ({
+            x: Math.random() * w, y: -40 - Math.random() * h,
+            vy: 160 + Math.random() * 220, vx: (Math.random() - 0.5) * 60,
+            ico: Math.random() > 0.35 ? "🪙" : "⭐", sz: 18 + Math.random() * 14
+          }));
+          let last = performance.now();
+          function tick(now) {
+            const dt = Math.min(0.05, (now - last) / 1000); last = now;
+            if (Date.now() > fxStopAt) { fxCanvas.style.display = "none"; fxRaf = null; return; }
+            if (w !== window.innerWidth || h !== window.innerHeight) { w = fxCanvas.width = window.innerWidth; h = fxCanvas.height = window.innerHeight; }
+            ctx.clearRect(0, 0, w, h);
+            for (const it of items) {
+              it.x += it.vx * dt; it.y += it.vy * dt;
+              if (it.y > h + 40) { it.y = -30; it.x = Math.random() * w; }
+              ctx.font = `${Math.round(it.sz)}px system-ui, sans-serif`;
+              ctx.fillText(it.ico, it.x, it.y);
+            }
+            fxRaf = requestAnimationFrame(tick);
+          }
+          fxRaf = requestAnimationFrame(tick);
+        }
+
+        function fireConfettiBurst() {
+          const c = document.getElementById("confettiCanvas");
+          if (!c) return;
+          const ctx = c.getContext("2d");
+          c.width = window.innerWidth; c.height = window.innerHeight; c.style.display = "block";
+          const cols = ["#f43f5e", "#fbbf24", "#22c55e", "#38bdf8", "#a855f7", "#ffffff"];
+          const pts = Array.from({ length: 90 }, () => ({
+            x: Math.random() * c.width, y: -20 - Math.random() * 150,
+            vx: (Math.random() - 0.5) * 5, vy: 3.5 + Math.random() * 5.5,
+            sz: 6 + Math.random() * 6, col: cols[Math.floor(Math.random() * cols.length)], r: Math.random() * 6
+          }));
+          let f = 0;
+          (function step() {
+            ctx.clearRect(0, 0, c.width, c.height);
+            for (const p of pts) {
+              p.x += p.vx; p.y += p.vy; p.r += 0.12;
+              ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+              ctx.fillStyle = p.col; ctx.fillRect(-p.sz / 2, -p.sz / 2, p.sz, p.sz * 0.6); ctx.restore();
+            }
+            if (++f < 150) requestAnimationFrame(step); else c.style.display = "none";
+          })();
+        }
+
+        function playAbuseFanfare() {
+          try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            const ac = new AC(); if (ac.state === "suspended") ac.resume().catch(() => {});
+            const now = ac.currentTime;
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+              const o = ac.createOscillator(), g = ac.createGain();
+              o.type = "triangle"; o.frequency.setValueAtTime(f, now + i * 0.08);
+              g.gain.setValueAtTime(0.001, now + i * 0.08);
+              g.gain.linearRampToValueAtTime(0.11, now + i * 0.08 + 0.02);
+              g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + 0.35);
+              o.connect(g); g.connect(ac.destination); o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.4);
+            });
+          } catch (_) {}
+        }
+
+        // ---- 5. Execute Admin Abuse Effect ----
+        let discoTimer = null, flipTimer = null, matrixTimer = null;
+        function runAbuseEffect(ev) {
+          if (!ev || !ev.type) return;
+          const by = ev.by || "Irfan";
+
+          if (ev.type === "coins") {
+            const amt = Number(ev.amount || 100);
+            giveExactCoins(amt);
+            fireConfettiBurst();
+            playAbuseFanfare();
+            showToast(`🪙 ADMIN ABUSE (${by}): +${amt} Hub Coins voor iedereen!`);
+          } else if (ev.type === "boost") {
+            const mins = Number(ev.amount || 10);
+            doubleBoostUntil = Date.now() + mins * 60000;
+            localStorage.setItem(BOOST_KEY, String(doubleBoostUntil));
+            fireConfettiBurst();
+            playAbuseFanfare();
+            showToast(`⚡ ${mins} MINUTEN 2X COINS BOOST GESTART!`);
+          } else if (ev.type === "wheelreset") {
+            localStorage.removeItem("irfanhub_wheel_day_v1");
+            const wb = document.getElementById("wheelBtn");
+            if (wb) wb.classList.add("ready");
+            fireConfettiBurst();
+            playAbuseFanfare();
+            showToast(`🎡 ${by} heeft het Rad gereset! Draai nu opnieuw!`);
+          } else if (ev.type === "disco") {
+            clearTimeout(discoTimer);
+            document.body.classList.add("abuse-disco");
+            fireConfettiBurst();
+            playAbuseFanfare();
+            showToast(`🪩 DISCO PARTY MODE door ${by}!`);
+            discoTimer = setTimeout(() => document.body.classList.remove("abuse-disco"), 20000);
+          } else if (ev.type === "flip") {
+            clearTimeout(flipTimer);
+            document.body.classList.add("abuse-flip");
+            showToast(`🙃 ZWAARTEKRACHT CHAOS door ${by}!`);
+            flipTimer = setTimeout(() => document.body.classList.remove("abuse-flip"), 12000);
+          } else if (ev.type === "matrix") {
+            clearTimeout(matrixTimer);
+            document.body.classList.add("abuse-matrix");
+            showToast(`🤖 MATRIX HACKER MODE door ${by}!`);
+            matrixTimer = setTimeout(() => document.body.classList.remove("abuse-matrix"), 15000);
+          } else if (ev.type === "goldstorm") {
+            startGoldStorm(20000);
+            playAbuseFanfare();
+            showToast(`✨ GOUDEN STERRENREGEN door ${by}!`);
+          } else if (ev.type === "shout") {
+            fireConfettiBurst();
+            playAbuseFanfare();
+            document.getElementById("abShoutTitle").textContent = `⚡ Bericht van ${by}`;
+            document.getElementById("abShoutMsg").textContent = ev.msg || "ADMIN ABUSE IS NU LIVE!";
+            document.getElementById("abuseShoutModal").classList.add("open");
+          } else if (ev.type === "stopall") {
+            clearTimeout(discoTimer); clearTimeout(flipTimer); clearTimeout(matrixTimer);
+            document.body.classList.remove("abuse-disco", "abuse-flip", "abuse-matrix");
+            fxStopAt = 0; doubleBoostUntil = 0;
+            localStorage.removeItem(BOOST_KEY);
+            showToast("🛑 Alle chaos gestopt door admin.");
+          }
+          renderBoostPill();
+        }
+
+        // ---- 6. Build Beheer Tab: ⚡ Admin Abuse ----
+        const CD_PRESETS = [
+          { id: "abuse",  badge: "⚡ ADMIN ABUSE",    title: "Admin Abuse begint over:",   color: "#ef4444" },
+          { id: "games",  badge: "🆕 NIEUWE GAMES",   title: "Nieuwe games komen over:",   color: "#22c55e" },
+          { id: "update", badge: "🎉 MEGA UPDATE",    title: "Grote update komt over:",    color: "#1f6fe5" },
+          { id: "code",   badge: "🎁 CODE DROP",      title: "Gratis cadeaucodes over:",   color: "#a855f7" },
+          { id: "event",  badge: "🔥 SPECIAAL EVENT", title: "Speciaal event begint over:", color: "#f59e0b" }
+        ];
+        let selCdPreset = CD_PRESETS[0];
+
+        const sideNav = document.querySelector(".admin-side");
+        const sideBottom = document.querySelector(".side-bottom");
+        const adminBody = document.querySelector(".admin-body");
+
+        if (sideNav && sideBottom && adminBody && !document.getElementById("side-adminabuse")) {
+          const sb = document.createElement("button");
+          sb.type = "button"; sb.className = "side-btn"; sb.id = "side-adminabuse";
+          sb.textContent = "⚡ Admin Abuse"; sb.onclick = () => openPanel("adminabuse");
+          sideNav.insertBefore(sb, sideBottom);
+
+          const sec = document.createElement("div");
+          sec.id = "sec-adminabuse"; sec.style.display = "none";
+          sec.innerHTML = `
+            <div class="box-card">
+              <h4>⏱️ Countdown Timer Instellen (Zichtbaar voor iedereen)</h4>
+              <p class="admin-note">Laat bezoekers zien over hoeveel uur/minuten er Admin Abuse of Nieuwe Games komen!</p>
+              <div class="ann-types" id="cdTypePicker"></div>
+              <div class="field">
+                <label for="cdTitleIn">Tekst op de countdown-balk</label>
+                <input type="text" id="cdTitleIn" maxlength="80" value="Admin Abuse begint over:" placeholder="Bijv. Nieuwe games komen over...">
+              </div>
+              <div class="inline-row" style="margin-bottom:10px;">
+                <label style="font-size:0.84rem;color:var(--muted);">Uur:<input type="number" id="cdHoursIn" value="0" min="0" max="99" style="width:70px;margin-left:5px;"></label>
+                <label style="font-size:0.84rem;color:var(--muted);">Min:<input type="number" id="cdMinsIn" value="5" min="0" max="59" style="width:70px;margin-left:5px;"></label>
+                <label style="font-size:0.84rem;color:var(--muted);">Sec:<input type="number" id="cdSecsIn" value="0" min="0" max="59" style="width:70px;margin-left:5px;"></label>
+              </div>
+              <div class="inline-row" style="margin-bottom:12px;">
+                <button type="button" class="btn sm" onclick="setCdQuick(0,1,0)">1m</button>
+                <button type="button" class="btn sm" onclick="setCdQuick(0,5,0)">5m</button>
+                <button type="button" class="btn sm" onclick="setCdQuick(0,15,0)">15m</button>
+                <button type="button" class="btn sm" onclick="setCdQuick(0,30,0)">30m</button>
+                <button type="button" class="btn sm" onclick="setCdQuick(1,0,0)">1 uur</button>
+                <button type="button" class="btn sm" onclick="setCdQuick(2,0,0)">2 uur</button>
+                <button type="button" class="btn sm" onclick="setCdQuick(5,0,0)">5 uur</button>
+                <button type="button" class="btn sm" onclick="setCdQuick(24,0,0)">24 uur</button>
+              </div>
+              <div class="field">
+                <label for="cdAutoAction">Wat gebeurt er automatisch als de teller op 00:00 staat?</label>
+                <select id="cdAutoAction">
+                  <option value="none">🔔 Alleen "NU LIVE!" + Confetti (ik klik zelf hieronder)</option>
+                  <option value="coins_100">🪙 Auto Muntenregen (+100 🪙 voor iedereen!)</option>
+                  <option value="coins_250">💰 Auto Mega Muntenregen (+250 🪙 voor iedereen!)</option>
+                  <option value="boost_15">⚡ Auto 2x Coins Boost (15 minuten)</option>
+                  <option value="disco">🪩 Auto Disco Party Mode (20s)</option>
+                  <option value="wheelreset">🎡 Auto Rad-Spin Reset voor iedereen</option>
+                  <option value="goldstorm">✨ Auto Gouden Sterrenregen (20s)</option>
+                </select>
+              </div>
+              <div class="inline-row">
+                <button type="button" class="btn pri" onclick="startHubCountdown()">⏱️ Countdown Starten</button>
+                <button type="button" class="btn danger" onclick="stopHubCountdown()">🛑 Countdown Stoppen</button>
+              </div>
+              <div id="cdAdminPreview" style="margin-top:10px;font-size:0.86rem;color:#93c5fd;"></div>
+            </div>
+
+            <div class="box-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+                <h4 style="margin:0;">⚡ Admin Abuse Knoppen (Direct uitvoeren!)</h4>
+                <button type="button" class="btn danger sm" onclick="fireAbuse('stopall')">🛑 Stop Alle Chaos</button>
+              </div>
+              <div class="abuse-grid">
+                <div class="abuse-card">
+                  <b>🪙 Mega Muntenregen</b>
+                  <small>Geef gratis Hub Coins aan iedereen + confetti</small>
+                  <div class="inline-row">
+                    <select id="abuseAmtSel" class="mini-select">
+                      <option value="50">+50 🪙</option>
+                      <option value="100" selected>+100 🪙</option>
+                      <option value="250">+250 🪙</option>
+                      <option value="500">+500 🪙</option>
+                    </select>
+                    <button type="button" class="btn pri" onclick="fireAbuse('coins', Number(document.getElementById('abuseAmtSel').value))">Verstuur!</button>
+                  </div>
+                </div>
+
+                <div class="abuse-card">
+                  <b>⚡ 2x Coins Boost</b>
+                  <small>Games &amp; Rad geven dubbele coins!</small>
+                  <div class="inline-row">
+                    <select id="abuseBoostDur" class="mini-select">
+                      <option value="10">10 min</option>
+                      <option value="30">30 min</option>
+                      <option value="60">1 uur</option>
+                    </select>
+                    <button type="button" class="btn pri" onclick="fireAbuse('boost', Number(document.getElementById('abuseBoostDur').value))">Start 2x!</button>
+                  </div>
+                </div>
+
+                <div class="abuse-card">
+                  <b>🎡 Rad-Spin Reset</b>
+                  <small>Iedereen mag het 🎡 Rad meteen nog een keer draaien!</small>
+                  <button type="button" class="btn white" onclick="fireAbuse('wheelreset')">Reset Rad voor iedereen</button>
+                </div>
+
+                <div class="abuse-card">
+                  <b>🎁 Snelle Cadeaucode</b>
+                  <small>Open Cadeaucodes met +200 🪙 klaar om te droppen!</small>
+                  <button type="button" class="btn white" onclick="quickDropCodeShortcut()">🎁 Open Code Dropper</button>
+                </div>
+
+                <div class="abuse-card">
+                  <b>🪩 Disco Party Mode (20s)</b>
+                  <small>Regenboog lichten + dansende game-tegels!</small>
+                  <button type="button" class="btn pri" onclick="fireAbuse('disco')">🪩 Start Disco!</button>
+                </div>
+
+                <div class="abuse-card">
+                  <b>🙃 Zwaartekracht Chaos (12s)</b>
+                  <small>Draait de site 180° ondersteboven voor bezoekers!</small>
+                  <button type="button" class="btn danger" onclick="fireAbuse('flip')">🙃 Draai Om!</button>
+                </div>
+
+                <div class="abuse-card">
+                  <b>🤖 Matrix Hacker Mode (15s)</b>
+                  <small>Geeft de hele website een groene hacker-gloed</small>
+                  <button type="button" class="btn" onclick="fireAbuse('matrix')">🤖 Matrix Aan</button>
+                </div>
+
+                <div class="abuse-card">
+                  <b>✨ Gouden Sterrenregen (20s)</b>
+                  <small>Laat gouden munten &amp; sterren door het scherm vallen</small>
+                  <button type="button" class="btn" onclick="fireAbuse('goldstorm')">✨ Start Regen</button>
+                </div>
+              </div>
+
+              <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+                <label style="display:block;font-size:0.86rem;margin-bottom:6px;font-weight:700;">📢 Mega Scherm Shoutout (Pop-up bij iedereen)</label>
+                <div class="inline-row">
+                  <input type="text" id="abuseShoutIn" maxlength="180" placeholder="Bijv. ADMIN ABUSE IS NU BEGONNEN!! 🔥">
+                  <button type="button" class="btn pri" onclick="fireAbuse('shout', 0, document.getElementById('abuseShoutIn').value)">📢 Stuur!</button>
+                </div>
+              </div>
+            </div>`;
+          adminBody.appendChild(sec);
+          SECTION_INFO.adminabuse = ["⚡ Admin Abuse & Countdown", "Stel timers in voor updates/events en start chaos voor iedereen!"];
+        }
+
+        function renderCdPresets() {
+          const box = document.getElementById("cdTypePicker");
+          if (!box) return;
+          box.innerHTML = CD_PRESETS.map(p =>
+            `<button type="button" class="ann-tbtn ${selCdPreset.id === p.id ? "active" : ""}" data-cdp="${p.id}">${p.badge}</button>`
+          ).join("");
+          box.querySelectorAll("[data-cdp]").forEach(b => {
+            b.onclick = () => {
+              selCdPreset = CD_PRESETS.find(x => x.id === b.dataset.cdp) || CD_PRESETS[0];
+              document.getElementById("cdTitleIn").value = selCdPreset.title;
+              renderCdPresets();
+            };
+          });
+        }
+
+        window.setCdQuick = (h, m, s) => {
+          document.getElementById("cdHoursIn").value = h;
+          document.getElementById("cdMinsIn").value = m;
+          document.getElementById("cdSecsIn").value = s;
+        };
+
+        window.startHubCountdown = async () => {
+          if (!isAdmin) return;
+          const h = Math.max(0, Number(document.getElementById("cdHoursIn").value) || 0);
+          const m = Math.max(0, Number(document.getElementById("cdMinsIn").value) || 0);
+          const s = Math.max(0, Number(document.getElementById("cdSecsIn").value) || 0);
+          const totalMs = (h * 3600 + m * 60 + s) * 1000;
+          if (totalMs < 5000) return alert("Kies minstens 5 seconden voor de countdown!");
+
+          const title = document.getElementById("cdTitleIn").value.trim() || selCdPreset.title;
+          const autoAction = document.getElementById("cdAutoAction").value;
+
+          activeCountdown = {
+            id: "cd_" + Date.now().toString(36),
+            badge: selCdPreset.badge,
+            color: selCdPreset.color,
+            title,
+            endAt: Date.now() + totalMs,
+            autoAction,
+            by: adminName || "Irfan"
+          };
+          localStorage.setItem(CD_KEY, JSON.stringify(activeCountdown));
+          logAction(`Countdown gestart: ${title}`);
+          renderCountdownTick();
+          renderAdminAbuseTab();
+          showToast("⏱️ Countdown staat nu live voor iedereen!");
+          if (CLOUD_ON) await pushCloudNow();
+        };
+
+        window.stopHubCountdown = async () => {
+          if (!isAdmin) return;
+          activeCountdown = null;
+          localStorage.removeItem(CD_KEY);
+          logAction("Countdown gestopt");
+          renderCountdownTick();
+          renderAdminAbuseTab();
+          showToast("🛑 Countdown gestopt.");
+          if (CLOUD_ON) await pushCloudNow();
+        };
+
+        window.fireAbuse = async (type, amount, msg) => {
+          if (!isAdmin) return;
+          if (type === "shout" && (!msg || !msg.trim())) return alert("Typ eerst een bericht voor de shoutout!");
+          const ev = {
+            id: "ab_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+            type, amount: amount || 0, msg: (msg || "").trim(), by: adminName || "Irfan", t: Date.now()
+          };
+          lastAbuseEvent = ev;
+          localStorage.setItem("irfanhub_seen_abuse_v1", ev.id);
+          runAbuseEffect(ev);
+          logAction(`Admin Abuse uitgevoerd: ${type}`);
+          if (type === "shout") document.getElementById("abuseShoutIn").value = "";
+          if (CLOUD_ON) await pushCloudNow();
+        };
+
+        window.quickDropCodeShortcut = () => {
+          openPanel("cadeaucodes");
+          setTimeout(() => {
+            const amt = document.getElementById("acAmtIn");
+            if (amt) amt.value = "200";
+          }, 80);
+        };
+
+        function renderAdminAbuseTab() {
+          renderCdPresets();
+          const pv = document.getElementById("cdAdminPreview");
+          if (pv) {
+            if (activeCountdown && activeCountdown.endAt > Date.now()) {
+              pv.textContent = `✅ Actieve countdown: "${activeCountdown.title}" (eindigt om ${new Date(activeCountdown.endAt).toLocaleTimeString("nl-NL")})`;
+            } else {
+              pv.textContent = "Geen actieve countdown op dit moment.";
+            }
+          }
+        }
+
+        // ---- 7. Live Countdown & 2x Boost Ticker ----
+        function formatClock(ms) {
+          const totalS = Math.max(0, Math.floor(ms / 1000));
+          const h = Math.floor(totalS / 3600);
+          const m = Math.floor((totalS % 3600) / 60);
+          const s = totalS % 60;
+          const pad = (x) => String(x).padStart(2, "0");
+          return h > 0
+            ? `<span class="cd-box">${pad(h)}u</span>:<span class="cd-box">${pad(m)}m</span>:<span class="cd-box">${pad(s)}s</span>`
+            : `<span class="cd-box">${pad(m)}m</span>:<span class="cd-box">${pad(s)}s</span>`;
+        }
+
+        function triggerCountdownFinish(cd) {
+          if (!cd || !cd.id) return;
+          if (localStorage.getItem("irfanhub_cd_done_v1") === cd.id) return;
+          localStorage.setItem("irfanhub_cd_done_v1", cd.id);
+
+          fireConfettiBurst();
+          playAbuseFanfare();
+
+          const act = cd.autoAction || "none";
+          if (act === "coins_100") runAbuseEffect({ type: "coins", amount: 100, by: cd.by });
+          else if (act === "coins_250") runAbuseEffect({ type: "coins", amount: 250, by: cd.by });
+          else if (act === "boost_15") runAbuseEffect({ type: "boost", amount: 15, by: cd.by });
+          else if (act === "disco") runAbuseEffect({ type: "disco", by: cd.by });
+          else if (act === "wheelreset") runAbuseEffect({ type: "wheelreset", by: cd.by });
+          else if (act === "goldstorm") runAbuseEffect({ type: "goldstorm", by: cd.by });
+          else showToast(`🔔 "${cd.title}" IS NU BEGONNEN!`);
+        }
+
+        function renderBoostPill() {
+          const el = document.getElementById("boostLivePill");
+          if (!el) return;
+          const rem = doubleBoostUntil - Date.now();
+          if (rem > 0) {
+            const m = Math.floor(rem / 60000), s = Math.floor((rem % 60000) / 1000);
+            el.classList.add("show");
+            el.textContent = `⚡ 2X COINS & REWARDS ACTIEF · Nog ${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}!`;
+          } else {
+            el.classList.remove("show");
+          }
+        }
+
+        function renderCountdownTick() {
+          renderBoostPill();
+          const bar = document.getElementById("countdownBar");
+          if (!bar) return;
+          if (!activeCountdown || !activeCountdown.endAt) {
+            bar.classList.remove("show");
+            return;
+          }
+
+          const diff = activeCountdown.endAt - Date.now();
+          // Verberg automatisch 90 seconden nadat timer is afgelopen
+          if (diff < -90000) {
+            bar.classList.remove("show");
+            return;
+          }
+
+          bar.classList.add("show");
+          const col = activeCountdown.color || "var(--acc)";
+          bar.style.borderColor = col;
+
+          if (diff <= 0) {
+            // Timer op 00:00!
+            triggerCountdownFinish(activeCountdown);
+            const adminBtn = isAdmin
+              ? `<button type="button" class="btn pri sm" onclick="openPanel('adminabuse')">⚡ Start Admin Abuse!</button>`
+              : "";
+            bar.innerHTML = `
+              <div class="cd-left">
+                <span class="cd-pill live-now">🔴 NU LIVE!</span>
+                <strong style="font-size:1rem;">${escapeHtml(activeCountdown.title.replace(/over:?$/i, ""))} IS BEGONNEN! 🎉</strong>
+              </div>
+              <div class="cd-left">${adminBtn}</div>`;
+          } else {
+            const adminBtns = isAdmin
+              ? `<button type="button" class="btn sm" onclick="openPanel('adminabuse')" title="Bewerk / Admin Abuse">⚡</button>`
+              : "";
+            bar.innerHTML = `
+              <div class="cd-left">
+                <span class="cd-pill" style="background:${escapeHtml(col)};">${escapeHtml(activeCountdown.badge || "⏱️ EVENT")}</span>
+                <strong style="font-size:0.98rem;">${escapeHtml(activeCountdown.title)}</strong>
+              </div>
+              <div class="cd-left">
+                <div class="cd-clock">${formatClock(diff)}</div>
+                ${adminBtns}
+              </div>`;
+          }
+        }
+
+        setInterval(renderCountdownTick, 1000);
+        renderCountdownTick();
+
+        // ---- 8. Hooks: openPanel + Cloud Sync ----
+        const _prevOpenAb = window.openPanel;
+        window.openPanel = function (section) {
+          if (!isAdmin) return openAuthModal();
+          if (section === "adminabuse") {
+            document.getElementById("adminPanelModal").classList.add("open");
+            document.getElementById("panelHeading").textContent = SECTION_INFO.adminabuse[0];
+            document.getElementById("panelSub").textContent = SECTION_INFO.adminabuse[1];
+            document.querySelectorAll(".admin-body > div[id^='sec-']").forEach(el => {
+              el.style.display = el.id === "sec-adminabuse" ? "block" : "none";
+            });
+            document.querySelectorAll(".admin-side .side-btn[id^='side-']").forEach(el => {
+              el.classList.toggle("active", el.id === "side-adminabuse");
+            });
+            renderAdminAbuseTab();
+            const body = document.querySelector(".admin-body");
+            if (body) body.scrollTop = 0;
+            return;
+          }
+          const sa = document.getElementById("sec-adminabuse"), sba = document.getElementById("side-adminabuse");
+          if (sa) sa.style.display = "none";
+          if (sba) sba.classList.remove("active");
+          _prevOpenAb.apply(this, arguments);
+        };
+
+        const _prevBuildAb = window.buildPublicState;
+        window.buildPublicState = function () {
+          const stObj = _prevBuildAb ? _prevBuildAb() : {};
+          stObj.countdown = activeCountdown;
+          if (doubleBoostUntil > Date.now()) stObj.doubleBoostUntil = doubleBoostUntil;
+          if (lastAbuseEvent && (Date.now() - lastAbuseEvent.t < 90000)) stObj.abuseEvent = lastAbuseEvent;
+          return stObj;
+        };
+
+        const _prevApplyAb = window.applyCloudState;
+        window.applyCloudState = function (d) {
+          if (_prevApplyAb) _prevApplyAb(d);
+          if (!d) return;
+
+          if (d.countdown !== undefined) {
+            activeCountdown = d.countdown;
+            if (activeCountdown) localStorage.setItem(CD_KEY, JSON.stringify(activeCountdown));
+            else localStorage.removeItem(CD_KEY);
+            renderCountdownTick();
+          }
+
+          if (d.doubleBoostUntil && Number(d.doubleBoostUntil) > Date.now()) {
+            doubleBoostUntil = Number(d.doubleBoostUntil);
+            localStorage.setItem(BOOST_KEY, String(doubleBoostUntil));
+            renderBoostPill();
+          } else if (d.updated && !d.doubleBoostUntil) {
+            doubleBoostUntil = 0;
+            localStorage.removeItem(BOOST_KEY);
+            renderBoostPill();
+          }
+
+          const ev = d.abuseEvent;
+          if (ev && ev.id && (Date.now() - ev.t < 90000) && localStorage.getItem("irfanhub_seen_abuse_v1") !== ev.id) {
+            localStorage.setItem("irfanhub_seen_abuse_v1", ev.id);
+            runAbuseEffect(ev);
+          }
+        };
+      } catch (err) {
+        console.error("Admin Abuse & Countdown fout:", err);
+      }
+    })();
+  </script>
 </body>
 </html>
