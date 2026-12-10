@@ -5499,7 +5499,7 @@
         passGate.innerHTML = `<div class="dialog" style="max-width:390px;text-align:center;">
           <h3>🔑 Toegangscode vereist</h3>
           <p style="color:var(--muted);font-size:0.9rem;margin-bottom:14px;">Voer de toegangscode in om IrfanGames Hub te openen.</p>
-          <input type="password" id="sitePassIn" placeholder="Code..." style="width:100%;background:#050914;color:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:10px;outline:none;">
+          <input type="password" id="sitePassIn" autocomplete="new-password" placeholder="Code..." style="width:100%;background:#050914;color:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:10px;outline:none;">
           <div id="sitePassErr" style="color:#f87171;font-size:0.84rem;margin-bottom:10px;display:none;">Verkeerde code!</div>
           <button type="button" class="btn pri" style="width:100%;" id="sitePassSubmit">Openen</button>
         </div>`;
@@ -6642,7 +6642,7 @@
             </div>
             <p class="admin-note">Heb je een geheime code gekregen van Irfan? Vul hem hieronder in!</p>
             <div class="field">
-              <input type="text" id="redeemInput" placeholder="Bijv. IRFAN-50" style="text-align:center;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;">
+              <input type="text" id="redeemInput" placeholder="Bijv. IRFAN-50" autocomplete="one-time-code" autocorrect="off" spellcheck="false" style="text-align:center;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;">
             </div>
             <button type="button" class="btn pri" id="redeemSubmitBtn" style="width:100%;padding:12px;">✨ Code Inwisselen</button>
             <div id="redeemMsg" style="margin-top:12px;font-weight:700;min-height:22px;"></div>
@@ -6760,9 +6760,9 @@
               <h4>🎁 Admin Abuse · Nieuwe Code Maken &amp; Versturen</h4>
               <p class="admin-note">Maak een code en stuur hem naar <b>iedereen</b> (verschijnt 30s met kopieer-knop) of klik een speler hieronder aan!</p>
               <div class="inline-row" style="margin-bottom:10px;">
-                <input type="text" id="acCodeIn" placeholder="Code (bijv. IRFAN100)" style="text-transform:uppercase;font-weight:800;">
+                <input type="search" id="acCodeIn" placeholder="Code (bijv. IRFAN100)" autocomplete="one-time-code" autocorrect="off" spellcheck="false" style="text-transform:uppercase;font-weight:800;">
                 <button type="button" class="btn" id="acGenBtn">🎲 Maak code</button>
-                <input type="number" id="acAmtIn" value="100" min="5" max="5000" style="max-width:110px;" title="Aantal Hub Coins">
+                <input type="number" id="acAmtIn" value="100" min="1" max="5000" autocomplete="off" style="max-width:110px;" title="Aantal Hub Coins">
                 <span>🪙</span>
               </div>
               <div class="inline-row">
@@ -6812,6 +6812,7 @@
             liveCodes = liveCodes.slice(0, 25);
             localStorage.setItem(CODES_KEY, JSON.stringify(liveCodes));
 
+            localStorage.setItem("irfanhub_seen_drop_v1", entry.id);
             lastCodeDrop = entry;
             logAction(targetVid ? `Code ${code} (+${amount} 🪙) gestuurd naar ${targetName}` : `Admin Abuse code ${code} (+${amount} 🪙) gestuurd naar iedereen`);
             show30sCodeBanner(entry);
