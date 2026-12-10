@@ -7791,5 +7791,665 @@ petNameEl.onblur = () => {
       }
     })();
   </script>
+  <script>
+    // ===== #32 #33 #34 #35 ADMIN CHAOS EVENTS (MET NL UITLEG) + #40 ADMIN-ONLY VERIFIED BADGE =====
+    (() => {
+      try {
+        const VER_KEY = "irfanhub_verified_v1";
+        let verifiedMap = readJson(VER_KEY, {});
+        let lastChaosEvent = null;
+
+        // ---- 1. CSS ----
+        const st = document.createElement("style");
+        st.textContent = `
+          /* #40 Alleen zichtbaar voor Admins */
+          .admin-ver-badge {
+            display: none; position: absolute; bottom: 38px; right: 6px; z-index: 6;
+            padding: 3px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 800;
+            pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,0.7);
+          }
+          body.admin-unlocked .admin-ver-badge { display: inline-flex; align-items: center; gap: 3px; }
+          .ver-ok  { background: rgba(16, 185, 129, 0.92); color: #fff; border: 1px solid #6ee7b7; }
+          .ver-tab { background: rgba(245, 158, 11, 0.92); color: #1a1002; border: 1px solid #fde68a; }
+
+          .chaos-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 8px; }
+          @media (max-width: 580px) { .chaos-grid { grid-template-columns: 1fr; } }
+          .chaos-card {
+            background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+            border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+          }
+          .chaos-card b { font-size: 0.94rem; }
+          .chaos-card small { color: var(--muted); font-size: 0.78rem; line-height: 1.35; }
+
+          /* #32 Vallende Munten Layer */
+          #coinCatchLayer {
+            display: none; position: fixed; inset: 0; z-index: 255; pointer-events: none; overflow: hidden;
+          }
+          #coinCatchBanner {
+            position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 258;
+            background: rgba(10, 15, 32, 0.95); border: 2px solid #fbbf24; border-radius: 999px;
+            padding: 10px 20px; color: #fde68a; font-weight: 800; font-size: 0.95rem;
+            box-shadow: 0 12px 36px rgba(0,0,0,0.75); text-align: center; pointer-events: auto;
+            white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis;
+          }
+          .fall-coin {
+            position: fixed; top: -60px; pointer-events: auto; cursor: pointer; user-select: none;
+            font-size: 2.3rem; background: none; border: none; padding: 6px;
+            filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.8));
+            transition: transform 0.1s;
+          }
+          .fall-coin:active { transform: scale(1.35); }
+          .coin-pop-txt {
+            position: fixed; z-index: 259; pointer-events: none; font-weight: 900; font-size: 1.15rem;
+            color: #4ade80; text-shadow: 0 2px 8px #000; animation: coinFloatUp 0.75s ease-out forwards;
+          }
+          @keyframes coinFloatUp { to { transform: translateY(-48px) scale(1.2); opacity: 0; } }
+
+          /* #33 Fake Hack Overlay */
+          #hackTakeover {
+            display: none; position: fixed; inset: 0; z-index: 270;
+            background: radial-gradient(circle at center, #03190c 0%, #010503 100%);
+            align-items: center; justify-content: center; padding: 20px;
+          }
+          #hackTakeover.open { display: flex; }
+          .hack-box {
+            width: min(560px, 100%); background: rgba(2, 12, 6, 0.95);
+            border: 2px solid #22c55e; border-radius: 20px; padding: 24px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #4ade80;
+            box-shadow: 0 0 60px rgba(34, 197, 94, 0.35);
+            animation: hackGlitch 0.18s infinite alternate;
+          }
+          @keyframes hackGlitch {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(1.5px, -1px); }
+          }
+
+          /* #34 Floor is Lava */
+          #lavaOverlay {
+            display: none; position: fixed; inset: 0; z-index: 256; pointer-events: none;
+          }
+          #lavaOverlay.open { display: block; }
+          .lava-sea {
+            position: fixed; left: 0; right: 0; bottom: 0; height: 22vh;
+            background: linear-gradient(180deg, rgba(249,115,22,0.15), rgba(239,68,68,0.88) 38%, #991b1b 100%);
+            box-shadow: 0 -18px 50px rgba(239, 68, 68, 0.75);
+            animation: lavaWave 1.4s ease-in-out infinite alternate;
+          }
+          @keyframes lavaWave { from { height: 20vh; } to { height: 26vh; } }
+          .lava-card {
+            position: fixed; left: 50%; bottom: 10vh; transform: translateX(-50%); z-index: 257;
+            pointer-events: auto; width: min(440px, calc(100vw - 28px)); text-align: center;
+            background: rgba(15, 10, 12, 0.95); border: 2px solid #f97316; border-radius: 22px; padding: 18px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.85);
+          }
+
+          /* #35 Earthquake / Blur / Mirror (Admin panel blijft veilig & klikbaar!) */
+          body.chaos-quake .wrap { animation: chaosQuake 0.12s infinite !important; }
+          @keyframes chaosQuake {
+            0%   { transform: translate(0, 0) rotate(0deg); }
+            25%  { transform: translate(-7px, 5px) rotate(-0.6deg); }
+            50%  { transform: translate(7px, -4px) rotate(0.6deg); }
+            75%  { transform: translate(-5px, -5px) rotate(-0.4deg); }
+            100% { transform: translate(5px, 4px) rotate(0.4deg); }
+          }
+          body.chaos-blur .wrap   { filter: blur(4px); transition: filter 0.4s; }
+          body.chaos-mirror .wrap { transform: scaleX(-1); transition: transform 0.6s; }
+
+          #chaosTopBanner {
+            display: none; position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 258;
+            background: rgba(15, 23, 42, 0.95); border: 2px solid #f43f5e; border-radius: 999px;
+            padding: 10px 20px; color: #fff; font-weight: 800; font-size: 0.95rem;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.75); text-align: center; max-width: calc(100vw - 24px);
+          }
+          #chaosExplainModal { z-index: 280; }
+        `;
+        document.head.appendChild(st);
+
+        // ---- 2. Helper Functies ----
+        function giveCoins(n) {
+          if (typeof window.addHubCoins === "function") {
+            window.addHubCoins(n);
+            return;
+          }
+          try {
+            const cc = document.getElementById("coinCount");
+            if (cc && cc.textContent === "∞") return;
+            const sk = "irfanhub_shop_v1", sd = JSON.parse(localStorage.getItem(sk) || "{}");
+            sd.coins = Math.max(0, (Number(sd.coins) || 50) + Number(n || 0));
+            localStorage.setItem(sk, JSON.stringify(sd));
+            if (cc) cc.textContent = sd.coins;
+          } catch (_) {}
+        }
+
+        function playFxTone(freq, dur, type = "sine") {
+          try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            const ac = new AC(); if (ac.state === "suspended") ac.resume().catch(() => {});
+            const o = ac.createOscillator(), g = ac.createGain(), now = ac.currentTime;
+            o.type = type; o.frequency.setValueAtTime(freq, now);
+            o.frequency.exponentialRampToValueAtTime(freq * 1.4, now + dur);
+            g.gain.setValueAtTime(0.09, now); g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + dur + 0.02);
+          } catch (_) {}
+        }
+
+        function launchConfetti() {
+          const c = document.getElementById("confettiCanvas");
+          if (!c) return;
+          const ctx = c.getContext("2d");
+          c.width = window.innerWidth; c.height = window.innerHeight; c.style.display = "block";
+          const cols = ["#f43f5e", "#fbbf24", "#22c55e", "#38bdf8", "#a855f7", "#ffffff"];
+          const pts = Array.from({ length: 85 }, () => ({
+            x: Math.random() * c.width, y: -20 - Math.random() * 140,
+            vx: (Math.random() - 0.5) * 5, vy: 3 + Math.random() * 5,
+            sz: 6 + Math.random() * 6, col: cols[Math.floor(Math.random() * cols.length)], r: Math.random() * 6
+          }));
+          let f = 0;
+          (function step() {
+            ctx.clearRect(0, 0, c.width, c.height);
+            for (const p of pts) {
+              p.x += p.vx; p.y += p.vy; p.r += 0.1;
+              ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+              ctx.fillStyle = p.col; ctx.fillRect(-p.sz / 2, -p.sz / 2, p.sz, p.sz * 0.6); ctx.restore();
+            }
+            if (++f < 140) requestAnimationFrame(step); else c.style.display = "none";
+          })();
+        }
+
+        // ---- 3. DOM Overlays voor #32, #33, #34, #35 + NL Uitleg Modal ----
+        const catchLayer = document.createElement("div");
+        catchLayer.id = "coinCatchLayer";
+        catchLayer.innerHTML = `<div id="coinCatchBanner"></div>`;
+        document.body.appendChild(catchLayer);
+
+        const hackEl = document.createElement("div");
+        hackEl.id = "hackTakeover";
+        hackEl.innerHTML = `<div class="hack-box" id="hackBox"></div>`;
+        document.body.appendChild(hackEl);
+
+        const lavaEl = document.createElement("div");
+        lavaEl.id = "lavaOverlay";
+        lavaEl.innerHTML = `<div class="lava-sea"></div><div class="lava-card" id="lavaCard"></div>`;
+        document.body.appendChild(lavaEl);
+
+        const topBan = document.createElement("div");
+        topBan.id = "chaosTopBanner";
+        document.body.appendChild(topBan);
+
+        const exModal = document.createElement("div");
+        exModal.className = "overlay"; exModal.id = "chaosExplainModal";
+        exModal.onclick = (e) => { if (e.target === exModal) exModal.classList.remove("open"); };
+        exModal.innerHTML = `
+          <div class="dialog" style="max-width:460px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <h3 style="margin:0;" id="exTitle">Uitleg</h3>
+              <button type="button" class="admin-x" onclick="document.getElementById('chaosExplainModal').classList.remove('open')">✕</button>
+            </div>
+            <div class="box-card" style="margin-bottom:12px;">
+              <h4 style="color:#93c5fd;">🇳🇱 Wat doet dit?</h4>
+              <p id="exWhat" style="font-size:0.92rem;line-height:1.5;color:#e2e8f0;margin-bottom:10px;"></p>
+              <h4 style="color:#6ee7b7;">🎮 Wat moeten spelers doen?</h4>
+              <p id="exTodo" style="font-size:0.92rem;line-height:1.5;color:#e2e8f0;"></p>
+            </div>
+            <div class="dialog-actions">
+              <button type="button" class="btn" onclick="document.getElementById('chaosExplainModal').classList.remove('open')">Sluiten</button>
+              <button type="button" class="btn pri" id="exGoBtn">⚡ Start Nu voor Iedereen!</button>
+            </div>
+          </div>`;
+        document.body.appendChild(exModal);
+
+        // ---- 4. Uitvoeren van Events (#32, #33, #34, #35) ----
+        let catchTimer = null, catchSpawnTimer = null;
+        function startCatchCoinsEvent(by) {
+          clearInterval(catchTimer); clearInterval(catchSpawnTimer);
+          catchLayer.querySelectorAll(".fall-coin").forEach(n => n.remove());
+          catchLayer.style.display = "block";
+          let left = 20, totalCaught = 0;
+          const ban = document.getElementById("coinCatchBanner");
+          const updateBan = () => {
+            ban.textContent = `🪙 VANG DE MUNTEN! Klik op vallende munten & diamanten (${left}s) · Gevangen: +${totalCaught} 🪙`;
+          };
+          updateBan();
+
+          function spawnOne() {
+            if (left <= 0) return;
+            const isDia = Math.random() < 0.22;
+            const val = isDia ? 15 : 5;
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "fall-coin";
+            b.textContent = isDia ? "💎" : "🪙";
+            const startX = 20 + Math.random() * Math.max(60, window.innerWidth - 70);
+            b.style.left = startX + "px";
+            let y = -50;
+            const spd = 170 + Math.random() * 190;
+            catchLayer.appendChild(b);
+
+            let alive = true;
+            b.onclick = (e) => {
+              e.stopPropagation();
+              if (!alive) return;
+              alive = false;
+              totalCaught += val;
+              giveCoins(val);
+              updateBan();
+              playFxTone(isDia ? 880 : 660, 0.12);
+              const pop = document.createElement("div");
+              pop.className = "coin-pop-txt";
+              pop.textContent = `+${val} 🪙`;
+              pop.style.left = (e.clientX - 15) + "px";
+              pop.style.top = (e.clientY - 20) + "px";
+              document.body.appendChild(pop);
+              setTimeout(() => pop.remove(), 750);
+              b.remove();
+            };
+
+            let last = performance.now();
+            function fall(now) {
+              if (!alive) return;
+              const dt = Math.min(0.05, (now - last) / 1000); last = now;
+              y += spd * dt;
+              b.style.top = y + "px";
+              if (y > window.innerHeight + 60) { alive = false; b.remove(); return; }
+              requestAnimationFrame(fall);
+            }
+            requestAnimationFrame(fall);
+          }
+
+          catchSpawnTimer = setInterval(spawnOne, 320);
+          spawnOne(); spawnOne();
+
+          catchTimer = setInterval(() => {
+            left--;
+            updateBan();
+            if (left <= 0) {
+              clearInterval(catchTimer); clearInterval(catchSpawnTimer);
+              catchLayer.style.display = "none";
+              catchLayer.querySelectorAll(".fall-coin").forEach(n => n.remove());
+              showToast(`🪙 Afgelopen! Je hebt +${totalCaught} Hub Coins gevangen!`);
+            }
+          }, 1000);
+        }
+
+        let hackTimer = null;
+        function startFakeHackEvent(by) {
+          clearInterval(hackTimer);
+          const box = document.getElementById("hackBox");
+          hackEl.classList.add("open");
+          const lines = [
+            "> WAARSCHUWING: ONBEKENDE TOEGANG GEDETECTEERD...",
+            `> SYSTEEM OVERGENOMEN DOOR ${String(by || "IRFAN").toUpperCase()} 👑`,
+            "> WAT MOET JE DOEN? Blijf rustig wachten tot het aftellen klaar is...",
+            "> GEHEIME KLUIZEN WORDEN GEOPEND...",
+            "> KLAAR! IEDEREEN KRIJGT +100 HUB COINS! 🎉"
+          ];
+          let step = 0, sec = 10;
+          function renderHack() {
+            const shown = lines.slice(0, Math.min(lines.length, step + 1)).map(l => `<div style="margin-bottom:8px;">${escapeHtml(l)}</div>`).join("");
+            box.innerHTML = `
+              <div style="font-size:1.25rem;font-weight:900;margin-bottom:14px;color:#fff;">⚠️ SYSTEEM OVERGENOMEN!</div>
+              ${shown}
+              <div style="margin-top:16px;color:#86efac;font-weight:700;">⏳ Ontgrendelen over ${sec} seconden...</div>`;
+          }
+          renderHack();
+          playFxTone(190, 0.35, "sawtooth");
+
+          hackTimer = setInterval(() => {
+            sec--;
+            step++;
+            renderHack();
+            if (sec <= 0) {
+              clearInterval(hackTimer);
+              hackEl.classList.remove("open");
+              giveCoins(100);
+              launchConfetti();
+              playFxTone(523, 0.25, "triangle");
+              showToast(`💻 Fake Hack voorbij! +100 🪙 cadeau van ${by || "Irfan"}!`);
+            }
+          }, 1000);
+        }
+
+        let lavaTimer = null;
+        function startLavaEvent(by) {
+          clearInterval(lavaTimer);
+          lavaEl.classList.add("open");
+          const card = document.getElementById("lavaCard");
+          let sec = 15, jumped = false;
+
+          function drawLava() {
+            if (jumped) {
+              card.innerHTML = `
+                <div style="font-size:2.2rem;">😎✅</div>
+                <h3 style="color:#4ade80;margin:6px 0;">VEILIG GESPRONGEN!</h3>
+                <p style="color:#e2e8f0;font-size:0.95rem;">Je hebt de lava overleefd en <b>+75 🪙</b> verdiend!</p>`;
+              return;
+            }
+            card.innerHTML = `
+              <h3 style="color:#fb923c;margin-bottom:6px;">🌋 DE VLOER IS LAVA!</h3>
+              <p style="color:#e2e8f0;font-size:0.92rem;margin-bottom:14px;">
+                Wat moet je doen? Klik snel op <b>IK SPRING!</b> voordat de timer op 0 staat en win <b>+75 🪙</b>!
+              </p>
+              <button type="button" class="btn pri" id="lavaJumpBtn" style="width:100%;padding:13px;font-size:1.08rem;background:linear-gradient(135deg,#f97316,#ef4444);">
+                🦘 IK SPRING! (${sec}s)
+              </button>`;
+            document.getElementById("lavaJumpBtn").onclick = () => {
+              if (jumped) return;
+              jumped = true;
+              giveCoins(75);
+              launchConfetti();
+              playFxTone(620, 0.18, "triangle");
+              drawLava();
+              setTimeout(() => { clearInterval(lavaTimer); lavaEl.classList.remove("open"); }, 2200);
+            };
+          }
+          drawLava();
+
+          lavaTimer = setInterval(() => {
+            sec--;
+            if (sec <= 0) {
+              clearInterval(lavaTimer);
+              lavaEl.classList.remove("open");
+              if (!jumped) showToast("🌋 Oeps! De lava is weer weggetrokken!");
+            } else if (!jumped) {
+              const btn = document.getElementById("lavaJumpBtn");
+              if (btn) btn.textContent = `🦘 IK SPRING! (${sec}s)`;
+            }
+          }, 1000);
+        }
+
+        let trollTimer = null;
+        function startTrollEvent(mode, by) {
+          clearTimeout(trollTimer);
+          document.body.classList.remove("chaos-quake", "chaos-blur", "chaos-mirror");
+          const labels = {
+            quake:  `🌋 AARDBEVING door ${by}! Houd je scherm vast — stopt over 10 seconden!`,
+            blur:   `😵 WAZIG SCHERM door ${by}! Wie heeft zijn bril laten vallen? Stopt over 8 seconden!`,
+            mirror: `🪞 SPIEGELSCHRIFT door ${by}! Alles staat in spiegelbeeld — stopt over 10 seconden!`
+          };
+          const cls = mode === "blur" ? "chaos-blur" : (mode === "mirror" ? "chaos-mirror" : "chaos-quake");
+          const dur = mode === "blur" ? 8000 : 10000;
+          document.body.classList.add(cls);
+          topBan.textContent = labels[mode] || labels.quake;
+          topBan.style.display = "block";
+          playFxTone(150, 0.3, "sawtooth");
+
+          trollTimer = setTimeout(() => {
+            document.body.classList.remove("chaos-quake", "chaos-blur", "chaos-mirror");
+            topBan.style.display = "none";
+          }, dur);
+        }
+
+        function stopAllChaos2() {
+          clearInterval(catchTimer); clearInterval(catchSpawnTimer);
+          clearInterval(hackTimer); clearInterval(lavaTimer); clearTimeout(trollTimer);
+          catchLayer.style.display = "none";
+          catchLayer.querySelectorAll(".fall-coin").forEach(n => n.remove());
+          hackEl.classList.remove("open");
+          lavaEl.classList.remove("open");
+          topBan.style.display = "none";
+          document.body.classList.remove("chaos-quake", "chaos-blur", "chaos-mirror");
+        }
+
+        function runChaosEvent(ev) {
+          if (!ev || !ev.type) return;
+          if (ev.type === "catch") startCatchCoinsEvent(ev.by);
+          else if (ev.type === "hack") startFakeHackEvent(ev.by);
+          else if (ev.type === "lava") startLavaEvent(ev.by);
+          else if (ev.type === "quake" || ev.type === "blur" || ev.type === "mirror") startTrollEvent(ev.type, ev.by);
+          else if (ev.type === "stop") { stopAllChaos2(); showToast("🛑 Chaos gestopt door Admin."); }
+        }
+
+        // ---- 5. Dutch Explain Modal + Launch ----
+        const EXPLAINS = {
+          catch: {
+            title: "🪙 Vang de Vallende Munten! (#32)",
+            what: "Voor 20 seconden regenen er gouden munten (+5 🪙) en zeldzame diamanten (+15 🪙) over het scherm van alle bezoekers.",
+            todo: "Bezoekers moeten zo snel mogelijk op de vallende munten en diamanten klikken om ze te vangen en gratis Hub Coins te verdienen!"
+          },
+          hack: {
+            title: "💻 Fake 'Systeem Overgenomen' (#33)",
+            what: "Het scherm van iedereen verandert 10 seconden lang in een spannend hacker-scherm ('SYSTEEM OVERGENOMEN DOOR IRFAN'), en daarna ontploft er confetti + krijgt iedereen +100 🪙!",
+            todo: "Spelers hoeven alleen 10 seconden te wachten tot het aftellen klaar is om hun geheime beloning van +100 Hub Coins te krijgen."
+          },
+          lava: {
+            title: "🌋 De Vloer is Lava! (#34)",
+            what: "Onderaan ieders scherm stijgt gloeiende lava op met een timer van 15 seconden.",
+            todo: "Spelers moeten binnen 15 seconden op de grote oranje knop '🦘 IK SPRING!' klikken om de lava te overleven en +75 🪙 te winnen!"
+          },
+          quake: {
+            title: "🌋 Aardbeving Troll (#35)",
+            what: "De hele website begint 10 seconden lang wild te trillen als een echte aardbeving (jouw Beheer-paneel blijft zelf stil zodat jij alles kunt blijven aanklikken).",
+            todo: "Bezoekers zien een melding bovenaan en moeten even volhouden tot de aardbeving na 10 seconden stopt!"
+          },
+          blur: {
+            title: "😵 Wazig Scherm Troll (#35)",
+            what: "De hele website wordt 8 seconden lang wazig (blur) voor de lol (jouw Beheer-paneel blijft scherp).",
+            todo: "Bezoekers krijgen een grappige melding bovenaan en zien alles na 8 seconden vanzelf weer scherp."
+          },
+          mirror: {
+            title: "🪞 Spiegelschrift Troll (#35)",
+            what: "De hele homepage wordt 10 seconden lang in spiegelbeeld gezet!",
+            todo: "Bezoekers zien alles achterstevoren tot het over 10 seconden automatisch weer normaal wordt."
+          },
+          verifiedInfo: {
+            title: "✅ Alleen-Admin Geverifieerd Badge (#40)",
+            what: "Hiermee kun jij bij 'Apps & games' elke game markeren als '✅ Getest' (werkt goed in de hub) of '⚠️ Tabblad' (opent beter in nieuw tabblad). Gewone bezoekers zien deze badge NIET — hij is alleen voor jou en andere admins!",
+            todo: "Ga naar Beheer → Apps & games en kies naast een game '✅ Getest' of '⚠️ Tabblad'. Als je bent uitgelogd als admin, verdwijnen de badges vanzelf."
+          }
+        };
+
+        window.explainAndLaunchChaos = function (type) {
+          if (!isAdmin) return openAuthModal();
+          const info = EXPLAINS[type];
+          if (!info) return;
+          document.getElementById("exTitle").textContent = info.title;
+          document.getElementById("exWhat").textContent = info.what;
+          document.getElementById("exTodo").textContent = info.todo;
+          const goBtn = document.getElementById("exGoBtn");
+
+          if (type === "verifiedInfo") {
+            goBtn.textContent = "📂 Ga naar Apps & games";
+            goBtn.onclick = () => {
+              exModal.classList.remove("open");
+              openPanel("apps");
+            };
+          } else {
+            goBtn.textContent = "⚡ Start Nu voor Iedereen!";
+            goBtn.onclick = async () => {
+              exModal.classList.remove("open");
+              const ev = {
+                id: "ch_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+                type, by: adminName || "Irfan", t: Date.now()
+              };
+              lastChaosEvent = ev;
+              localStorage.setItem("irfanhub_seen_chaos_v1", ev.id);
+              runChaosEvent(ev);
+              logAction(`Admin Chaos gestart: ${info.title}`);
+              if (CLOUD_ON) await pushCloudNow();
+            };
+          }
+          exModal.classList.add("open");
+        };
+
+        window.stopAllChaosRemote = async function () {
+          if (!isAdmin) return;
+          const ev = { id: "ch_" + Date.now().toString(36), type: "stop", by: adminName || "Irfan", t: Date.now() };
+          lastChaosEvent = ev;
+          localStorage.setItem("irfanhub_seen_chaos_v1", ev.id);
+          runChaosEvent(ev);
+          if (CLOUD_ON) await pushCloudNow();
+        };
+
+        // ---- 6. Voeg kaarten toe aan Beheer (⚡ Admin Chaos tab) ----
+        const sideNav = document.querySelector(".admin-side");
+        const sideBottom = document.querySelector(".side-bottom");
+        const adminBody = document.querySelector(".admin-body");
+
+        let targetSec = document.getElementById("sec-adminabuse");
+        if (!targetSec && sideNav && sideBottom && adminBody) {
+          const sb = document.createElement("button");
+          sb.type = "button"; sb.className = "side-btn"; sb.id = "side-adminabuse";
+          sb.textContent = "⚡ Admin Abuse"; sb.onclick = () => openPanel("adminabuse");
+          sideNav.insertBefore(sb, sideBottom);
+
+          targetSec = document.createElement("div");
+          targetSec.id = "sec-adminabuse"; targetSec.style.display = "none";
+          adminBody.appendChild(targetSec);
+          SECTION_INFO.adminabuse = ["⚡ Admin Abuse & Chaos", "Klik op een knop voor Nederlandse uitleg en start direct voor iedereen!"];
+        }
+
+        if (targetSec && !document.getElementById("chaosEventsBox")) {
+          const card = document.createElement("div");
+          card.id = "chaosEventsBox"; card.className = "box-card";
+          card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+              <h4 style="margin:0;">⚡ Extra Admin Abuse Events (Klik voor NL uitleg!)</h4>
+              <button type="button" class="btn danger sm" onclick="stopAllChaosRemote()">🛑 Stop Chaos</button>
+            </div>
+            <p class="admin-note" style="margin-bottom:8px;">Klik op een knop hieronder: je krijgt eerst in het Nederlands te zien wat er gebeurt en wat spelers moeten doen!</p>
+            <div class="chaos-grid">
+              <div class="chaos-card">
+                <b>🪙 Vang de Vallende Munten! (#32)</b>
+                <small>20s lang klikbare munten &amp; diamanten uit de lucht</small>
+                <button type="button" class="btn pri" onclick="explainAndLaunchChaos('catch')">❓ Uitleg &amp; Start</button>
+              </div>
+              <div class="chaos-card">
+                <b>💻 Fake "Systeem Overgenomen" (#33)</b>
+                <small>Spannend glitch-scherm + confetti + +100 🪙 cadeau</small>
+                <button type="button" class="btn pri" onclick="explainAndLaunchChaos('hack')">❓ Uitleg &amp; Start</button>
+              </div>
+              <div class="chaos-card">
+                <b>🌋 De Vloer is Lava! (#34)</b>
+                <small>15s mini-game: snel op SPRING klikken voor +75 🪙</small>
+                <button type="button" class="btn pri" onclick="explainAndLaunchChaos('lava')">❓ Uitleg &amp; Start</button>
+              </div>
+              <div class="chaos-card">
+                <b>🌋 Aardbeving / Blur / Spiegel (#35)</b>
+                <small>Grappige scherm-trolls (jij houdt zelf controle)</small>
+                <div class="inline-row">
+                  <button type="button" class="btn danger" onclick="explainAndLaunchChaos('quake')">🌋 Trillen</button>
+                  <button type="button" class="btn" onclick="explainAndLaunchChaos('blur')">😵 Blur</button>
+                  <button type="button" class="btn" onclick="explainAndLaunchChaos('mirror')">🪞 Spiegel</button>
+                </div>
+              </div>
+            </div>
+            <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <small style="color:var(--muted);">✅ Alleen-Admin Geverifieerd Badges (#40) staan in <b>Apps &amp; games</b></small>
+              <button type="button" class="btn sm" onclick="explainAndLaunchChaos('verifiedInfo')">❓ Hoe werkt Badge (#40)?</button>
+            </div>`;
+          targetSec.appendChild(card);
+        }
+
+        // Veilige openPanel wrapper voor het geval sec-adminabuse nieuw is gemaakt
+        if (!window._hasChaosPanelHook) {
+          window._hasChaosPanelHook = true;
+          const _prevOpenCh = window.openPanel;
+          window.openPanel = function (section) {
+            if (!isAdmin) return openAuthModal();
+            if (section === "adminabuse" && typeof SECTION_INFO.adminabuse !== "undefined") {
+              // Laat eerst eventueel bestaande adminabuse-code draaien als die er is, maar zorg dat #sec-adminabuse altijd opent!
+              if (typeof _prevOpenCh === "function" && window._hasCdAdminHook) {
+                return _prevOpenCh.apply(this, arguments);
+              }
+              document.getElementById("adminPanelModal").classList.add("open");
+              document.getElementById("panelHeading").textContent = SECTION_INFO.adminabuse[0];
+              document.getElementById("panelSub").textContent = SECTION_INFO.adminabuse[1];
+              document.querySelectorAll(".admin-body > div[id^='sec-']").forEach(el => {
+                el.style.display = el.id === "sec-adminabuse" ? "block" : "none";
+              });
+              document.querySelectorAll(".admin-side .side-btn[id^='side-']").forEach(el => {
+                el.classList.toggle("active", el.id === "side-adminabuse");
+              });
+              const body = document.querySelector(".admin-body");
+              if (body) body.scrollTop = 0;
+              return;
+            }
+            const sa = document.getElementById("sec-adminabuse"), sba = document.getElementById("side-adminabuse");
+            if (sa) sa.style.display = "none";
+            if (sba) sba.classList.remove("active");
+            return _prevOpenCh.apply(this, arguments);
+          };
+        }
+
+        // ---- 7. #40 Admin-Only Verified Badge op Tegels & in Apps & games ----
+        window.setGameVerified = function (id, status) {
+          if (!isAdmin) return;
+          if (status) verifiedMap[id] = status;
+          else delete verifiedMap[id];
+          localStorage.setItem(VER_KEY, JSON.stringify(verifiedMap));
+          logAction(`Admin-status van game aangepast: ${status || "geen"}`);
+          render();
+          if (CLOUD_ON) scheduleCloudPush();
+        };
+
+        const _origMakeTileVer = window.makeTile;
+        window.makeTile = function (item) {
+          const el = _origMakeTileVer.apply(this, arguments);
+          const stVal = item && verifiedMap[item.id];
+          if (stVal === "ok" || stVal === "tab") {
+            const sp = document.createElement("span");
+            sp.className = "admin-ver-badge " + (stVal === "ok" ? "ver-ok" : "ver-tab");
+            sp.textContent = stVal === "ok" ? "✅ Getest" : "⚠️ Tabblad";
+            sp.title = "Alleen zichtbaar voor admins";
+            el.appendChild(sp);
+          }
+          return el;
+        };
+
+        const _origRenderAdminVer = window.renderAdminItems;
+        window.renderAdminItems = function () {
+          _origRenderAdminVer.apply(this, arguments);
+          document.querySelectorAll("#itemList .item-row").forEach(row => {
+            const playBtn = row.querySelector('[onclick^="playFromAdmin"]');
+            if (!playBtn || row.querySelector(".ver-sel")) return;
+            const id = (playBtn.getAttribute("onclick").match(/'([^']+)'/) || [])[1];
+            if (!id) return;
+            const cur = verifiedMap[id] || "";
+            const sel = document.createElement("select");
+            sel.className = "mini-select ver-sel";
+            sel.title = "Alleen-Admin Geverifieerd status";
+            sel.innerHTML = `
+              <option value="" ${cur === "" ? "selected" : ""}>Geen status</option>
+              <option value="ok" ${cur === "ok" ? "selected" : ""}>✅ Getest (Admin)</option>
+              <option value="tab" ${cur === "tab" ? "selected" : ""}>⚠️ Nieuw Tabblad (Admin)</option>`;
+            sel.onchange = () => setGameVerified(id, sel.value);
+            row.insertBefore(sel, playBtn);
+          });
+        };
+
+        // ---- 8. Firebase Cloud Sync Hooks ----
+        const _prevBuildCh = window.buildPublicState;
+        window.buildPublicState = function () {
+          const stObj = _prevBuildCh ? _prevBuildCh() : {};
+          stObj.verifiedMap = verifiedMap;
+          if (lastChaosEvent && (Date.now() - lastChaosEvent.t < 90000)) stObj.chaosEvent = lastChaosEvent;
+          return stObj;
+        };
+
+        const _prevApplyCh = window.applyCloudState;
+        window.applyCloudState = function (d) {
+          if (_prevApplyCh) _prevApplyCh(d);
+          if (!d) return;
+
+          if (d.verifiedMap && typeof d.verifiedMap === "object") {
+            verifiedMap = d.verifiedMap;
+            localStorage.setItem(VER_KEY, JSON.stringify(verifiedMap));
+            render();
+          }
+
+          const ev = d.chaosEvent;
+          if (ev && ev.id && (Date.now() - ev.t < 90000) && localStorage.getItem("irfanhub_seen_chaos_v1") !== ev.id) {
+            localStorage.setItem("irfanhub_seen_chaos_v1", ev.id);
+            runChaosEvent(ev);
+          }
+        };
+
+        render();
+      } catch (err) {
+        console.error("Chaos & Verified Badge fout:", err);
+      }
+    })();
+  </script>
 </body>
 </html>
