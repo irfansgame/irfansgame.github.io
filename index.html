@@ -6599,7 +6599,7 @@
             font-size: 0.65rem; font-weight: 900; padding: 2px 6px; border-radius: 999px; border: 2px solid #050914;
           }
           @keyframes petBob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
-          .pet-opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+          .pet-opts { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 10px 0; }
           .pet-opt {
             padding: 10px; border-radius: 14px; border: 1px solid var(--border); background: #050914;
             font-size: 1.6rem; cursor: pointer; text-align: center;
@@ -6942,7 +6942,7 @@
         };
 
         // ---- 4. #3 VIRTUEEL HUB HUISDIER (PET) ----
-        const PETS = ["🦊", "🐉", "🤖", "🐱", "👾", "🐶", "🦄", "🐧"];
+        const PETS = ["🦊", "🐉", "🤖", "🐱", "👾", "🐶", "🦄", "🐧", "🐺", "🦁", "🐯", "🐼", "🐸", "🦖", "🦈", "🦅", "🦉", "🐙", "🐝", "🦋", "🐢", "🐵", "🦝", "🐣"];
         const HATS = [
           { ico: "", name: "Geen", price: 0 },
           { ico: "🕶️", name: "Cool Bril", price: 0 },
@@ -7014,7 +7014,7 @@
             </div>
             <div class="field">
               <label>Naam van je huisdier</label>
-              <input type="text" id="petNameIn" maxlength="18" placeholder="Naam...">
+              <input type="text" id="petNameIn" maxlength="18" placeholder="Naam..." autocomplete="off">
             </div>
             <div class="field">
               <label>Kies een dier</label>
@@ -7064,7 +7064,15 @@
         };
 
         document.getElementById("petBtn").onclick = () => { renderPetModal(); pm.classList.add("open"); };
-        document.getElementById("petNameIn").oninput = (e) => { pet.name = e.target.value.trim() || "Vossie"; savePet(); renderPetModal(); };
+        const petNameEl = document.getElementById("petNameIn");
+petNameEl.oninput = (e) => {
+  pet.name = e.target.value;
+  savePet();
+  document.getElementById("pmTitle").textContent = `${pet.name.trim() || "Vossie"} · Level ${petLvl()}`;
+};
+petNameEl.onblur = () => {
+  if (!pet.name.trim()) { pet.name = "Vossie"; petNameEl.value = "Vossie"; savePet(); renderPetModal(); }
+};
         document.getElementById("petLoveBtn").onclick = () => {
           pet.happy = Math.min(100, pet.happy + 10);
           addPetXp(5); renderPetModal(); petSay("❤️ Dankjewel!");
