@@ -1336,6 +1336,7 @@
       body.no-mod #side-mensen, body.no-mod #side-bezoekers { display: none !important; }
       body.no-ann #side-aankondiging { display: none !important; }
       body.no-design #side-tabs, body.no-design #side-banners, body.no-design #side-stijl, body.no-design #side-instellingen { display: none !important; }
+      body.no-codes #side-cadeaucodes, body.no-codes .gift-vbtn { display: none !important; }
       body.no-add.no-del #side-apps, body.no-add.no-del #side-prullenbak { display: none !important; }
   
       .perm-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -5370,9 +5371,15 @@
       (() => {
         try {
           const PERMS = [
-            ["addGames", "➕ Toevoegen"], ["delGames", "🗑️ Verwijderen"],
-            ["mod", "🛡️ Kick/Ban/Chat"], ["ann", "📢 Aankondigen"], ["design", "🎨 Stijl/Tabs"]
-          ];
+       ["addGames", "➕ Toevoegen"], ["delGames", "🗑️ Verwijderen"],
+       ["mod", "🛡️ Kick/Ban/Chat"], ["ann", "📢 Aankondigen"], ["design", "🎨 Stijl/Tabs"],
+       ["giveCodes", "🎁 Codes geven"]
+     ];
+     const DEFAULTS = {
+       mod:   { addGames: false, delGames: false, mod: true,  ann: true,  design: false, giveCodes: false },
+       games: { addGames: true,  delGames: false, mod: true,  ann: true,  design: true,  giveCodes: false },
+       full:  { addGames: true,  delGames: true,  mod: true,  ann: true,  design: true,  giveCodes: true  }
+     };
           const DEFAULTS = {
             mod:   { addGames: false, delGames: false, mod: true,  ann: true,  design: false },
             games: { addGames: true,  delGames: false, mod: true,  ann: true,  design: true  },
@@ -5562,6 +5569,7 @@
             document.body.classList.toggle("no-mod", isAdmin && !hasPerm("mod"));
             document.body.classList.toggle("no-ann", isAdmin && !hasPerm("ann"));
             document.body.classList.toggle("no-design", isAdmin && !hasPerm("design"));
+            document.body.classList.toggle("no-codes", isAdmin && !hasPerm("giveCodes"));
           }
   
           const hIn = document.getElementById("helperName"), hRole = document.getElementById("helperRole");
@@ -5586,7 +5594,7 @@
           const _enter = window.enterAdminMode;
           window.enterAdminMode = function () { _enter.apply(this, arguments); if (isMaster) myPerms = { ...DEFAULTS.full }; applyPermCls(); updatePassGate(); };
           const _lock = window.lockAdmin;
-          window.lockAdmin = function () { myPerms = { ...DEFAULTS.full }; ["no-del","no-add","no-games","no-mod","no-ann","no-design"].forEach(c => document.body.classList.remove(c)); _lock.apply(this, arguments); updatePassGate(); };
+          window.lockAdmin = function () { myPerms = { ...DEFAULTS.full }; ["no-del","no-add","no-games","no-mod","no-ann","no-design","no-codes"].forEach(c => document.body.classList.remove(c)); _lock.apply(this, arguments); updatePassGate(); };
   
           window.checkAdminAccess = async function () {
             if (!AUTH_ON || !isAdmin || isMaster) return;
@@ -6799,7 +6807,7 @@
             document.getElementById("acCodeIn").value = genRandomCode();
   
             async function sendGiftCode(targetVid, targetName) {
-              if (!isAdmin) return;
+              if (!isAdmin || !hasPerm("giveCodes")) return alert("Je hebt geen rechten om codes te geven.");
               let code = (document.getElementById("acCodeIn").value || "").trim().toUpperCase();
               if (!code) { code = genRandomCode(); document.getElementById("acCodeIn").value = code; }
               const amount = Math.max(5, Math.min(5000, Number(document.getElementById("acAmtIn").value) || 100));
