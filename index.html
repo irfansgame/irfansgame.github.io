@@ -10313,13 +10313,30 @@
           gravBodies = [];
         };
 
-        // Knoppen toevoegen in 🎨 Design Modal voor Gravity Mode & Screensaver Test & Reset posities
+        // Knoppen toevoegen in 🎨 Design Modal voor Gravity Mode & Screensaver Test
         const thDlg = document.querySelector("#themeModal .dialog-actions");
-        <script>
+        if (thDlg && !document.getElementById("btnGravityToggle")) {
+          const b1 = document.createElement("button");
+          b1.type = "button"; b1.id = "btnGravityToggle"; b1.className = "btn";
+          b1.textContent = "💥 Zwaartekracht";
+          b1.onclick = () => { closeThemeModal(); window.startGravityMode(); };
+          const b2 = document.createElement("button");
+          b2.type = "button"; b2.className = "btn";
+          b2.textContent = "📺 DVD Screensaver";
+          b2.onclick = () => { closeThemeModal(); window.startDvdScreensaver(); };
+          thDlg.insertBefore(b1, thDlg.firstChild);
+          thDlg.insertBefore(b2, thDlg.firstChild);
+        }
+      } catch (err) {
+        console.error("Mega Pack 2 fout:", err);
+      }
+    })();
+  </script>
+
+  <script>
     // ===== IRFAN AI IMAGE GENERATOR (POLLINATIONS + AI HORDE FALLBACK) =====
     (() => {
       try {
-        // ---- 1. CSS ----
         const st = document.createElement("style");
         st.textContent = `
           .ai-img-btn {
@@ -10334,23 +10351,18 @@
             border-color: #f472b6;
             box-shadow: 0 0 18px rgba(236, 72, 153, 0.55);
           }
-          .ai-gen-actions {
-            display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
-          }
-          .ai-gen-actions .btn {
-            padding: 5px 10px; font-size: 0.76rem;
-          }
-          .ai-gen-status {
-            font-size: 0.84rem; color: #93c5fd; margin-top: 6px;
-          }
+          .ai-gen-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+          .ai-gen-actions .btn { padding: 5px 10px; font-size: 0.76rem; }
+          .ai-gen-status { font-size: 0.84rem; color: #93c5fd; margin-top: 6px; }
         `;
         document.head.appendChild(st);
 
-        // ---- 2. Voeg 🎨 knop toe aan Irfan AI invoerbalk ----
+        // ---- 1. Voeg 🎨 knop toe aan Irfan AI invoerbalk ----
         let imgModeOn = false;
         const aiInputBar = document.querySelector("#aiModal .ai-input");
         const aiPlusBtn = document.getElementById("aiPlusBtn");
         const aiInputEl = document.getElementById("aiInput");
+        const aiSendBtn = document.getElementById("aiSend");
 
         if (aiInputBar && aiPlusBtn && !document.getElementById("aiImgModeBtn")) {
           const btn = document.createElement("button");
@@ -10364,7 +10376,7 @@
             btn.classList.toggle("active", imgModeOn);
             if (aiInputEl) {
               aiInputEl.placeholder = imgModeOn
-                ? "🎨 Beschrijf je afbeelding (bijv. paarse draak in neon stad)..."
+                ? "🎨 Beschrijf je afbeelding (bijv. first man made plane)..."
                 : "Typ je vraag...";
               aiInputEl.focus();
             }
@@ -10372,7 +10384,7 @@
           aiPlusBtn.insertAdjacentElement("afterend", btn);
         }
 
-        // ---- 3. Herstel opgeslagen AI-afbeeldingen in chatgeschiedenis ----
+        // ---- 2. Herstel opgeslagen AI-afbeeldingen ----
         try {
           if (Array.isArray(aiMessages)) {
             aiMessages.forEach(m => {
@@ -10387,13 +10399,8 @@
         window.saveAiHistory = function () {
           try {
             const slim = aiMessages.slice(-30).map(m => {
-              if (m.genUrl) {
-                return { role: m.role, content: m.content, genUrl: m.genUrl, genPrompt: m.genPrompt || "" };
-              }
-              return {
-                role: m.role,
-                content: m.media ? `[${m.media.kind === "video" ? "🎬 Video" : "📷 Foto"}] ${m.content}` : m.content
-              };
+              if (m.genUrl) return { role: m.role, content: m.content, genUrl: m.genUrl, genPrompt: m.genPrompt || "" };
+              return { role: m.role, content: m.media ? `[${m.media.kind === "video" ? "🎬 Video" : "📷 Foto"}] ${m.content}` : m.content };
             });
             localStorage.setItem(AI_CHAT_KEY, JSON.stringify(slim));
           } catch (_) {
@@ -10401,21 +10408,21 @@
           }
         };
 
-        // ---- 4. Prompt Detectie & Engels Verbeteren ----
+        // ---- 3. Herken foto/image vragen automatisch (NL & EN) ----
         function wantsGeneratedImage(text) {
           if (imgModeOn) return true;
           const t = text.trim().toLowerCase();
-          if (t.startsWith("/img ") || t.startsWith("/image ") || t.startsWith("/teken ")) return true;
-          const verb = /\b(maak|teken|genereer|ontwerp|schilder|create|draw|generate|paint|render|make)\b/i;
-          const noun = /\b(foto|afbeelding|plaatje|tekening|kunst|logo|avatar|wallpaper|achtergrond|image|picture|pic|art|illustration|drawing)\b/i;
+          if (/^\/(img|image|teken|photo)\s+/i.test(t)) return true;
+          const verb = /\b(maak|teken|genereer|ontwerp|schilder|create|draw|generate|paint|render|make|show)\b/i;
+          const noun = /\b(foto|photo|photograph|afbeelding|plaatje|tekening|kunst|logo|avatar|wallpaper|achtergrond|image|picture|pic|art|illustration|drawing|sketch|poster|portrait)\b/i;
           if (verb.test(t) && noun.test(t)) return true;
-          if (/^(teken een|maak een foto|maak een plaatje|maak een afbeelding|draw a|generate an? image)/i.test(t)) return true;
+          if (/^(teken|maak een foto|maak een plaatje|maak een afbeelding|draw a|make me a photo|create a photo|generate an? image)/i.test(t)) return true;
           return false;
         }
 
         async function refinePromptEnglish(raw) {
-          const clean = raw.replace(/^\/(img|image|teken)\s+/i, "").trim();
-          if (!AI_ENDPOINT) return clean;
+          const clean = raw.replace(/^\/(img|image|teken|photo)\s+/i, "").trim();
+          if (!AI_ENDPOINT) return clean + ", realistic high quality detailed photo";
           try {
             const ctrl = new AbortController();
             const tm = setTimeout(() => ctrl.abort(), 5000);
@@ -10426,7 +10433,7 @@
               body: JSON.stringify({
                 messages: [{
                   role: "user",
-                  content: `Translate this image request to a vivid English image prompt (max 22 words, reply ONLY with the English prompt and nothing else): ${clean}`
+                  content: `Turn this request into a vivid, realistic English image-generation prompt (max 25 words, reply ONLY with the image prompt and no intro): ${clean}`
                 }],
                 games: []
               })
@@ -10435,18 +10442,18 @@
             if (res.ok) {
               const data = await res.json();
               const reply = String(data.reply || "").replace(/^["']|["']$/g, "").trim();
-              if (reply && reply.length > 3 && reply.length < 240) return reply;
+              if (reply && reply.length > 3 && reply.length < 240 && !/not capable|cannot|can't/i.test(reply)) return reply;
             }
           } catch (_) {}
-          return clean;
+          return clean + ", realistic detailed photography, high quality";
         }
 
-        // ---- 5. Afbeelding Genereren (Pollinations + AI Horde Backup) ----
+        // ---- 4. Dual Engine: Pollinations + AI Horde ----
         function loadPollinations(prompt, seed) {
           return new Promise((resolve, reject) => {
             const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=768&height=768&seed=${seed}&nologo=true`;
             const im = new Image();
-            const timer = setTimeout(() => { im.src = ""; reject(new Error("timeout")); }, 22000);
+            const timer = setTimeout(() => { im.src = ""; reject(new Error("timeout")); }, 18000);
             im.onload = () => {
               clearTimeout(timer);
               if (im.naturalWidth > 64) resolve(url);
@@ -10467,8 +10474,8 @@
             method: "POST",
             headers,
             body: JSON.stringify({
-              prompt: prompt + ", high quality, detailed",
-              params: { width: 512, height: 512, steps: 20, n: 1 },
+              prompt: prompt + ", realistic, high quality, detailed",
+              params: { width: 512, height: 512, steps: 22, n: 1 },
               r2: true,
               nsfw: false,
               censor_nsfw: true
@@ -10478,13 +10485,13 @@
           const sub = await subRes.json();
           if (!sub.id) throw new Error("Geen taak-ID ontvangen");
 
-          for (let i = 0; i < 32; i++) {
+          for (let i = 0; i < 36; i++) {
             await new Promise(r => setTimeout(r, 2500));
             const chkRes = await fetch(`https://aihorde.net/api/v2/generate/check/${sub.id}`);
             if (!chkRes.ok) continue;
             const chk = await chkRes.json();
             if (onStatus) {
-              onStatus(chk.wait_time ? `🎨 Tekenen... (nog ~${chk.wait_time}s)` : "🎨 Afbeelding afwerken...");
+              onStatus(chk.wait_time ? `🎨 Afbeelding tekenen... (nog ~${chk.wait_time}s)` : "🎨 Afbeelding afwerken...");
             }
             if (chk.done) {
               const stRes = await fetch(`https://aihorde.net/api/v2/generate/status/${sub.id}`);
@@ -10514,38 +10521,30 @@
             setStatus("🎨 Irfan AI is aan het tekenen...");
             return { url: await loadPollinations(engPrompt, seed), prompt: engPrompt, seed };
           } catch (_) {
-            setStatus("🎨 Overschakelen naar backup-tekenaar...");
+            setStatus("🎨 Backup-tekenaar gestart (even geduld)...");
             const url = await loadAiHorde(engPrompt, setStatus);
             return { url, prompt: engPrompt, seed };
           }
         }
 
-        // ---- 6. Actieknoppen onder Gegenereerde Afbeelding ----
+        // ---- 5. Actieknoppen ----
         window.aiDownloadImg = async (idx) => {
-          const m = aiMessages[idx];
-          const url = m && m.media && m.media.preview;
+          const m = aiMessages[idx], url = m && m.media && m.media.preview;
           if (!url) return;
           try {
-            const res = await fetch(url);
-            const blob = await res.blob();
-            const bUrl = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = bUrl; a.download = "irfan-ai-art.png";
+            const res = await fetch(url), blob = await res.blob(), bUrl = URL.createObjectURL(blob);
+            const a = document.createElement("a"); a.href = bUrl; a.download = "irfan-ai-art.png";
             document.body.appendChild(a); a.click(); a.remove();
             setTimeout(() => URL.revokeObjectURL(bUrl), 3000);
-          } catch (_) {
-            window.open(url, "_blank", "noopener");
-          }
+          } catch (_) { window.open(url, "_blank", "noopener"); }
         };
 
         window.aiSetBg = (idx) => {
-          const m = aiMessages[idx];
-          const url = m && m.media && m.media.preview;
+          const m = aiMessages[idx], url = m && m.media && m.media.preview;
           if (!url) return;
           try {
             const th = JSON.parse(localStorage.getItem("irfanhub_user_theme_v1") || "{}");
-            th.customBg = url;
-            localStorage.setItem("irfanhub_user_theme_v1", JSON.stringify(th));
+            th.customBg = url; localStorage.setItem("irfanhub_user_theme_v1", JSON.stringify(th));
           } catch (_) {}
           const glow = document.querySelector(".glow"), bg = document.getElementById("userBgLayer"), dim = document.getElementById("userBgDim");
           if (glow) glow.style.display = "none";
@@ -10555,13 +10554,11 @@
         };
 
         window.aiSetAvatar = (idx) => {
-          const m = aiMessages[idx];
-          const url = m && m.media && m.media.preview;
+          const m = aiMessages[idx], url = m && m.media && m.media.preview;
           if (!url) return;
           try {
             const av = JSON.parse(localStorage.getItem("irfanhub_avatar_v1") || "{}");
-            av.photo = url;
-            localStorage.setItem("irfanhub_avatar_v1", JSON.stringify(av));
+            av.photo = url; localStorage.setItem("irfanhub_avatar_v1", JSON.stringify(av));
           } catch (_) {}
           ["avHdrIco", "avBigPreview"].forEach(id => {
             const el = document.getElementById(id);
@@ -10573,19 +10570,18 @@
         window.aiRetryImg = (idx) => {
           const m = aiMessages[idx];
           if (!m || aiBusy) return;
-          const prompt = (m.media && m.media.genPrompt) || m.genPrompt || "cool gaming art";
-          const wasMode = imgModeOn;
+          const prompt = (m.media && m.media.genPrompt) || m.genPrompt || "cool realistic art";
+          const prev = imgModeOn;
           imgModeOn = true;
           window.sendAi(prompt);
-          imgModeOn = wasMode;
+          imgModeOn = prev;
         };
 
-        // ---- 7. Render & Send Hooks ----
+        // ---- 6. Hooks + Directe Event Bindings ----
         const _origRenderAi = window.renderAi;
         window.renderAi = function (typing, errorText) {
           _origRenderAi.apply(this, arguments);
 
-          // Voeg 'Teken...' chip toe als chat leeg is
           const chips = document.getElementById("aiChips");
           if (chips && !aiMessages.length && !chips.querySelector("[data-imgchip]")) {
             const c = document.createElement("button");
@@ -10595,7 +10591,6 @@
             chips.appendChild(c);
           }
 
-          // Voeg status-tekst toe tijdens tekenen
           const box = document.getElementById("aiMsgs");
           if (typing && box && window._aiDrawingNow) {
             const lastBot = box.querySelector(".ai-row.bot:last-child .ai-bubble");
@@ -10604,7 +10599,6 @@
             }
           }
 
-          // Voeg actieknoppen toe onder AI-gegenereerde afbeeldingen
           if (box) {
             const rows = box.querySelectorAll(".ai-row");
             aiMessages.forEach((m, i) => {
@@ -10639,7 +10633,7 @@
           aiLastSend = Date.now();
           aiBusy = true;
           window._aiDrawingNow = true;
-          document.getElementById("aiSend").disabled = true;
+          if (aiSendBtn) aiSendBtn.disabled = true;
           if (typeof preset !== "string" && input) { input.value = ""; aiGrow(input); }
 
           aiMessages.push({ role: "user", content: rawText });
@@ -10657,16 +10651,27 @@
               media: { kind: "image", preview: res.url, genPrompt: res.prompt }
             });
           } catch (err) {
-            errMsg = "Kon nu even geen afbeelding maken (" + (err.message || "fout") + "). Probeer een andere beschrijving!";
+            errMsg = "Kon nu even geen afbeelding maken (" + (err.message || "fout") + "). Probeer opnieuw!";
           }
 
           window._aiDrawingNow = false;
           aiBusy = false;
-          document.getElementById("aiSend").disabled = false;
+          if (aiSendBtn) aiSendBtn.disabled = false;
           window.saveAiHistory();
           window.renderAi(false, errMsg);
           if (input) input.focus();
         };
+
+        if (aiSendBtn) {
+          aiSendBtn.removeAttribute("onclick");
+          aiSendBtn.addEventListener("click", () => window.sendAi());
+        }
+        if (aiInputEl) {
+          aiInputEl.removeAttribute("onkeydown");
+          aiInputEl.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); window.sendAi(); }
+          });
+        }
       } catch (err) {
         console.error("Irfan AI Image Gen fout:", err);
       }
