@@ -8451,5 +8451,369 @@
         }
       })();
     </script>
+    <script>
+    // ===== KOOP ADMIN IN WINKEL (999.999 COINS) + ADMIN GOEDKEURING =====
+    (() => {
+      try {
+        const ADMIN_PRICE = 999999;
+        const PENDING_KEY = "irfanhub_admin_req_pending_v1";
+        const HANDLED_KEY = "irfanhub_admin_grant_seen_v1";
+
+        const PERMS_BY_ROLE = {
+          mod:   { addGames: false, delGames: false, mod: true,  ann: true,  design: false },
+          games: { addGames: true,  delGames: false, mod: true,  ann: true,  design: true  },
+          full:  { addGames: true,  delGames: true,  mod: true,  ann: true,  design: true  }
+        };
+        const ROLE_NAMES = {
+          mod:   "🛡️ Moderator (Kick, Ban & Chat)",
+          games: "➕ Games + Mod (Geen verwijderen)",
+          full:  "👑 Volledige Admin"
+        };
+
+        const st = document.createElement("style");
+        st.textContent = `
+          .shop-admin-box {
+            margin: 10px 0 14px; padding: 14px 16px; border-radius: 18px;
+            background: linear-gradient(135deg, rgba(251, 191, 36, 0.14), rgba(168, 85, 247, 0.14));
+            border: 1.5px solid rgba(251, 191, 36, 0.55);
+            display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+          }
+          .shop-admin-box b { display: block; font-size: 1rem; color: #fde68a; }
+          .shop-admin-box small { color: #cbd5e1; font-size: 0.8rem; }
+          #adminGrantModal { z-index: 285; }
+        `;
+        document.head.appendChild(st);
+
+        function getMyCoins() {
+          try { return Number(JSON.parse(localStorage.getItem("irfanhub_shop_v1") || "{}").coins) || 0; } catch (_) { return 0; }
+        }
+        function addCoinsSafe(n) {
+          if (typeof window.addHubCoins === "function") { window.addHubCoins(n); return; }
+          try {
+            const cc = document.getElementById("coinCount");
+            if (cc && cc.textContent === "∞") return;
+            const sk = "irfanhub_shop_v1", sd = JSON.parse(localStorage.getItem(sk) || "{}");
+            sd.coins = Math.max(0, (Number(sd.coins) || 50) + Number(n || 0));
+            localStorage.setItem(sk, JSON.stringify(sd));
+            if (cc) cc.textContent = sd.coins;
+          } catch (_) {}
+        }
+
+        // ---- 1. KOOP ADMIN KAART IN DE WINKEL ----
+        function renderShopAdminCard() {
+          const dlg = document.querySelector("#shopModal .dialog");
+          const tabs = document.getElementById("shopTabs");
+          if (!dlg || !tabs) return;
+
+          let box = document.getElementById("shopAdminBuyBox");
+          if (!box) {
+            box = document.createElement("div");
+            box.id = "shopAdminBuyBox";
+            box.className = "shop-admin-box";
+            dlg.insertBefore(box, tabs);
+          }
+
+          const coins = getMyCoins();
+          const pending = localStorage.getItem(PENDING_KEY) === "1";
+
+          let actionHtml = "";
+          if (isMaster) {
+            actionHtml = `<span class="chip ok">👑 Jij bent Hoofdbeheerder</span>`;
+          } else if (isAdmin) {
+            actionHtml = `<span class="chip ok">✓ Je bent al Admin</span>`;
+          } else if (pending) {
+            actionHtml = `<button type="button" class="btn sm" disabled>⏳ Wachten op Irfan...</button>`;
+          } else {
+            const enough = coins >= ADMIN_PRICE;
+            actionHtml = `<button type="button" class="btn sm pri" id="buyAdminBtn" ${enough ? "" : "disabled"} style="background:linear-gradient(135deg,#f59e0b,#ef4444);border:none;">
+              👑 Koop · 999.999 🪙
+            </button>`;
+          }
+
+          box.innerHTML = `
+            <div>
+              <b>👑 Admin Rank Kopen</b>
+              <small>Spaar 999.999 🪙! Na aankoop kiest Irfan of je Moderator of Volledige Admin wordt.</small>
+            </div>
+            <div>${actionHtml}</div>`;
+
+          const btn = document.getElementById("buyAdminBtn");
+          if (btn) {
+            btn.onclick = async () => {
+              if (getMyCoins() < ADMIN_PRICE) return showToast("Je hebt 999.999 🪙 nodig!");
+              if (!CLOUD_ON) return alert("Online opslag is niet verbonden.");
+              const savedNm = (localStorage.getItem("irfanhub_vname_v1") || "").trim();
+              const nm = (savedNm || prompt("Wat is jouw naam voor Irfan?", "Speler") || "").trim().slice(0, 24);
+              if (!nm) return;
+              if (!confirm(`Wil je 999.999 🪙 betalen om Admin aan te vragen? Irfan kiest daarna jouw rechten (Moderator of Volledige Admin).`)) return;
+
+              localStorage.setItem("irfanhub_vname_v1", nm);
+              addCoinsSafe(-ADMIN_PRICE);
+              localStorage.setItem(PENDING_KEY, "1");
+
+              try {
+                const res = await pubFetch("/thread/adminshop", {
+                  method: "POST",
+                  body: { t: Date.now(), from: "u", name: nm, text: `SHOP_ADMIN|${visitorId}|${nm}` }
+                });
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                renderShopAdminCard();
+                showToast("👑 Aanvraag verstuurd! Wacht op goedkeuring van Irfan.");
+              } catch (err) {
+                addCoinsSafe(ADMIN_PRICE);
+                localStorage.removeItem(PENDING_KEY);
+                renderShopAdminCard();
+                alert("Versturen mislukt (" + err.message + "). Je coins zijn niet afgeschreven.");
+              }
+            };
+          }
+        }
+
+        const _origOpenShop = window.openShopModal;
+        if (typeof _origOpenShop === "function") {
+          window.openShopModal = function () {
+            _origOpenShop.apply(this, arguments);
+            renderShopAdminCard();
+          };
+        }
+
+        // ---- 2. MASTER ADMIN: BEHEERDERS TAB AANVRAGEN ----
+        let shopReqsCache = [];
+
+        async function loadShopAdminRequests() {
+          if (!AUTH_ON || !isMaster) return;
+          try {
+            const res = await dbFetch("/thread/adminshop");
+            if (!res.ok) return;
+            const data = (await res.json()) || {};
+            shopReqsCache = Object.entries(data)
+              .filter(([, m]) => m && typeof m.text === "string" && m.text.startsWith("SHOP_ADMIN|"))
+              .map(([key, m]) => {
+                const parts = m.text.split("|");
+                return { key, vid: parts[1] || "", name: parts[2] || m.name || "Speler", t: m.t || Date.now() };
+              })
+              .sort((a, b) => b.t - a.t);
+            updateBeheerdersBadge();
+            renderShopReqsCard();
+          } catch (_) {}
+        }
+
+        function updateBeheerdersBadge() {
+          const sb = document.getElementById("side-beheerders");
+          if (sb) sb.textContent = shopReqsCache.length ? `Beheerders (${shopReqsCache.length} 👑)` : "Beheerders";
+        }
+
+        function renderShopReqsCard() {
+          const sec = document.getElementById("sec-beheerders");
+          if (!sec || !isMaster) return;
+          let card = document.getElementById("shopAdminReqsCard");
+          if (!card) {
+            card = document.createElement("div");
+            card.id = "shopAdminReqsCard";
+            card.className = "box-card";
+            sec.insertBefore(card, sec.children[1] || null);
+          }
+
+          card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <h4 style="margin:0;">👑 Winkel Admin-Aanvragen (999.999 🪙)</h4>
+              <button type="button" class="btn sm" id="btnRefAdminReqs">↻ Vernieuwen</button>
+            </div>
+            <p class="admin-note">Spelers die 999.999 🪙 hebben gespaard verschijnen hier. Kies zelf welke rechten ze krijgen!</p>
+            <div id="shopAdminReqsList"></div>`;
+
+          document.getElementById("btnRefAdminReqs").onclick = () => loadShopAdminRequests();
+          const list = document.getElementById("shopAdminReqsList");
+
+          if (!shopReqsCache.length) {
+            list.innerHTML = `<div class="empty-note">Geen openstaande winkel-aanvragen.</div>`;
+            return;
+          }
+
+          list.innerHTML = shopReqsCache.map(r => `
+            <div class="item-row">
+              <div class="item-info">
+                <strong>👑 ${escapeHtml(r.name)} <small style="color:var(--muted);">#${escapeHtml(r.vid.slice(0, 6))}</small></strong>
+                <small>Betaalde 999.999 🪙 · ${escapeHtml(timeAgo(r.t))}</small>
+              </div>
+              <select class="mini-select" id="reqRole-${escapeHtml(r.key)}">
+                <option value="mod">🛡️ Alleen Moderator (Kick/Ban/Chat)</option>
+                <option value="games">➕ Games + Mod (Geen verwijderen)</option>
+                <option value="full">👑 Volledige Admin (Ook verwijderen)</option>
+              </select>
+              <button type="button" class="btn pri sm" onclick="approveShopAdmin('${escapeHtml(r.key)}')">✅ Goedkeuren</button>
+              <button type="button" class="btn danger sm" onclick="denyShopAdmin('${escapeHtml(r.key)}')">❌ Weigeren &amp; Refund</button>
+            </div>`).join("");
+        }
+
+        window.approveShopAdmin = async (key) => {
+          if (!isMaster) return;
+          const req = shopReqsCache.find(r => r.key === key);
+          if (!req) return;
+          const role = document.getElementById("reqRole-" + key)?.value || "mod";
+          const perms = PERMS_BY_ROLE[role] || PERMS_BY_ROLE.mod;
+          const base = req.name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "").slice(0, 12) || "admin";
+          const id = base + "-" + randomText(3);
+          const pw = randomText(10);
+
+          try {
+            const res = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + encodeURIComponent(FIREBASE_API_KEY), {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email: id + "@" + HELPER_DOMAIN, password: pw, returnSecureToken: true })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(authErrorText(data, "Account maken mislukt"));
+
+            const put = await dbFetch("/admins/" + data.localId, {
+              method: "PUT",
+              body: { name: req.name, id, role, perms, active: true, created: Date.now(), boughtWithCoins: true }
+            });
+            if (!put.ok) throw new Error("HTTP " + put.status);
+
+            const code = id + "~" + pw;
+            lastIssuedCode = { name: req.name, code };
+
+            // Stuur geheime activatie privé naar de koper
+            await dbFetch("/thread/" + req.vid, {
+              method: "POST",
+              body: { t: Date.now(), from: "a", name: adminName || "Irfan", text: `SHOP_GRANT|${role}|${code}` }
+            });
+
+            // Verwijder aanvraag uit wachtrij
+            await dbFetch("/thread/adminshop/" + key, { method: "DELETE" });
+
+            logAction(`Winkel-admin (${ROLE_NAMES[role]}) goedgekeurd voor ${req.name}`);
+            showToast(`✅ ${req.name} is nu ${ROLE_NAMES[role]}!`);
+            await loadShopAdminRequests();
+            if (typeof renderHelperList === "function") renderHelperList();
+          } catch (err) {
+            alert("Goedkeuren mislukt: " + err.message);
+          }
+        };
+
+        window.denyShopAdmin = async (key) => {
+          if (!isMaster) return;
+          const req = shopReqsCache.find(r => r.key === key);
+          if (!req) return;
+          if (!confirm(`Aanvraag van ${req.name} weigeren en 999.999 🪙 teruggeven?`)) return;
+          try {
+            await dbFetch("/thread/" + req.vid, {
+              method: "POST",
+              body: { t: Date.now(), from: "a", name: adminName || "Irfan", text: `SHOP_REFUND|${ADMIN_PRICE}` }
+            });
+            await dbFetch("/thread/adminshop/" + key, { method: "DELETE" });
+            logAction(`Winkel-admin geweigerd + refund voor ${req.name}`);
+            showToast(`❌ Aanvraag geweigerd (coins teruggestort naar ${req.name})`);
+            await loadShopAdminRequests();
+          } catch (err) {
+            alert("Mislukt: " + err.message);
+          }
+        };
+
+        const _origRenderHelpers = window.renderHelperList;
+        if (typeof _origRenderHelpers === "function") {
+          window.renderHelperList = async function () {
+            await _origRenderHelpers.apply(this, arguments);
+            loadShopAdminRequests();
+          };
+        }
+
+        // ---- 3. KOPER: AUTOMATISCH ONTVANGEN VAN GOEDKEURING / REFUND ----
+        const grantModal = document.createElement("div");
+        grantModal.className = "overlay"; grantModal.id = "adminGrantModal";
+        grantModal.innerHTML = `
+          <div class="dialog" style="max-width:440px;text-align:center;border:2px solid #fbbf24;">
+            <div style="font-size:3rem;margin-bottom:6px;">👑</div>
+            <h3 style="color:#fde68a;margin-bottom:8px;">Je Admin is Goedgekeurd!</h3>
+            <p id="grantRoleTxt" style="color:#e2e8f0;margin-bottom:16px;line-height:1.5;"></p>
+            <button type="button" class="btn pri" id="grantActivateBtn" style="width:100%;padding:13px;font-size:1.05rem;">🔓 Admin Nu Activeren!</button>
+          </div>`;
+        document.body.appendChild(grantModal);
+
+        function checkMessagesForGrant(msgs) {
+          if (isAdmin) return;
+          const seen = readJson(HANDLED_KEY, []);
+          for (const m of msgs) {
+            if (!m || m.from !== "a" || typeof m.text !== "string") continue;
+            const sig = String(m.t) + "_" + m.text.slice(0, 16);
+            if (seen.includes(sig)) continue;
+
+            if (m.text.startsWith("SHOP_GRANT|")) {
+              seen.push(sig);
+              localStorage.setItem(HANDLED_KEY, JSON.stringify(seen.slice(-30)));
+              localStorage.removeItem(PENDING_KEY);
+              const [, role, code] = m.text.split("|");
+              if (!code) continue;
+              document.getElementById("grantRoleTxt").innerHTML =
+                `Irfan heeft je aanvraag goedgekeurd! Jouw rechten:<br><b>${escapeHtml(ROLE_NAMES[role] || "Admin")}</b>`;
+              document.getElementById("grantActivateBtn").onclick = async () => {
+                try {
+                  await authLogin(code);
+                  enterAdminMode();
+                  localStorage.setItem(ADMIN_REMEMBER_KEY, "1");
+                  saveAuthSession();
+                  grantModal.classList.remove("open");
+                  checkLockout();
+                  render();
+                  logAction("Winkel-admin geactiveerd");
+                  showToast("👑 Welkom als Admin!");
+                } catch (err) {
+                  alert("Activeren mislukt: " + err.message);
+                }
+              };
+              grantModal.classList.add("open");
+            } else if (m.text.startsWith("SHOP_REFUND|")) {
+              seen.push(sig);
+              localStorage.setItem(HANDLED_KEY, JSON.stringify(seen.slice(-30)));
+              localStorage.removeItem(PENDING_KEY);
+              const amt = Number(m.text.split("|")[1]) || ADMIN_PRICE;
+              addCoinsSafe(amt);
+              showToast(`❌ Admin geweigerd — je ${amt.toLocaleString("nl-NL")} 🪙 zijn teruggestort!`);
+            }
+          }
+        }
+
+        // Verberg systeem-berichten uit gewone chat-bubbels
+        const _origRenderThread = window.renderThread;
+        if (typeof _origRenderThread === "function") {
+          window.renderThread = function (elId, msgs, me) {
+            checkMessagesForGrant(msgs);
+            const cleanMsgs = (msgs || []).filter(m => !m.text.startsWith("SHOP_GRANT|") && !m.text.startsWith("SHOP_REFUND|"));
+            return _origRenderThread.call(this, elId, cleanMsgs, me);
+          };
+        }
+
+        // Ook checken buiten open chat als bezoeker wacht op goedkeuring
+        const _origFetchThread = window.fetchThread;
+        if (typeof _origFetchThread === "function") {
+          window.fetchThread = async function () {
+            await _origFetchThread.apply(this, arguments);
+            if (!isAdmin && !document.getElementById("chatPanel").classList.contains("open")) {
+              try {
+                const res = await pubFetch("/thread/" + visitorId, { query: "orderBy=%22%24key%22&limitToLast=15" });
+                if (res.ok) {
+                  const data = await res.json();
+                  const msgs = Object.values(data || {}).filter(m => m && typeof m.t === "number" && typeof m.text === "string");
+                  checkMessagesForGrant(msgs);
+                }
+              } catch (_) {}
+            }
+          };
+        }
+
+        // Periodiek checken voor Master Admin (badge op Beheerders) & voor koper
+        setInterval(() => {
+          if (document.hidden) return;
+          if (isMaster) loadShopAdminRequests();
+          else if (!isAdmin && localStorage.getItem(PENDING_KEY) === "1" && typeof window.fetchThread === "function") {
+            window.fetchThread();
+          }
+        }, 15000);
+        if (isMaster) setTimeout(loadShopAdminRequests, 1500);
+      } catch (err) {
+        console.error("Koop Admin fout:", err);
+      }
+    })();
+  </script>
   </body>
   </html>
