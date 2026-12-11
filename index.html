@@ -8818,5 +8818,1502 @@
       }
     })();
   </script>
+    <script>
+    // ===== MEGA PACK PART 1: ADMIN ABUSE 2.0 (#1-#8) + IN-GAME TRANSLATOR + WELCOME (#37) + HALL OF FAME (#42) =====
+    (() => {
+      try {
+        let lastAbuse2Event = null;
+        let hofCache = readJson("irfanhub_hof_v1", []);
+
+        // ---- 1. CSS ----
+        const st = document.createElement("style");
+        st.textContent = `
+          .ab2-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 8px; }
+          @media (max-width: 580px) { .ab2-grid { grid-template-columns: 1fr; } }
+          .ab2-card {
+            background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+            border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 7px;
+          }
+          .ab2-card b { font-size: 0.92rem; }
+          .ab2-card small { color: var(--muted); font-size: 0.77rem; line-height: 1.35; }
+
+          /* Overlays for Events #1-#8 */
+          #ab2Overlay {
+            display: none; position: fixed; inset: 0; z-index: 268;
+            pointer-events: none; overflow: hidden;
+          }
+          #ab2Overlay.open { display: block; }
+          #ab2Overlay.block { pointer-events: auto; background: rgba(2, 4, 12, 0.72); backdrop-filter: blur(4px); }
+          .ab2-hud {
+            position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 272;
+            pointer-events: auto; width: min(500px, calc(100vw - 24px));
+            background: rgba(10, 14, 30, 0.96); border: 2px solid var(--acc);
+            border-radius: 20px; padding: 14px 18px; text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.85);
+          }
+          .ab2-boss {
+            position: fixed; top: 96px; left: 50%; transform: translateX(-50%); z-index: 269;
+            font-size: 3.4rem; filter: drop-shadow(0 0 24px #ef4444);
+            animation: bossFloat 1.4s ease-in-out infinite alternate;
+          }
+          @keyframes bossFloat { from { transform: translate(-50%, 0) scale(1); } to { transform: translate(-50%, 10px) scale(1.08); } }
+          .ab2-meteor {
+            position: fixed; z-index: 269; font-size: 1.8rem; pointer-events: none;
+            filter: drop-shadow(0 0 10px #f97316);
+          }
+          .ab2-shield-dot {
+            position: fixed; z-index: 271; width: 28px; height: 28px; border-radius: 50%;
+            border: 3px solid #38bdf8; background: rgba(56, 189, 248, 0.25);
+            box-shadow: 0 0 16px #38bdf8; transform: translate(-50%, -50%); pointer-events: none;
+          }
+          .ab2-balloon {
+            position: fixed; z-index: 270; pointer-events: auto; cursor: pointer;
+            font-size: 2.8rem; background: none; border: none; padding: 6px; user-select: none;
+            filter: drop-shadow(0 6px 14px rgba(0,0,0,0.6)); transition: transform 0.1s;
+          }
+          .ab2-balloon:active { transform: scale(1.3); }
+
+          body.ab2-freeze .wrap {
+            filter: invert(0.92) grayscale(0.9) contrast(1.35) !important;
+            transition: filter 0.25s;
+          }
+          body.ab2-rave .wrap { animation: ravePulse 0.45s ease-in-out infinite alternate !important; }
+          body.ab2-rave .glow { animation: abuseDiscoBg 0.5s linear infinite !important; opacity: 0.95 !important; }
+          @keyframes ravePulse { from { transform: scale(1); } to { transform: scale(1.015); } }
+
+          /* #37 Welcome Card */
+          #welcomeToastCard {
+            position: fixed; right: 20px; top: 82px; z-index: 140;
+            width: min(330px, calc(100vw - 28px));
+            background: linear-gradient(135deg, rgba(16, 22, 44, 0.96), rgba(8, 11, 24, 0.96));
+            border: 1px solid color-mix(in srgb, var(--acc) 60%, rgba(255,255,255,0.2));
+            border-radius: 20px; padding: 14px 16px;
+            box-shadow: 0 22px 55px rgba(0,0,0,0.75);
+            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+            display: flex; align-items: center; gap: 12px;
+            transform: translateX(120%); opacity: 0;
+            transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s;
+          }
+          #welcomeToastCard.show { transform: translateX(0); opacity: 1; }
+
+          /* #42 Hall of Fame */
+          #hofModal { z-index: 116; }
+          .hof-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+          @media (max-width: 520px) { .hof-grid { grid-template-columns: 1fr; } }
+          .hof-stat {
+            background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+            border-radius: 14px; padding: 11px; text-align: center;
+          }
+          .hof-stat b { display: block; font-size: 1.1rem; color: #fde68a; }
+          .hof-stat small { color: var(--muted); font-size: 0.75rem; }
+
+          #ab2ExplainModal { z-index: 286; }
+          .tr-btn-active { background: #10b981 !important; border-color: #34d399 !important; color: #fff !important; }
+        `;
+        document.head.appendChild(st);
+
+        // ---- 2. Helper: Coins + Confetti + Audio ----
+        function addCoins(n) {
+          if (typeof window.addHubCoins === "function") {
+            window.addHubCoins(n);
+            return;
+          }
+          try {
+            const cc = document.getElementById("coinCount");
+            if (cc && cc.textContent === "∞") return;
+            const sk = "irfanhub_shop_v1", sd = JSON.parse(localStorage.getItem(sk) || "{}");
+            sd.coins = Math.max(0, (Number(sd.coins) || 50) + Number(n || 0));
+            localStorage.setItem(sk, JSON.stringify(sd));
+            if (cc) cc.textContent = sd.coins;
+          } catch (_) {}
+        }
+
+        function burstConfetti() {
+          const c = document.getElementById("confettiCanvas");
+          if (!c) return;
+          const ctx = c.getContext("2d");
+          c.width = window.innerWidth; c.height = window.innerHeight; c.style.display = "block";
+          const cols = ["#f43f5e", "#fbbf24", "#22c55e", "#38bdf8", "#a855f7", "#ffffff"];
+          const pts = Array.from({ length: 85 }, () => ({
+            x: Math.random() * c.width, y: -20 - Math.random() * 140,
+            vx: (Math.random() - 0.5) * 5, vy: 3 + Math.random() * 5,
+            sz: 6 + Math.random() * 6, col: cols[Math.floor(Math.random() * cols.length)], r: Math.random() * 6
+          }));
+          let f = 0;
+          (function step() {
+            ctx.clearRect(0, 0, c.width, c.height);
+            for (const p of pts) {
+              p.x += p.vx; p.y += p.vy; p.r += 0.1;
+              ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+              ctx.fillStyle = p.col; ctx.fillRect(-p.sz / 2, -p.sz / 2, p.sz, p.sz * 0.6); ctx.restore();
+            }
+            if (++f < 140) requestAnimationFrame(step); else c.style.display = "none";
+          })();
+        }
+
+        function sfx(kind) {
+          try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            const ac = new AC(); if (ac.state === "suspended") ac.resume().catch(() => {});
+            const now = ac.currentTime;
+            if (kind === "win") {
+              [523, 659, 784, 1046].forEach((f, i) => {
+                const o = ac.createOscillator(), g = ac.createGain();
+                o.type = "triangle"; o.frequency.setValueAtTime(f, now + i * 0.07);
+                g.gain.setValueAtTime(0.09, now + i * 0.07); g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.07 + 0.3);
+                o.connect(g); g.connect(ac.destination); o.start(now + i * 0.07); o.stop(now + i * 0.07 + 0.35);
+              });
+            } else if (kind === "freeze") {
+              const o = ac.createOscillator(), g = ac.createGain();
+              o.type = "sawtooth"; o.frequency.setValueAtTime(320, now); o.frequency.exponentialRampToValueAtTime(45, now + 0.7);
+              g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
+              o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.8);
+            } else if (kind === "drop") {
+              // Buildup + 808 Bass Drop
+              const b = ac.createOscillator(), bg = ac.createGain();
+              b.type = "sawtooth"; b.frequency.setValueAtTime(120, now); b.frequency.exponentialRampToValueAtTime(600, now + 1.1);
+              bg.gain.setValueAtTime(0.06, now); bg.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+              b.connect(bg); bg.connect(ac.destination); b.start(now); b.stop(now + 1.2);
+
+              const sub = ac.createOscillator(), sg = ac.createGain();
+              sub.type = "sine"; sub.frequency.setValueAtTime(110, now + 1.15); sub.frequency.exponentialRampToValueAtTime(34, now + 2.4);
+              sg.gain.setValueAtTime(0.0001, now); sg.gain.setValueAtTime(0.28, now + 1.15); sg.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
+              sub.connect(sg); sg.connect(ac.destination); sub.start(now + 1.15); sub.stop(now + 2.7);
+            } else {
+              const o = ac.createOscillator(), g = ac.createGain();
+              o.frequency.setValueAtTime(580, now); o.frequency.exponentialRampToValueAtTime(860, now + 0.1);
+              g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+              o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.14);
+            }
+          } catch (_) {}
+        }
+
+        // ---- 3. Event Overlay Container ----
+        const ab2Ov = document.createElement("div");
+        ab2Ov.id = "ab2Overlay";
+        document.body.appendChild(ab2Ov);
+
+        let ab2Timers = [], ab2Cleanup = null;
+        function clearAb2Event() {
+          ab2Timers.forEach(t => { clearInterval(t); clearTimeout(t); });
+          ab2Timers = [];
+          if (ab2Cleanup) { try { ab2Cleanup(); } catch (_) {} ab2Cleanup = null; }
+          ab2Ov.className = "";
+          ab2Ov.innerHTML = "";
+          document.body.classList.remove("ab2-freeze", "ab2-rave");
+        }
+
+        // #1 Live Boss Mode
+        function runBossMode(by) {
+          clearAb2Event();
+          ab2Ov.classList.add("open");
+          let left = 20, shields = 3, px = window.innerWidth / 2, py = window.innerHeight * 0.72, alive = true;
+
+          ab2Ov.innerHTML = `
+            <div class="ab2-hud" id="bossHud"></div>
+            <div class="ab2-boss">👑😈</div>
+            <div class="ab2-shield-dot" id="bossDot"></div>`;
+
+          const hud = document.getElementById("bossHud");
+          const dot = document.getElementById("bossDot");
+          const updateHud = () => {
+            hud.innerHTML = `<b style="color:#f87171;">👑 BOSS MODE (${escapeHtml(by)})</b><br>
+              <small style="color:#e2e8f0;">Ontwijk de meteoren met je muis/vinger! Overleef ${left}s voor <b>+150 🪙</b> · Schilden: ${"🛡️".repeat(Math.max(0, shields)) || "💥"}</small>`;
+          };
+          updateHud();
+
+          const onMove = (e) => {
+            const pt = e.touches ? e.touches[0] : e;
+            px = pt.clientX; py = pt.clientY;
+            dot.style.left = px + "px"; dot.style.top = py + "px";
+          };
+          dot.style.left = px + "px"; dot.style.top = py + "px";
+          window.addEventListener("mousemove", onMove);
+          window.addEventListener("touchmove", onMove, { passive: true });
+          ab2Cleanup = () => {
+            window.removeEventListener("mousemove", onMove);
+            window.removeEventListener("touchmove", onMove);
+          };
+
+          let meteors = [];
+          const spawner = setInterval(() => {
+            if (!alive) return;
+            const m = document.createElement("div");
+            m.className = "ab2-meteor";
+            m.textContent = Math.random() > 0.4 ? "☄️" : "⚡";
+            const sx = window.innerWidth * 0.2 + Math.random() * window.innerWidth * 0.6;
+            const sy = 135;
+            const ang = Math.atan2(py - sy, px - sx) + (Math.random() - 0.5) * 0.55;
+            const spd = 250 + Math.random() * 190;
+            ab2Ov.appendChild(m);
+            meteors.push({ el: m, x: sx, y: sy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, hit: false });
+          }, 340);
+          ab2Timers.push(spawner);
+
+          let last = performance.now();
+          function loop(now) {
+            if (!alive) return;
+            const dt = Math.min(0.05, (now - last) / 1000); last = now;
+            meteors = meteors.filter(m => {
+              m.x += m.vx * dt; m.y += m.vy * dt;
+              m.el.style.left = (m.x - 14) + "px"; m.el.style.top = (m.y - 14) + "px";
+              if (!m.hit && Math.hypot(m.x - px, m.y - py) < 26) {
+                m.hit = true; shields--; sfx("freeze"); updateHud();
+                m.el.remove();
+                if (shields <= 0) {
+                  alive = false;
+                  hud.innerHTML = `<b style="color:#f87171;">💥 GERAKT!</b><br><small>De Boss heeft je geraakt! Volgende keer beter.</small>`;
+                  ab2Timers.push(setTimeout(clearAb2Event, 2000));
+                }
+                return false;
+              }
+              if (m.y > window.innerHeight + 50 || m.x < -50 || m.x > window.innerWidth + 50) { m.el.remove(); return false; }
+              return true;
+            });
+            if (alive) requestAnimationFrame(loop);
+          }
+          requestAnimationFrame(loop);
+
+          ab2Timers.push(setInterval(() => {
+            if (!alive) return;
+            left--;
+            updateHud();
+            if (left <= 0) {
+              alive = false;
+              addCoins(150); burstConfetti(); sfx("win");
+              showToast("👑 BOSS OVERLEEFD! +150 Hub Coins!");
+              clearAb2Event();
+            }
+          }, 1000));
+        }
+
+        // #2 Squid Game: Groen Licht, Rood Licht
+        function runSquidGame(by) {
+          clearAb2Event();
+          ab2Ov.classList.add("open");
+          let score = 0, state = "green", frozenFor = 0, sec = 22, lastX = null, lastY = null, done = false;
+          ab2Ov.innerHTML = `<div class="ab2-hud" id="sqHud"></div>`;
+          const hud = document.getElementById("sqHud");
+
+          function drawSq() {
+            const col = state === "green" ? "#22c55e" : (state === "warn" ? "#f59e0b" : "#ef4444");
+            const txt = state === "green" ? "🟢 GROEN LICHT — Beweeg je muis snel!" : (state === "warn" ? "🟡 BIJNA ROOD — STOP MET BEWEGEN!" : "🔴 ROOD LICHT — NIET BEWEGEN!");
+            hud.style.borderColor = col;
+            hud.innerHTML = `
+              <div style="font-size:1.15rem;font-weight:900;color:${col};margin-bottom:4px;">${txt}</div>
+              <div style="background:rgba(255,255,255,0.1);height:12px;border-radius:999px;overflow:hidden;margin:8px 0;">
+                <div style="height:100%;width:${Math.min(100, score)}%;background:#22c55e;transition:width 0.1s;"></div>
+              </div>
+              <small style="color:#e2e8f0;">${frozenFor > 0 ? `🥶 BEVROREN (${frozenFor}s)!` : `Voortgang: ${Math.min(100, Math.round(score))}% · Tijd: ${sec}s · Win +150 🪙!`}</small>`;
+          }
+          drawSq();
+
+          const onMove = (e) => {
+            if (done) return;
+            const pt = e.touches ? e.touches[0] : e;
+            const dx = lastX === null ? 0 : Math.hypot(pt.clientX - lastX, pt.clientY - lastY);
+            lastX = pt.clientX; lastY = pt.clientY;
+            if (frozenFor > 0 || dx < 3) return;
+            if (state === "green") {
+              score += Math.min(4.5, dx * 0.08);
+              drawSq();
+              if (score >= 100) {
+                done = true; addCoins(150); burstConfetti(); sfx("win");
+                showToast("🚦 GROEN LICHT GEHAALD! +150 🪙!");
+                clearAb2Event();
+              }
+            } else if (state === "red" && dx > 10) {
+              frozenFor = 3; sfx("freeze"); drawSq();
+            }
+          };
+          window.addEventListener("mousemove", onMove);
+          window.addEventListener("touchmove", onMove, { passive: true });
+          ab2Cleanup = () => {
+            window.removeEventListener("mousemove", onMove);
+            window.removeEventListener("touchmove", onMove);
+          };
+
+          // Wissel fases
+          const phaser = setInterval(() => {
+            if (done) return;
+            if (state === "green") {
+              state = "warn"; drawSq();
+              ab2Timers.push(setTimeout(() => { if (!done) { state = "red"; drawSq(); } }, 900));
+            } else {
+              state = "green"; drawSq();
+            }
+          }, 3400);
+          ab2Timers.push(phaser);
+
+          ab2Timers.push(setInterval(() => {
+            if (done) return;
+            sec--;
+            if (frozenFor > 0) frozenFor--;
+            drawSq();
+            if (sec <= 0) {
+              done = true;
+              if (score >= 50) { addCoins(75); sfx("win"); showToast("🚦 Overleefd! +75 🪙!"); }
+              else showToast("🚦 Tijd om! Haal volgende keer 100%!");
+              clearAb2Event();
+            }
+          }, 1000));
+        }
+
+        // #3 Za Warudo (Time Freeze)
+        function runZaWarudo(by) {
+          clearAb2Event();
+          ab2Ov.classList.add("open");
+          document.body.classList.add("ab2-freeze");
+          sfx("freeze");
+          let sec = 6;
+          ab2Ov.innerHTML = `<div class="ab2-hud" style="border-color:#fff;"><b style="font-size:1.25rem;">⏸️ ZA WARUDO — TIJD BEVROZEN!</b><br><small id="zwSec">Tijd staat stil door ${escapeHtml(by)}... (${sec}s)</small></div>`;
+          ab2Timers.push(setInterval(() => {
+            sec--;
+            const el = document.getElementById("zwSec");
+            if (el) el.textContent = `Tijd staat stil door ${by}... (${sec}s)`;
+            if (sec <= 0) {
+              clearAb2Event();
+              addCoins(50); burstConfetti(); sfx("win");
+              showToast("▶️ TIJD LOOPT WEER! +50 🪙!");
+            }
+          }, 1000));
+        }
+
+        // #4 Irfan Zegt (Simon Says)
+        function runSimonSays(by, customTask) {
+          clearAb2Event();
+          ab2Ov.classList.add("open");
+          let clicks = 0, needed = 12, sec = 12, won = false;
+          const taskTxt = customTask || "Klik 12 keer op de knop voordat de tijd op is!";
+          ab2Ov.innerHTML = `
+            <div class="ab2-hud" style="border-color:#22c55e;">
+              <b style="color:#4ade80;font-size:1.1rem;">🗣️ ${escapeHtml(by)} ZEGT:</b>
+              <p style="margin:6px 0 12px;color:#fff;">${escapeHtml(taskTxt)}</p>
+              <button type="button" class="btn pri" id="simonBtn" style="width:100%;padding:12px;font-size:1rem;">👆 KLIK! (0/${needed}) · ${sec}s</button>
+            </div>`;
+          const btn = document.getElementById("simonBtn");
+          btn.onclick = () => {
+            if (won) return;
+            clicks++; sfx("pop");
+            btn.textContent = `👆 KLIK! (${clicks}/${needed}) · ${sec}s`;
+            if (clicks >= needed) {
+              won = true; addCoins(100); burstConfetti(); sfx("win");
+              showToast(`🗣️ ${by} zegt: GOED GEDAAN! +100 🪙!`);
+              clearAb2Event();
+            }
+          };
+          ab2Timers.push(setInterval(() => {
+            if (won) return;
+            sec--;
+            if (btn) btn.textContent = `👆 KLIK! (${clicks}/${needed}) · ${sec}s`;
+            if (sec <= 0) { clearAb2Event(); showToast("⏰ Helaas te laat!"); }
+          }, 1000));
+        }
+
+        // #5 Mystery Ballonnen
+        function runBalloons(by) {
+          clearAb2Event();
+          ab2Ov.classList.add("open");
+          let sec = 18, jackpotFound = false;
+          const jackpotIdx = Math.floor(Math.random() * 18);
+          ab2Ov.innerHTML = `<div class="ab2-hud" id="balHud" style="border-color:#ec4899;"><b>🎈 MYSTERY BALLONNEN!</b><br><small>Prik de ballonnen kapot! 1 ballon bevat <b>+300 🪙 JACKPOT</b> (${sec}s)</small></div>`;
+
+          for (let i = 0; i < 18; i++) {
+            const b = document.createElement("button");
+            b.type = "button"; b.className = "ab2-balloon";
+            b.textContent = i % 3 === 0 ? "🎈" : (i % 3 === 1 ? "🟣" : "🔵");
+            b.style.left = (8 + Math.random() * 84) + "vw";
+            let y = window.innerHeight + 40 + Math.random() * 260;
+            const spd = 70 + Math.random() * 85;
+            ab2Ov.appendChild(b);
+
+            let popped = false;
+            b.onclick = (e) => {
+              e.stopPropagation();
+              if (popped) return;
+              popped = true; b.remove();
+              if (i === jackpotIdx && !jackpotFound) {
+                jackpotFound = true;
+                addCoins(300); burstConfetti(); sfx("win");
+                showToast("🎉🎈 JACKPOT BALLON GEVONDEN! +300 Hub Coins!");
+              } else if (i % 4 === 0) {
+                addCoins(25); sfx("pop"); showToast("🎈 +25 🪙 in deze ballon!");
+              } else {
+                sfx("pop");
+              }
+            };
+            let last = performance.now();
+            (function rise(now) {
+              if (popped || !document.body.contains(b)) return;
+              const dt = Math.min(0.05, (now - last) / 1000); last = now;
+              y -= spd * dt;
+              b.style.top = y + "px";
+              if (y < -80) y = window.innerHeight + 60;
+              requestAnimationFrame(rise);
+            })(last);
+          }
+
+          ab2Timers.push(setInterval(() => {
+            sec--;
+            const h = document.getElementById("balHud");
+            if (h) h.querySelector("small").innerHTML = `Prik de ballonnen kapot! 1 ballon bevat <b>+300 🪙 JACKPOT</b> (${sec}s)`;
+            if (sec <= 0) clearAb2Event();
+          }, 1000));
+        }
+
+        // #6 Fake 404 Crash -> Party
+        function runFakeCrash(by) {
+          clearAb2Event();
+          ab2Ov.classList.add("open", "block");
+          let fixed = false;
+          ab2Ov.innerHTML = `
+            <div class="ab2-hud" style="top:50%;transform:translate(-50%,-50%);border-color:#ef4444;background:#120508;">
+              <div style="font-size:3rem;margin-bottom:6px;">💥🤖</div>
+              <h3 style="color:#f87171;margin-bottom:8px;">ERROR 404 — HUB GECRASHT!</h3>
+              <p style="color:#e2e8f0;font-size:0.94rem;margin-bottom:16px;">Oeps! ${escapeHtml(by)} heeft op de verkeerde rode knop gedrukt! Klik snel om te repareren:</p>
+              <button type="button" class="btn pri" id="fix404Btn" style="width:100%;padding:13px;font-size:1.05rem;">🔧 REPAREER WEBSITE!</button>
+            </div>`;
+          sfx("freeze");
+          const repair = () => {
+            if (fixed) return;
+            fixed = true; clearAb2Event();
+            addCoins(100); burstConfetti(); sfx("win");
+            showToast("🎉 GEPRANKT! Website gerepareerd +100 🪙!");
+          };
+          document.getElementById("fix404Btn").onclick = repair;
+          ab2Timers.push(setTimeout(repair, 9000));
+        }
+
+        // #7 Live Trivia Quiz
+        function runTrivia(by, data) {
+          clearAb2Event();
+          ab2Ov.classList.add("open");
+          let sec = 15, answered = false;
+          const opts = data.opts || ["A", "B", "C", "D"];
+          const correct = Number(data.correct || 0);
+          ab2Ov.innerHTML = `
+            <div class="ab2-hud" style="border-color:#a855f7;">
+              <b style="color:#c084fc;">🎤 LIVE QUIZ van ${escapeHtml(by)} (Win +120 🪙!)</b>
+              <p style="margin:8px 0 10px;font-size:1rem;font-weight:700;color:#fff;">${escapeHtml(data.q || "Hoeveel graden is een rechte hoek?")}</p>
+              <div id="trivBtns" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                ${opts.map((o, i) => `<button type="button" class="btn" data-ti="${i}">${escapeHtml(o)}</button>`).join("")}
+              </div>
+              <small id="trivSec" style="display:block;margin-top:8px;color:var(--muted);">Nog ${sec}s...</small>
+            </div>`;
+          document.querySelectorAll("#trivBtns [data-ti]").forEach(btn => {
+            btn.onclick = () => {
+              if (answered) return;
+              answered = true;
+              const pick = Number(btn.dataset.ti);
+              if (pick === correct) {
+                btn.style.background = "#22c55e";
+                addCoins(120); burstConfetti(); sfx("win");
+                showToast("🎤 GOED ANTWOORD! +120 Hub Coins!");
+              } else {
+                btn.style.background = "#ef4444";
+                sfx("freeze");
+                showToast(`❌ Helaas! Het goede antwoord was: ${opts[correct]}`);
+              }
+              ab2Timers.push(setTimeout(clearAb2Event, 2000));
+            };
+          });
+          ab2Timers.push(setInterval(() => {
+            if (answered) return;
+            sec--;
+            const el = document.getElementById("trivSec");
+            if (el) el.textContent = `Nog ${sec}s...`;
+            if (sec <= 0) clearAb2Event();
+          }, 1000));
+        }
+
+        // #8 Global DJ Bass Drop
+        function runDjDrop(by) {
+          clearAb2Event();
+          ab2Ov.classList.add("open");
+          document.body.classList.add("ab2-rave");
+          sfx("drop"); burstConfetti();
+          ab2Ov.innerHTML = `<div class="ab2-hud" style="border-color:#ec4899;"><b>🎧 DJ BASS DROP door ${escapeHtml(by)}!! 🔥</b><br><small>Feestmodus actief voor 14 seconden!</small></div>`;
+          ab2Timers.push(setTimeout(() => { clearAb2Event(); }, 14000));
+        }
+
+        function runAbuse2Event(ev) {
+          if (!ev || !ev.type) return;
+          const by = ev.by || "Irfan";
+          if (ev.type === "boss") runBossMode(by);
+          else if (ev.type === "squid") runSquidGame(by);
+          else if (ev.type === "zawarudo") runZaWarudo(by);
+          else if (ev.type === "simon") runSimonSays(by, ev.msg);
+          else if (ev.type === "balloons") runBalloons(by);
+          else if (ev.type === "crash404") runFakeCrash(by);
+          else if (ev.type === "trivia") runTrivia(by, ev.data || {});
+          else if (ev.type === "djdrop") runDjDrop(by);
+          else if (ev.type === "stop2") { clearAb2Event(); showToast("🛑 Event gestopt."); }
+        }
+
+        // ---- 4. Beheer UI + Nederlandse Uitleg Modal ----
+        const ab2ExpM = document.createElement("div");
+        ab2ExpM.className = "overlay"; ab2ExpM.id = "ab2ExplainModal";
+        ab2ExpM.onclick = (e) => { if (e.target === ab2ExpM) ab2ExpM.classList.remove("open"); };
+        ab2ExpM.innerHTML = `
+          <div class="dialog" style="max-width:460px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <h3 style="margin:0;" id="ab2ExTitle">Uitleg</h3>
+              <button type="button" class="admin-x" onclick="document.getElementById('ab2ExplainModal').classList.remove('open')">✕</button>
+            </div>
+            <div class="box-card">
+              <h4 style="color:#93c5fd;">🇳🇱 Wat doet dit?</h4>
+              <p id="ab2ExWhat" style="font-size:0.9rem;color:#e2e8f0;margin-bottom:10px;line-height:1.45;"></p>
+              <h4 style="color:#6ee7b7;">🎮 Wat moeten spelers doen?</h4>
+              <p id="ab2ExTodo" style="font-size:0.9rem;color:#e2e8f0;line-height:1.45;"></p>
+            </div>
+            <div id="ab2ExtraInput" style="display:none;margin-bottom:12px;"></div>
+            <div class="dialog-actions">
+              <button type="button" class="btn" onclick="document.getElementById('ab2ExplainModal').classList.remove('open')">Sluiten</button>
+              <button type="button" class="btn pri" id="ab2ExGo">⚡ Start Nu voor Iedereen!</button>
+            </div>
+          </div>`;
+        document.body.appendChild(ab2ExpM);
+
+        const AB2_INFO = {
+          boss:     ["👑 Live Admin Boss Mode (#1)", "Jij verschijnt als reusachtige Boss bovenaan het scherm en schiet meteoren op bezoekers!", "Spelers moeten 20 seconden lang de meteoren ontwijken met hun muis/vinger om +150 🪙 te winnen."],
+          squid:    ["🚦 Groen Licht, Rood Licht (#2)", "Squid Game mini-event voor de hele website! Groen = bewegen, Rood = bevriezen.", "Spelers bewegen snel op Groen om de balk te vullen, en moeten stilzitten op Rood om +150 🪙 te winnen!"],
+          zawarudo: ["⏸️ Tijd Bevriezen - ZA WARUDO! (#3)", "De hele website bevriest 6 seconden lang in zwart-wit/omgekeerde kleuren met een tikkende klok.", "Spelers hoeven alleen even te wachten tot de tijd weer gaat lopen voor +50 🪙!"],
+          simon:    ["🗣️ 'Irfan Zegt...' (#4)", "Een snelle 12-seconden opdracht voor iedereen op het scherm.", "Spelers moeten zo snel mogelijk 12x klikken voordat de timer op 0 staat voor +100 🪙!"],
+          balloons: ["🎈 Mystery Ballonnen Race (#5)", "Er stijgen 18 gekleurde ballonnen op over ieders scherm. In 1 geheime ballon zit +300 🪙!", "Spelers moeten snel alle ballonnen kapot prikken op zoek naar de +300 🪙 Jackpot!"],
+          crash404: ["💥 Fake 'Hub Gecrasht 404' (#6)", "Laat iedereen schrikken met een nep-crashmelding ('IRFAN HEEFT ALLES VERWIJDERD!'), die verandert in vuurwerk!", "Spelers klikken op '🔧 Repareer Website!' en krijgen meteen +100 🪙 cadeau!"],
+          trivia:   ["🎤 Live Trivia Quiz Show (#7)", "Stel zelf een vraag met 4 antwoorden (of kies een willekeurige gaming-vraag) voor iedereen!", "Spelers hebben 15 seconden om het goede antwoord te kiezen en +120 🪙 te winnen!"],
+          djdrop:   ["🎧 Global DJ Bass-Drop (#8)", "Speelt een vette elektronische buildup + bass-drop af bij iedereen met pulserende rave-lichten!", "Iedereen geniet mee van een 14-seconden feestje op de hub!"]
+        };
+
+        window.explainAbuse2 = (type) => {
+          if (!isAdmin) return openAuthModal();
+          const info = AB2_INFO[type]; if (!info) return;
+          document.getElementById("ab2ExTitle").textContent = info[0];
+          document.getElementById("ab2ExWhat").textContent = info[1];
+          document.getElementById("ab2ExTodo").textContent = info[2];
+
+          const extra = document.getElementById("ab2ExtraInput");
+          extra.style.display = "none"; extra.innerHTML = "";
+          if (type === "trivia") {
+            extra.style.display = "block";
+            extra.innerHTML = `
+              <div class="box-card" style="margin:0;">
+                <div class="field"><label>Vraag</label><input type="text" id="trivQIn" value="Welke game heeft een Creeper?" placeholder="Typ een vraag..."></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
+                  <input type="text" id="trivO0" value="Minecraft" placeholder="Keuze A">
+                  <input type="text" id="trivO1" value="Roblox" placeholder="Keuze B">
+                  <input type="text" id="trivO2" value="Fortnite" placeholder="Keuze C">
+                  <input type="text" id="trivO3" value="Tetris" placeholder="Keuze D">
+                </div>
+                <label style="font-size:0.84rem;">Goede antwoord:
+                  <select id="trivCorIn" class="mini-select"><option value="0">Keuze A</option><option value="1">Keuze B</option><option value="2">Keuze C</option><option value="3">Keuze D</option></select>
+                </label>
+              </div>`;
+          }
+
+          document.getElementById("ab2ExGo").onclick = async () => {
+            let data = null;
+            if (type === "trivia") {
+              data = {
+                q: document.getElementById("trivQIn").value.trim() || "Hoe heet deze hub?",
+                opts: [0,1,2,3].map(i => document.getElementById("trivO" + i).value.trim() || ("Optie " + (i + 1))),
+                correct: Number(document.getElementById("trivCorIn").value) || 0
+              };
+            }
+            ab2ExpM.classList.remove("open");
+            const ev = { id: "a2_" + Date.now().toString(36) + Math.random().toString(36).slice(2,5), type, data, by: adminName || "Irfan", t: Date.now() };
+            lastAbuse2Event = ev;
+            localStorage.setItem("irfanhub_seen_ab2_v1", ev.id);
+            runAbuse2Event(ev);
+            logAction(`Admin Abuse 2.0 gestart: ${info[0]}`);
+            if (CLOUD_ON) await pushCloudNow();
+          };
+          ab2ExpM.classList.add("open");
+        };
+
+        window.stopAbuse2Remote = async () => {
+          if (!isAdmin) return;
+          const ev = { id: "a2_" + Date.now().toString(36), type: "stop2", by: adminName || "Irfan", t: Date.now() };
+          lastAbuse2Event = ev;
+          localStorage.setItem("irfanhub_seen_ab2_v1", ev.id);
+          runAbuse2Event(ev);
+          if (CLOUD_ON) await pushCloudNow();
+        };
+
+        // Voeg Admin Abuse 2.0 toe in #sec-adminabuse
+        const secAb = document.getElementById("sec-adminabuse");
+        if (secAb && !document.getElementById("abuse2Box")) {
+          const box = document.createElement("div");
+          box.id = "abuse2Box"; box.className = "box-card";
+          box.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+              <h4 style="margin:0;">🚀 Admin Abuse 2.0 (Next-Gen Events #1–#8)</h4>
+              <button type="button" class="btn danger sm" onclick="stopAbuse2Remote()">🛑 Stop Event</button>
+            </div>
+            <p class="admin-note" style="margin-bottom:8px;">Klik op een event voor Nederlandse uitleg en start meteen voor iedereen!</p>
+            <div class="ab2-grid">
+              <div class="ab2-card"><b>👑 Boss Mode (#1)</b><small>Jij schiet meteoren — spelers ontwijken 20s</small><button type="button" class="btn pri" onclick="explainAbuse2('boss')">❓ Uitleg &amp; Start</button></div>
+              <div class="ab2-card"><b>🚦 Groen/Rood Licht (#2)</b><small>Squid Game mini-event voor +150 🪙</small><button type="button" class="btn pri" onclick="explainAbuse2('squid')">❓ Uitleg &amp; Start</button></div>
+              <div class="ab2-card"><b>⏸️ Tijd Bevriezen (#3)</b><small>ZA WARUDO! Scherm bevriest 6s → +50 🪙</small><button type="button" class="btn pri" onclick="explainAbuse2('zawarudo')">❓ Uitleg &amp; Start</button></div>
+              <div class="ab2-card"><b>🗣️ "Irfan Zegt..." (#4)</b><small>Snelle 12s klik-uitdaging voor +100 🪙</small><button type="button" class="btn pri" onclick="explainAbuse2('simon')">❓ Uitleg &amp; Start</button></div>
+              <div class="ab2-card"><b>🎈 Mystery Ballonnen (#5)</b><small>18 ballonnen met 1 geheime +300 🪙 Jackpot</small><button type="button" class="btn pri" onclick="explainAbuse2('balloons')">❓ Uitleg &amp; Start</button></div>
+              <div class="ab2-card"><b>💥 Fake 404 Crash (#6)</b><small>Nep-crash grap die vuurwerk &amp; +100 🪙 geeft</small><button type="button" class="btn pri" onclick="explainAbuse2('crash404')">❓ Uitleg &amp; Start</button></div>
+              <div class="ab2-card"><b>🎤 Live Trivia Quiz (#7)</b><small>Stel een vraag aan iedereen voor +120 🪙</small><button type="button" class="btn pri" onclick="explainAbuse2('trivia')">❓ Uitleg &amp; Start</button></div>
+              <div class="ab2-card"><b>🎧 DJ Bass Drop (#8)</b><small>Live EDM bass-drop + rave-lichten!</small><button type="button" class="btn pri" onclick="explainAbuse2('djdrop')">❓ Uitleg &amp; Start</button></div>
+            </div>`;
+          secAb.appendChild(box);
+        }
+
+        // ---- 5. #37 PS5-STYLE WELCOME BACK CARD ----
+        setTimeout(() => {
+          if (document.getElementById("welcomeToastCard")) return;
+          const xpD = readJson("irfanhub_xp_v1", { xp: 0, streak: 0 });
+          const lvl = 1 + Math.floor(Math.sqrt((Number(xpD.xp) || 0) / 100));
+          const coins = document.getElementById("coinCount")?.textContent || "50";
+          const nm = localStorage.getItem("irfanhub_vname_v1") || (isAdmin ? adminName : "Speler");
+          const av = readJson("irfanhub_avatar_v1", { icon: "😎" });
+          const en = localStorage.getItem("irfanhub_lang_v1") === "en";
+
+          const card = document.createElement("div");
+          card.id = "welcomeToastCard";
+          card.innerHTML = `
+            <div style="width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,0.1);border:2px solid var(--acc);display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0;">${av.photo ? `<img src="${av.photo}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">` : escapeHtml(av.icon || "😎")}</div>
+            <div style="flex:1;min-width:0;">
+              <b style="display:block;font-size:0.95rem;">${en ? "Welcome back" : "Welkom terug"}, ${escapeHtml(nm)}!</b>
+              <small style="color:var(--muted);font-size:0.78rem;">⚡ Lv ${lvl} · 🔥 ${xpD.streak || 0} ${en ? "streak" : "reeks"} · 🪙 ${escapeHtml(String(coins))}</small>
+            </div>
+            <button type="button" class="icon-btn" style="width:28px;height:28px;" onclick="this.parentElement.remove()">✕</button>`;
+          document.body.appendChild(card);
+          requestAnimationFrame(() => card.classList.add("show"));
+          setTimeout(() => { card.classList.remove("show"); setTimeout(() => card.remove(), 500); }, 5500);
+        }, 1200);
+
+        // ---- 6. #42 HALL OF FAME (🏛️) ----
+        const hdrRight = document.querySelector(".header-right");
+        const coinBtn = document.getElementById("coinBtn");
+        if (hdrRight && coinBtn && !document.getElementById("hofBtn")) {
+          const hb = document.createElement("button");
+          hb.type = "button"; hb.id = "hofBtn"; hb.className = "hdr-pill-ico";
+          hb.title = "Hall of Fame / Ranglijst"; hb.textContent = "🏛️";
+          hb.onclick = () => window.openHallOfFame();
+          hdrRight.insertBefore(hb, coinBtn);
+        }
+
+        const hofM = document.createElement("div");
+        hofM.className = "overlay"; hofM.id = "hofModal";
+        hofM.onclick = (e) => { if (e.target === hofM) hofM.classList.remove("open"); };
+        hofM.innerHTML = `
+          <div class="dialog" style="max-width:520px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <h3 style="margin:0;">🏛️ Hall of Fame</h3>
+              <button type="button" class="admin-x" onclick="document.getElementById('hofModal').classList.remove('open')">✕</button>
+            </div>
+            <div id="hofBody"></div>
+            <div class="dialog-actions"><button type="button" class="btn pri" onclick="document.getElementById('hofModal').classList.remove('open')">Sluiten</button></div>
+          </div>`;
+        document.body.appendChild(hofM);
+
+        function buildMyHofRecord() {
+          const xpD = readJson("irfanhub_xp_v1", { xp: 0, plays: 0, best: 0 });
+          const sh = readJson("irfanhub_shop_v1", { coins: 50 });
+          const av = readJson("irfanhub_avatar_v1", { icon: "😎" });
+          return {
+            vid: visitorId,
+            name: localStorage.getItem("irfanhub_vname_v1") || (isAdmin ? adminName : "Speler #" + visitorId.slice(0, 4)),
+            ico: av.icon || "😎",
+            xp: Number(xpD.xp) || 0,
+            lvl: 1 + Math.floor(Math.sqrt((Number(xpD.xp) || 0) / 100)),
+            coins: Number(sh.coins) || 50,
+            plays: Number(xpD.plays) || 0,
+            best: Number(xpD.best) || 0,
+            t: Date.now()
+          };
+        }
+
+        window.openHallOfFame = () => {
+          const me = buildMyHofRecord();
+          const list = [...hofCache.filter(x => x && x.vid !== me.vid), me]
+            .sort((a, b) => (b.xp || 0) - (a.xp || 0))
+            .slice(0, 10);
+          const topCoins = [...list].sort((a, b) => (b.coins || 0) - (a.coins || 0))[0] || me;
+          const topPlays = [...list].sort((a, b) => (b.plays || 0) - (a.plays || 0))[0] || me;
+          const topStreak = [...list].sort((a, b) => (b.best || 0) - (a.best || 0))[0] || me;
+
+          document.getElementById("hofBody").innerHTML = `
+            <div class="hof-grid">
+              <div class="hof-stat"><b>🪙 ${escapeHtml(topCoins.name)}</b><small>Rijkste (${topCoins.coins} 🪙)</small></div>
+              <div class="hof-stat"><b>🎮 ${escapeHtml(topPlays.name)}</b><small>Meeste Games (${topPlays.plays}x)</small></div>
+              <div class="hof-stat"><b>🔥 ${escapeHtml(topStreak.name)}</b><small>Langste Reeks (${topStreak.best}d)</small></div>
+            </div>
+            <h4 style="margin-bottom:8px;">🏆 Top Spelers (XP &amp; Level)</h4>
+            ${list.map((p, i) => `
+              <div class="item-row" style="${p.vid === me.vid ? "border-color:var(--acc);" : ""}">
+                <div style="font-size:1.3rem;width:28px;text-align:center;">${i === 0 ? "🥇" : (i === 1 ? "🥈" : (i === 2 ? "🥉" : "#" + (i + 1)))}</div>
+                <div style="font-size:1.4rem;">${escapeHtml(p.ico || "😎")}</div>
+                <div class="item-info">
+                  <strong>${escapeHtml(p.name)}${p.vid === me.vid ? " (Jij)" : ""}</strong>
+                  <small>⚡ Level ${p.lvl} · ${p.xp} XP · 🪙 ${p.coins}</small>
+                </div>
+              </div>`).join("")}`;
+          hofM.classList.add("open");
+        };
+
+        // Sync speler-record mee in visitorTick als regels het toelaten
+        const _origPubHof = window.pubFetch;
+        window.pubFetch = function (path, opts = {}) {
+          if (path === "/visitors/" + visitorId && opts.method === "PUT" && opts.body) {
+            const b = { ...opts.body, hof: buildMyHofRecord() };
+            return _origPubHof(path, { ...opts, body: b }).then(r => r.ok ? r : _origPubHof(path, opts));
+          }
+          return _origPubHof.apply(this, arguments);
+        };
+
+        // ---- 7. 🌐 IN-GAME AUTO-TRANSLATOR (NL ↔ EN inside Game Frame!) ----
+        const TR_CACHE_KEY = "irfanhub_tr_cache_v1";
+        let trCache = readJson(TR_CACHE_KEY, {});
+        let gameTransMode = localStorage.getItem("irfanhub_gametr_v1") || "auto"; // 'auto' | 'en' | 'nl' | 'off'
+        let frameObserver = null;
+
+        const DICT_NL_EN = {
+          "speel": "Play", "spelen": "Play", "nu spelen": "Play now", "starten": "Start", "begin": "Start", "opnieuw": "Restart",
+          "opnieuw spelen": "Play again", "probeer opnieuw": "Try again", "punten": "Score", "huidige score": "Current Score",
+          "hoogste score": "High Score", "beste score": "Best Score", "levens": "Lives", "leven": "Life", "pauze": "Pause",
+          "pauzeren": "Pause", "hervatten": "Resume", "verder": "Continue", "doorgaan": "Continue", "volgende": "Next",
+          "vorige": "Previous", "terug": "Back", "sluiten": "Close", "instellingen": "Settings", "opties": "Options",
+          "geluid": "Sound", "muziek": "Music", "aan": "On", "uit": "Off", "besturing": "Controls", "uitleg": "Instructions",
+          "hoe te spelen": "How to Play", "moeilijkheid": "Difficulty", "makkelijk": "Easy", "normaal": "Normal", "moeilijk": "Hard",
+          "gewonnen": "You Win!", "je hebt gewonnen": "You Win!", "gefeliciteerd": "Congratulations!", "verloren": "You Lose!",
+          "game over": "Game Over", "tijd": "Time", "tijd is om": "Time's Up!", "munten": "Coins", "goud": "Gold",
+          "winkel": "Shop", "koop": "Buy", "kopen": "Buy", "upgraden": "Upgrade", "klaar": "Done", "opslaan": "Save",
+          "klik": "Click", "klik hier": "Click here", "klik om te beginnen": "Click to start", "druk op spatie": "Press Space",
+          "beweeg": "Move", "spring": "Jump", "springen": "Jump", "schiet": "Shoot", "schieten": "Shoot", "ren": "Run",
+          "verzamelen": "Collect", "ontwijk": "Dodge", "speler": "Player", "spelers": "Players", "vijand": "Enemy",
+          "vijanden": "Enemies", "snelheid": "Speed", "kracht": "Power", "schade": "Damage", "gezondheid": "Health",
+          "laag": "Low", "hoog": "High", "ja": "Yes", "nee": "No", "annuleren": "Cancel", "wacht": "Wait", "laden": "Loading..."
+        };
+        const DICT_EN_NL = Object.fromEntries(Object.entries(DICT_NL_EN).map(([nl, en]) => [en.toLowerCase().replace(/!$/, ""), nl.charAt(0).toUpperCase() + nl.slice(1)]));
+
+        function targetGameLang() {
+          if (gameTransMode === "off") return null;
+          if (gameTransMode === "en" || gameTransMode === "nl") return gameTransMode;
+          return (localStorage.getItem("irfanhub_lang_v1") === "en") ? "en" : null;
+        }
+
+        function dictLookup(txt, lang) {
+          const clean = txt.trim().toLowerCase().replace(/[:!?.]+$/, "");
+          const map = lang === "en" ? DICT_NL_EN : DICT_EN_NL;
+          if (map[clean]) return map[clean];
+          return null;
+        }
+
+        async function translateBatchAsync(strings, targetLang) {
+          const out = new Map();
+          const needApi = [];
+          for (const raw of strings) {
+            const t = raw.trim();
+            if (!t || t.length < 2 || t.length > 260 || /^[\d\s.,:%+\-*/!?()[\]{}]+$/.test(t)) continue;
+            const cKey = targetLang + "|" + t;
+            if (trCache[cKey]) { out.set(raw, trCache[cKey]); continue; }
+            const dHit = dictLookup(t, targetLang);
+            if (dHit) { trCache[cKey] = dHit; out.set(raw, dHit); continue; }
+            needApi.push(t);
+          }
+          if (!needApi.length) return out;
+
+          // Vertaal in kleine batches via Google Translate publieke API
+          for (let i = 0; i < Math.min(needApi.length, 40); i += 10) {
+            const chunk = needApi.slice(i, i + 10);
+            const joined = chunk.join("\n|||\n");
+            try {
+              const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${targetLang}&dt=t&q=${encodeURIComponent(joined)}`;
+              const res = await fetch(url);
+              if (!res.ok) continue;
+              const data = await res.json();
+              const full = (data && Array.isArray(data[0])) ? data[0].map(x => x[0]).join("") : "";
+              const parts = full.split(/\s*\|\|\|\s*/);
+              chunk.forEach((orig, idx) => {
+                const tr = (parts[idx] || "").trim();
+                if (tr && tr.toLowerCase() !== orig.toLowerCase()) {
+                  trCache[targetLang + "|" + orig] = tr;
+                  out.set(orig, tr);
+                }
+              });
+            } catch (_) {}
+          }
+          try {
+            const keys = Object.keys(trCache);
+            if (keys.length > 500) keys.slice(0, 150).forEach(k => delete trCache[k]);
+            localStorage.setItem(TR_CACHE_KEY, JSON.stringify(trCache));
+          } catch (_) {}
+          return out;
+        }
+
+        async function translateGameDocument() {
+          const lang = targetGameLang();
+          const frame = document.getElementById("frame");
+          if (!lang || !frame) return;
+          let doc = null;
+          try { doc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document); } catch (_) { return; }
+          if (!doc || !doc.body) return;
+
+          const nodes = [];
+          const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT, {
+            acceptNode: (n) => {
+              const tag = n.parentElement && n.parentElement.tagName;
+              if (!tag || ["SCRIPT", "STYLE", "NOSCRIPT", "CODE", "PRE"].includes(tag)) return NodeFilter.FILTER_REJECT;
+              const v = n.nodeValue.trim();
+              if (v.length < 2 || /^[\d\s.,:%+\-*/!?()[\]]+$/.test(v)) return NodeFilter.FILTER_REJECT;
+              return NodeFilter.FILTER_ACCEPT;
+            }
+          });
+          let cur;
+          while ((cur = walker.nextNode())) {
+            if (!cur._origText) cur._origText = cur.nodeValue;
+            nodes.push(cur);
+          }
+
+          const attrs = [];
+          doc.body.querySelectorAll("input[placeholder], input[type='button'][value], input[type='submit'][value], [title]").forEach(el => {
+            if (el.placeholder) attrs.push({ el, attr: "placeholder", orig: el._origPh || (el._origPh = el.placeholder) });
+            if ((el.type === "button" || el.type === "submit") && el.value) attrs.push({ el, attr: "value", orig: el._origVal || (el._origVal = el.value) });
+          });
+
+          const uniqueTexts = Array.from(new Set([...nodes.map(n => n._origText.trim()), ...attrs.map(a => a.orig.trim())]));
+          if (!uniqueTexts.length) return;
+
+          const translated = await translateBatchAsync(uniqueTexts, lang);
+          nodes.forEach(n => {
+            const origTrim = n._origText.trim();
+            const tr = translated.get(origTrim) || trCache[lang + "|" + origTrim];
+            if (tr) {
+              const lead = n._origText.match(/^\s*/)[0], trail = n._origText.match(/\s*$/)[0];
+              if (n.nodeValue !== lead + tr + trail) n.nodeValue = lead + tr + trail;
+            }
+          });
+          attrs.forEach(a => {
+            const tr = translated.get(a.orig.trim()) || trCache[lang + "|" + a.orig.trim()];
+            if (tr && a.el[a.attr] !== tr) a.el[a.attr] = tr;
+          });
+        }
+
+        function attachFrameTranslator() {
+          const frame = document.getElementById("frame");
+          if (!frame) return;
+          if (frameObserver) { frameObserver.disconnect(); frameObserver = null; }
+          let doc = null;
+          try { doc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document); } catch (_) { return; }
+          if (!doc || !doc.body) return;
+
+          translateGameDocument();
+          let debTimer = null;
+          frameObserver = new MutationObserver(() => {
+            if (!targetGameLang()) return;
+            clearTimeout(debTimer);
+            debTimer = setTimeout(translateGameDocument, 220);
+          });
+          frameObserver.observe(doc.body, { childList: true, subtree: true, characterData: true });
+        }
+
+        // Voeg Vertaal-knop toe in de Player Bar
+        const pBarBtns = document.querySelector("#player .player-bar div");
+        if (pBarBtns && !document.getElementById("gameTrBtn")) {
+          const tb = document.createElement("button");
+          tb.type = "button"; tb.id = "gameTrBtn"; tb.className = "btn";
+          tb.title = "Vertaal de game zelf naar Engels of Nederlands";
+          tb.onclick = () => {
+            // Check of het een externe link is die niet direct aangepast mag worden
+            let canAccess = false;
+            try { canAccess = Boolean(document.getElementById("frame").contentDocument?.body); } catch (_) {}
+            if (!canAccess && currentPlayerItem && currentPlayerItem.type === "link" && /^https?:\/\//i.test(currentPlayerItem.url)) {
+              const tl = localStorage.getItem("irfanhub_lang_v1") === "en" ? "en" : "nl";
+              if (confirm("Deze game staat op een externe website. Wil je hem openen via Google Translate in een nieuw tabblad?")) {
+                window.open(`https://translate.google.com/translate?sl=auto&tl=${tl}&u=${encodeURIComponent(currentPlayerItem.url)}`, "_blank", "noopener");
+              }
+              return;
+            }
+            const order = ["auto", "en", "nl", "off"];
+            gameTransMode = order[(order.indexOf(gameTransMode) + 1) % order.length];
+            localStorage.setItem("irfanhub_gametr_v1", gameTransMode);
+            updateGameTrBtn();
+            if (gameTransMode === "off") {
+              // Herlaad originele tekst als vertaling uit wordt gezet
+              const it = currentPlayerItem;
+              if (it) launchItem(it);
+            } else {
+              attachFrameTranslator();
+            }
+          };
+          pBarBtns.insertBefore(tb, pBarBtns.firstChild);
+        }
+
+        function updateGameTrBtn() {
+          const tb = document.getElementById("gameTrBtn");
+          if (!tb) return;
+          const labels = {
+            auto: "🌐 Auto-Vertaal",
+            en:   "🌐 Game: EN",
+            nl:   "🌐 Game: NL",
+            off:  "🌐 Vertaal: Uit"
+          };
+          tb.textContent = labels[gameTransMode] || labels.auto;
+          tb.classList.toggle("tr-btn-active", Boolean(targetGameLang()));
+        }
+        updateGameTrBtn();
+
+        const frameEl = document.getElementById("frame");
+        if (frameEl) {
+          frameEl.addEventListener("load", () => {
+            if (targetGameLang()) setTimeout(attachFrameTranslator, 150);
+          });
+        }
+        const _origCloseP = window.closePlayer;
+        if (typeof _origCloseP === "function") {
+          window.closePlayer = function () {
+            if (frameObserver) { frameObserver.disconnect(); frameObserver = null; }
+            _origCloseP.apply(this, arguments);
+          };
+        }
+
+        // Hook Cloud Sync voor Admin Abuse 2.0 + Hall of Fame
+        const _origBuildAb2 = window.buildPublicState;
+        window.buildPublicState = function () {
+          const stObj = _origBuildAb2 ? _origBuildAb2() : {};
+          if (lastAbuse2Event && (Date.now() - lastAbuse2Event.t < 90000)) stObj.abuse2Event = lastAbuse2Event;
+          // Update Hall of Fame lijst als admin opslaat
+          const arr = Object.values(visitorsCache || {}).map(v => v && v.hof).filter(Boolean);
+          if (arr.length) {
+            const merged = [...arr, ...hofCache].reduce((acc, x) => {
+              if (!acc[x.vid] || (x.xp || 0) >= (acc[x.vid].xp || 0)) acc[x.vid] = x;
+              return acc;
+            }, {});
+            hofCache = Object.values(merged).sort((a, b) => (b.xp || 0) - (a.xp || 0)).slice(0, 20);
+            localStorage.setItem("irfanhub_hof_v1", JSON.stringify(hofCache));
+          }
+          stObj.hallOfFame = hofCache;
+          return stObj;
+        };
+
+        const _origApplyAb2 = window.applyCloudState;
+        window.applyCloudState = function (d) {
+          if (_origApplyAb2) _origApplyAb2(d);
+          if (!d) return;
+          if (Array.isArray(d.hallOfFame)) {
+            hofCache = d.hallOfFame;
+            localStorage.setItem("irfanhub_hof_v1", JSON.stringify(hofCache));
+          }
+          const ev = d.abuse2Event;
+          if (ev && ev.id && (Date.now() - ev.t < 90000) && localStorage.getItem("irfanhub_seen_ab2_v1") !== ev.id) {
+            localStorage.setItem("irfanhub_seen_ab2_v1", ev.id);
+            runAbuse2Event(ev);
+          }
+        };
+      } catch (err) {
+        console.error("Mega Pack 1 fout:", err);
+      }
+    })();
+  </script>
+  <script>
+    // ===== MEGA PACK PART 2: PET RPG (#24-#26, #29, #30) + GRAVITY (#33) + DVD (#34) + DRAGGABLE (#35) =====
+    (() => {
+      try {
+        const PET_RPG_KEY = "irfanhub_pet_rpg_v1";
+        const POS_KEY = "irfanhub_winpos_v1";
+        let rpg = readJson(PET_RPG_KEY, { shiny: false, room: [], wins: 0, fusedName: "" });
+        if (!Array.isArray(rpg.room)) rpg.room = [];
+        function saveRpg() { try { localStorage.setItem(PET_RPG_KEY, JSON.stringify(rpg)); } catch (_) {} }
+
+        // ---- 1. CSS ----
+        const st = document.createElement("style");
+        st.textContent = `
+          .pet-avatar.shiny {
+            border-color: #fde047 !important;
+            box-shadow: 0 0 18px #fde047, 0 0 30px #ec4899 !important;
+            animation: petBob 2.2s ease-in-out infinite, ringSpin 4s linear infinite !important;
+          }
+          .pet-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+          .pet-tab {
+            flex: 1; min-width: 75px; padding: 7px 8px; border-radius: 10px;
+            border: 1px solid var(--border); background: #050914; color: var(--muted);
+            font-size: 0.78rem; font-weight: 700; cursor: pointer;
+          }
+          .pet-tab.active { background: var(--acc); border-color: var(--acc); color: #fff; }
+          .arena-stage {
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+            padding: 14px; border-radius: 16px; background: rgba(0,0,0,0.45); border: 1px solid var(--border);
+            margin-bottom: 10px;
+          }
+          .arena-fighter { text-align: center; flex: 1; }
+          .arena-fighter .ico { font-size: 2.5rem; display: block; margin-bottom: 4px; }
+          .hp-bar { height: 10px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; margin: 4px 0; }
+          .hp-bar > i { display: block; height: 100%; background: #22c55e; transition: width 0.25s; }
+          .pet-room-canvas {
+            position: relative; height: 170px; border-radius: 16px; overflow: hidden; margin-bottom: 10px;
+            background: linear-gradient(180deg, #17203a 0%, #17203a 66%, #2b211a 66%, #1f1712 100%);
+            border: 1px solid var(--border);
+          }
+          .room-prop { position: absolute; font-size: 1.8rem; user-select: none; }
+          .room-pet { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); font-size: 2.6rem; animation: petBob 2.2s ease-in-out infinite; }
+
+          /* #34 DVD Screensaver */
+          #dvdSaver {
+            display: none; position: fixed; inset: 0; z-index: 295; background: rgba(0, 0, 0, 0.94);
+            cursor: pointer; overflow: hidden;
+          }
+          #dvdSaver.open { display: block; }
+          #dvdLogo {
+            position: fixed; font: 900 3rem 'Outfit', system-ui, sans-serif;
+            padding: 10px 22px; border-radius: 18px; border: 3px solid currentColor;
+            user-select: none; pointer-events: none;
+          }
+
+          /* #33 Gravity Mode */
+          #gravBar {
+            display: none; position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 150;
+            background: rgba(15, 23, 42, 0.95); border: 2px solid #f59e0b; border-radius: 999px;
+            padding: 8px 18px; color: #fde68a; font-weight: 800; gap: 12px; align-items: center;
+          }
+          #gravBar.show { display: flex; }
+
+          /* #35 Drag Handles */
+          .lofi-top, .chat-head { cursor: grab; user-select: none; }
+          .lofi-top:active, .chat-head:active { cursor: grabbing; }
+        `;
+        document.head.appendChild(st);
+
+        function getPetObj() { return readJson("irfanhub_pet_v1", { ico: "🦊", name: "Vossie", xp: 0, hat: "" }); }
+        function getPetLvl() { const p = getPetObj(); return 1 + Math.floor(Math.sqrt((p.xp || 0) / 30)); }
+        function addCoins(n) {
+          if (typeof window.addHubCoins === "function") { window.addHubCoins(n); return; }
+          try {
+            const cc = document.getElementById("coinCount"); if (cc && cc.textContent === "∞") return;
+            const sk = "irfanhub_shop_v1", sd = JSON.parse(localStorage.getItem(sk) || "{}");
+            sd.coins = Math.max(0, (Number(sd.coins) || 50) + Number(n || 0));
+            localStorage.setItem(sk, JSON.stringify(sd)); if (cc) cc.textContent = sd.coins;
+          } catch (_) {}
+        }
+        function getCoins() { try { return Number(JSON.parse(localStorage.getItem("irfanhub_shop_v1") || "{}").coins) || 0; } catch (_) { return 0; } }
+
+        // ---- 2. #29 SHINY PET + #30 REACTIONS ----
+        function applyShinyVisual() {
+          const btn = document.getElementById("petBtn");
+          if (btn) btn.classList.toggle("shiny", Boolean(rpg.shiny));
+        }
+        applyShinyVisual();
+
+        function rollShinyChance() {
+          if (rpg.shiny) return;
+          if (Math.random() < 0.06) {
+            rpg.shiny = true; saveRpg(); applyShinyVisual();
+            showToast("✨ WAUW!! Jouw huisdier is nu SHINY (+20% Arena Kracht)!");
+          }
+        }
+
+        // Watch for feed / love / battle wins
+        document.getElementById("petFeedBtn")?.addEventListener("click", rollShinyChance);
+        document.getElementById("petLoveBtn")?.addEventListener("click", rollShinyChance);
+
+        // #30 Pet reageert op events op het scherm!
+        setInterval(() => {
+          const pBtn = document.getElementById("petBtn");
+          const pHat = document.getElementById("petHat");
+          const bub = document.getElementById("petBubble");
+          if (!pBtn || pBtn.style.display === "none") return;
+
+          const disco = document.body.classList.contains("abuse-disco") || document.body.classList.contains("ab2-rave");
+          const danger = document.getElementById("lavaOverlay")?.classList.contains("open") || document.getElementById("ab2Overlay")?.classList.contains("open");
+          const frozen = document.body.classList.contains("ab2-freeze");
+
+          if (disco && pHat && bub && !bub.classList.contains("show")) {
+            pHat.textContent = "🕶️";
+            bub.textContent = "🪩 PARTY!!"; bub.classList.add("show");
+            setTimeout(() => bub.classList.remove("show"), 2500);
+          } else if (frozen && bub && !bub.classList.contains("show")) {
+            bub.textContent = "🥶 Tijd staat stil!"; bub.classList.add("show");
+            setTimeout(() => bub.classList.remove("show"), 2500);
+          } else if (danger && bub && !bub.classList.contains("show") && Math.random() < 0.25) {
+            bub.textContent = "😰 PAS OP!!"; bub.classList.add("show");
+            setTimeout(() => bub.classList.remove("show"), 2000);
+          }
+        }, 3000);
+
+        // ---- 3. #24 ARENA + #25 FUSIE LAB + #26 PET KAMER IN #petModal ----
+        const pmDlg = document.querySelector("#petModal .dialog");
+        if (pmDlg && !document.getElementById("petTabsBar")) {
+          const origKids = Array.from(pmDlg.children).slice(1, -1); // alles tussen header en footer
+          const homeWrap = document.createElement("div");
+          homeWrap.id = "petTab-home";
+          origKids.forEach(el => homeWrap.appendChild(el));
+
+          const tabs = document.createElement("div");
+          tabs.id = "petTabsBar"; tabs.className = "pet-tabs";
+          tabs.innerHTML = `
+            <button type="button" class="pet-tab active" data-pt="home">🐾 Profiel</button>
+            <button type="button" class="pet-tab" data-pt="arena">⚔️ Arena</button>
+            <button type="button" class="pet-tab" data-pt="fusion">🧬 Fusie Lab</button>
+            <button type="button" class="pet-tab" data-pt="room">🏠 Kamer</button>`;
+
+          const arenaDiv = document.createElement("div"); arenaDiv.id = "petTab-arena"; arenaDiv.style.display = "none";
+          const fusionDiv = document.createElement("div"); fusionDiv.id = "petTab-fusion"; fusionDiv.style.display = "none";
+          const roomDiv = document.createElement("div"); roomDiv.id = "petTab-room"; roomDiv.style.display = "none";
+
+          const footer = pmDlg.querySelector(".dialog-actions");
+          pmDlg.insertBefore(tabs, footer);
+          pmDlg.insertBefore(homeWrap, footer);
+          pmDlg.insertBefore(arenaDiv, footer);
+          pmDlg.insertBefore(fusionDiv, footer);
+          pmDlg.insertBefore(roomDiv, footer);
+
+          tabs.querySelectorAll(".pet-tab").forEach(b => {
+            b.onclick = () => {
+              const t = b.dataset.pt;
+              tabs.querySelectorAll(".pet-tab").forEach(x => x.classList.toggle("active", x.dataset.pt === t));
+              ["home", "arena", "fusion", "room"].forEach(k => {
+                document.getElementById("petTab-" + k).style.display = k === t ? "block" : "none";
+              });
+              if (t === "arena") renderArena();
+              if (t === "fusion") renderFusion();
+              if (t === "room") renderRoom();
+            };
+          });
+        }
+
+        // #24 PET ARENA
+        const BOSSES = [
+          { name: "Pixel Slijm",  ico: "🟢", hp: 50,  atk: 8,  reward: 25 },
+          { name: "Schaduw Wolf", ico: "🐺", hp: 85,  atk: 13, reward: 45 },
+          { name: "Neon Ridder",  ico: "🤖", hp: 130, atk: 18, reward: 75 },
+          { name: "Lava Golem",   ico: "🌋", hp: 180, atk: 24, reward: 115 },
+          { name: "Cyber Draak",  ico: "🐉", hp: 250, atk: 30, reward: 180 }
+        ];
+        let bat = null;
+        function renderArena() {
+          const box = document.getElementById("petTab-arena");
+          const p = getPetObj(), lvl = getPetLvl();
+          const maxHp = 60 + lvl * 18 + (rpg.shiny ? 20 : 0);
+
+          if (!bat) {
+            box.innerHTML = `
+              <p class="admin-note">Vecht met jouw ${escapeHtml(p.ico)} ${escapeHtml(p.name)} (Lv.${lvl}${rpg.shiny ? " ✨Shiny" : ""}) om Hub Coins te winnen! Gewonnen: <b>${rpg.wins}x</b></p>
+              ${BOSSES.map((b, i) => `
+                <div class="item-row">
+                  <div style="font-size:1.7rem;">${b.ico}</div>
+                  <div class="item-info"><strong>${b.name}</strong><small>❤️ ${b.hp} HP · Win +${b.reward} 🪙</small></div>
+                  <button type="button" class="btn pri sm" onclick="startPetBattle(${i})">⚔️ Vechten</button>
+                </div>`).join("")}`;
+            return;
+          }
+
+          box.innerHTML = `
+            <div class="arena-stage">
+              <div class="arena-fighter">
+                <span class="ico">${escapeHtml(p.ico)}</span>
+                <b>${escapeHtml(p.name)}</b>
+                <div class="hp-bar"><i style="width:${Math.max(0, (bat.myHp / maxHp) * 100)}%;"></i></div>
+                <small>${Math.max(0, bat.myHp)} / ${maxHp} HP</small>
+              </div>
+              <b style="font-size:1.3rem;color:#fbbf24;">VS</b>
+              <div class="arena-fighter">
+                <span class="ico">${bat.boss.ico}</span>
+                <b>${bat.boss.name}</b>
+                <div class="hp-bar"><i style="width:${Math.max(0, (bat.bossHp / bat.boss.hp) * 100)}%;background:#ef4444;"></i></div>
+                <small>${Math.max(0, bat.bossHp)} / ${bat.boss.hp} HP</small>
+              </div>
+            </div>
+            <div style="background:#050914;border:1px solid var(--border);border-radius:12px;padding:10px;font-size:0.84rem;min-height:48px;margin-bottom:10px;">${bat.log}</div>
+            <div class="inline-row">
+              <button type="button" class="btn pri" onclick="petBattleMove('atk')">⚔️ Aanval</button>
+              <button type="button" class="btn" ${bat.cd > 0 ? "disabled" : ""} onclick="petBattleMove('spec')">⚡ Special${bat.cd > 0 ? " (" + bat.cd + ")" : ""}</button>
+              <button type="button" class="btn" onclick="petBattleMove('heal')">🍕 Genees</button>
+              <button type="button" class="btn danger" onclick="bat=null;renderArena()">Vlucht</button>
+            </div>`;
+        }
+
+        window.startPetBattle = (idx) => {
+          const boss = BOSSES[idx], lvl = getPetLvl();
+          const maxHp = 60 + lvl * 18 + (rpg.shiny ? 20 : 0);
+          bat = { boss, bossHp: boss.hp, myHp: maxHp, maxHp, cd: 0, log: `⚔️ Gevecht gestart tegen ${boss.name}!` };
+          renderArena();
+        };
+
+        window.petBattleMove = (mv) => {
+          if (!bat) return;
+          const lvl = getPetLvl(), baseDmg = 12 + lvl * 4 + (rpg.shiny ? 6 : 0);
+          let txt = "";
+          if (mv === "atk") {
+            const d = baseDmg + Math.floor(Math.random() * 7);
+            bat.bossHp -= d; txt = `Jij doet <b>${d}</b> schade! `;
+            if (bat.cd > 0) bat.cd--;
+          } else if (mv === "spec") {
+            const d = Math.round(baseDmg * 1.85);
+            bat.bossHp -= d; bat.cd = 2; txt = `⚡ SUPER AANVAL! <b>${d}</b> schade! `;
+          } else if (mv === "heal") {
+            const h = Math.round(bat.maxHp * 0.35);
+            bat.myHp = Math.min(bat.maxHp, bat.myHp + h);
+            if (bat.cd > 0) bat.cd--;
+            txt = `🍕 Je geneest <b>+${h} HP</b>! `;
+          }
+
+          if (bat.bossHp <= 0) {
+            const rew = bat.boss.reward;
+            rpg.wins = (rpg.wins || 0) + 1; saveRpg();
+            addCoins(rew); rollShinyChance();
+            // Ook Pet XP geven
+            const p = getPetObj(); p.xp = (p.xp || 0) + 25; localStorage.setItem("irfanhub_pet_v1", JSON.stringify(p));
+            const lvlEl = document.getElementById("petLvl");
+            if (lvlEl) lvlEl.textContent = "Lv" + getPetLvl();
+            showToast(`🏆 GEWONNEN! +${rew} 🪙 & +25 Pet XP!`);
+            bat = null; renderArena(); return;
+          }
+
+          const bDmg = Math.max(3, bat.boss.atk + Math.floor(Math.random() * 5) - Math.floor(lvl * 0.6));
+          bat.myHp -= bDmg;
+          bat.log = txt + `${bat.boss.name} slaat terug voor <b>${bDmg}</b> schade!`;
+          if (bat.myHp <= 0) {
+            showToast("😵 Verslagen! Probeer te voeren/levelen voor extra HP!");
+            bat = null;
+          }
+          renderArena();
+        };
+
+        // #25 PET FUSIE LAB
+        const FUSIONS = [
+          { a: "🐉", b: "🤖", res: "🦾", name: "Mecha-Draak", cost: 100 },
+          { a: "🦊", b: "🔥", res: "🦊🔥", name: "Vlammenvos", cost: 90 },
+          { a: "👾", b: "👑", res: "👾👑", name: "Cyber Koning", cost: 120 },
+          { a: "🐱", b: "⚡", res: "⚡🐱", name: "Bliksemkat", cost: 80 },
+          { a: "🦄", b: "🌌", res: "🦄✨", name: "Kosmos Eenhoorn", cost: 140 },
+          { a: "🦈", b: "🦖", res: "🦖🦈", name: "Mega Dino-Haai", cost: 150 }
+        ];
+        function renderFusion() {
+          const box = document.getElementById("petTab-fusion");
+          box.innerHTML = `
+            <p class="admin-note">Combineer 2 dieren tot een zeldzaam hybride Huisdier!</p>
+            ${FUSIONS.map((f, i) => `
+              <div class="item-row">
+                <div style="font-size:1.5rem;">${f.a} + ${f.b} ➔ <b>${f.res}</b></div>
+                <div class="item-info"><strong>${f.name}</strong><small>Kosten: ${f.cost} 🪙</small></div>
+                <button type="button" class="btn pri sm" onclick="fusePets(${i})">🧬 Fuseer</button>
+              </div>`).join("")}`;
+        }
+        window.fusePets = (idx) => {
+          const f = FUSIONS[idx]; if (!f) return;
+          const inf = Boolean(isAdmin && (isMaster || !AUTH_ON));
+          if (!inf && getCoins() < f.cost) return showToast(`Je hebt ${f.cost} 🪙 nodig!`);
+          if (!inf) addCoins(-f.cost);
+          const p = getPetObj();
+          p.ico = f.res; p.name = f.name;
+          localStorage.setItem("irfanhub_pet_v1", JSON.stringify(p));
+          const icoEl = document.getElementById("petIco"); if (icoEl) icoEl.textContent = f.res;
+          rollShinyChance();
+          showToast(`🧬 GEFUSEERD! Je hebt nu ${f.res} ${f.name}!`);
+        };
+
+        // #26 PET KAMER DECORATOR
+        const ROOM_PROPS = [
+          { id: "pc",    ico: "🖥️", name: "Gaming PC",   price: 120, x: "12%", y: "42%" },
+          { id: "sofa",  ico: "🛋️", name: "Zachte Bank", price: 80,  x: "65%", y: "52%" },
+          { id: "neon",  ico: "💡", name: "Neon Licht",  price: 100, x: "45%", y: "14%" },
+          { id: "pizza", ico: "🍕", name: "Pizza Snack", price: 40,  x: "32%", y: "68%" },
+          { id: "plant", ico: "🪴", name: "Kamerplant",  price: 50,  x: "82%", y: "48%" },
+          { id: "cup",   ico: "🏆", name: "Gouden Beker",price: 150, x: "22%", y: "18%" }
+        ];
+        function renderRoom() {
+          const box = document.getElementById("petTab-room");
+          const p = getPetObj();
+          const placed = ROOM_PROPS.filter(r => rpg.room.includes(r.id))
+            .map(r => `<span class="room-prop" style="left:${r.x};top:${r.y};" title="${r.name}">${r.ico}</span>`).join("");
+          box.innerHTML = `
+            <div class="pet-room-canvas">
+              ${placed}
+              <div class="room-pet">${escapeHtml(p.ico)}</div>
+            </div>
+            <p class="admin-note">Koop spullen voor de kamer van ${escapeHtml(p.name)}:</p>
+            <div class="inline-row">
+              ${ROOM_PROPS.map(r => {
+                const own = rpg.room.includes(r.id);
+                return `<button type="button" class="btn sm ${own ? "pri" : ""}" onclick="buyRoomProp('${r.id}')">${r.ico} ${r.name}${own ? " ✓" : " (" + r.price + " 🪙)"}</button>`;
+              }).join("")}
+            </div>`;
+        }
+        window.buyRoomProp = (id) => {
+          if (rpg.room.includes(id)) return;
+          const r = ROOM_PROPS.find(x => x.id === id); if (!r) return;
+          const inf = Boolean(isAdmin && (isMaster || !AUTH_ON));
+          if (!inf && getCoins() < r.price) return showToast(`Je hebt ${r.price} 🪙 nodig!`);
+          if (!inf) addCoins(-r.price);
+          rpg.room.push(id); saveRpg(); renderRoom();
+          showToast(`🏠 ${r.name} geplaatst in de kamer!`);
+        };
+
+        // ---- 4. #35 DRAGGABLE FLOATING WINDOWS (Lo-Fi, Chat, Pet) ----
+        const savedPos = readJson(POS_KEY, {});
+        function makeDraggable(el, handle, key, isClickGuard) {
+          if (!el || !handle) return;
+          if (savedPos[key]) {
+            el.style.left = savedPos[key].x + "px";
+            el.style.top = savedPos[key].y + "px";
+            el.style.right = "auto"; el.style.bottom = "auto";
+          }
+          let dragging = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0;
+          handle.addEventListener("pointerdown", (e) => {
+            if (e.target.closest("button") && e.target.closest("button") !== handle) return;
+            dragging = true; moved = false;
+            const r = el.getBoundingClientRect();
+            sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
+            handle.setPointerCapture?.(e.pointerId);
+          });
+          window.addEventListener("pointermove", (e) => {
+            if (!dragging) return;
+            const dx = e.clientX - sx, dy = e.clientY - sy;
+            if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
+            if (!moved) return;
+            const nx = Math.max(0, Math.min(window.innerWidth - el.offsetWidth, ox + dx));
+            const ny = Math.max(0, Math.min(window.innerHeight - el.offsetHeight, oy + dy));
+            el.style.left = nx + "px"; el.style.top = ny + "px";
+            el.style.right = "auto"; el.style.bottom = "auto";
+          });
+          window.addEventListener("pointerup", () => {
+            if (!dragging) return;
+            dragging = false;
+            if (moved) {
+              if (isClickGuard) { el._justDragged = true; setTimeout(() => el._justDragged = false, 120); }
+              savedPos[key] = { x: parseFloat(el.style.left) || 0, y: parseFloat(el.style.top) || 0 };
+              try { localStorage.setItem(POS_KEY, JSON.stringify(savedPos)); } catch (_) {}
+            }
+          });
+        }
+        makeDraggable(document.getElementById("lofiBar"), document.querySelector("#lofiBar .lofi-top"), "lofi");
+        makeDraggable(document.getElementById("chatPanel"), document.querySelector("#chatPanel .chat-head"), "chat");
+        const petDock = document.getElementById("petDock"), petBtn = document.getElementById("petBtn");
+        if (petDock && petBtn) {
+          makeDraggable(petDock, petBtn, "pet", true);
+          petBtn.addEventListener("click", (e) => {
+            if (petDock._justDragged) { e.stopImmediatePropagation(); e.preventDefault(); }
+          }, true);
+        }
+
+        // ---- 5. #34 DVD CORNER-BOUNCE SCREENSAVER (AFK REWARD) ----
+        const dvd = document.createElement("div");
+        dvd.id = "dvdSaver";
+        dvd.innerHTML = `<div id="dvdLogo">IG.</div><div style="position:fixed;bottom:18px;left:50%;transform:translateX(-50%);color:#64748b;font-size:0.85rem;">Beweeg je muis om door te gaan · Raak een hoek = +25 🪙!</div>`;
+        document.body.appendChild(dvd);
+
+        let dvdRaf = null, idleTime = 0;
+        window.startDvdScreensaver = () => {
+          if (dvd.classList.contains("open")) return;
+          dvd.classList.add("open");
+          const logo = document.getElementById("dvdLogo");
+          const cols = ["#38bdf8", "#f43f5e", "#22c55e", "#fbbf24", "#a855f7", "#ec4899"];
+          let ci = 0, x = 80, y = 80, vx = 185, vy = 155, last = performance.now();
+          logo.style.color = cols[0];
+          function step(now) {
+            if (!dvd.classList.contains("open")) { dvdRaf = null; return; }
+            const dt = Math.min(0.05, (now - last) / 1000); last = now;
+            x += vx * dt; y += vy * dt;
+            const maxX = window.innerWidth - logo.offsetWidth - 4;
+            const maxY = window.innerHeight - logo.offsetHeight - 4;
+            let hitX = false, hitY = false;
+            if (x <= 4) { x = 4; vx = Math.abs(vx); hitX = true; }
+            else if (x >= maxX) { x = maxX; vx = -Math.abs(vx); hitX = true; }
+            if (y <= 4) { y = 4; vy = Math.abs(vy); hitY = true; }
+            else if (y >= maxY) { y = maxY; vy = -Math.abs(vy); hitY = true; }
+            if (hitX || hitY) { ci = (ci + 1) % cols.length; logo.style.color = cols[ci]; }
+            if (hitX && hitY) { addCoins(25); showToast("🎯 DVD HOEK GERAAKT! +25 Hub Coins!"); }
+            logo.style.left = x + "px"; logo.style.top = y + "px";
+            dvdRaf = requestAnimationFrame(step);
+          }
+          dvdRaf = requestAnimationFrame(step);
+        };
+        function stopDvd() { idleTime = 0; dvd.classList.remove("open"); }
+        ["mousemove", "mousedown", "keydown", "touchstart"].forEach(ev => window.addEventListener(ev, stopDvd, { passive: true }));
+        dvd.onclick = stopDvd;
+        setInterval(() => {
+          if (document.getElementById("player")?.classList.contains("open") || document.hidden) { idleTime = 0; return; }
+          idleTime++;
+          if (idleTime >= 120) window.startDvdScreensaver();
+        }, 1000);
+
+        // ---- 6. #33 PHYSICS GRAVITY MODE (💥) ----
+        const gravBar = document.createElement("div");
+        gravBar.id = "gravBar";
+        gravBar.innerHTML = `<span>💥 Gravity Mode actief! Gooi met je game-tegels!</span><button type="button" class="btn pri sm" onclick="stopGravityMode()">↺ Zet Terug</button>`;
+        document.body.appendChild(gravBar);
+
+        let gravActive = false, gravBodies = [], gravRaf = null;
+        window.startGravityMode = () => {
+          if (gravActive) return window.stopGravityMode();
+          const tiles = Array.from(document.querySelectorAll("#contentArea .tile:not(.tile-addwrap)"));
+          if (!tiles.length) return showToast("Geen game-tegels gevonden!");
+          gravActive = true;
+          gravBar.classList.add("show");
+          gravBodies = tiles.map(el => {
+            const r = el.getBoundingClientRect();
+            const b = {
+              el, x: r.left, y: r.top, w: r.width, h: r.height,
+              vx: (Math.random() - 0.5) * 260, vy: -120 - Math.random() * 140, grabbed: false
+            };
+            el.style.position = "fixed"; el.style.left = b.x + "px"; el.style.top = b.y + "px";
+            el.style.width = b.w + "px"; el.style.zIndex = "145"; el.style.margin = "0";
+            b._down = (e) => { e.preventDefault(); e.stopPropagation(); b.grabbed = true; b.vx = 0; b.vy = 0; };
+            el.addEventListener("pointerdown", b._down);
+            return b;
+          });
+
+          let mx = 0, my = 0, pmx = 0, pmy = 0;
+          const onPM = (e) => {
+            pmx = mx; pmy = my; mx = e.clientX; my = e.clientY;
+            gravBodies.forEach(b => {
+              if (b.grabbed) {
+                b.x = mx - b.w / 2; b.y = my - b.h / 2;
+                b.vx = (mx - pmx) * 25; b.vy = (my - pmy) * 25;
+              }
+            });
+          };
+          const onPU = () => gravBodies.forEach(b => b.grabbed = false);
+          window.addEventListener("pointermove", onPM);
+          window.addEventListener("pointerup", onPU);
+          gravBar._cleanup = () => {
+            window.removeEventListener("pointermove", onPM);
+            window.removeEventListener("pointerup", onPU);
+          };
+
+          let last = performance.now();
+          function tick(now) {
+            if (!gravActive) return;
+            const dt = Math.min(0.035, (now - last) / 1000); last = now;
+            const maxW = window.innerWidth, maxH = window.innerHeight;
+            for (const b of gravBodies) {
+              if (!b.grabbed) {
+                b.vy += 1250 * dt;
+                b.x += b.vx * dt; b.y += b.vy * dt;
+                if (b.y + b.h >= maxH) { b.y = maxH - b.h; b.vy *= -0.58; b.vx *= 0.92; }
+                if (b.y < 0) { b.y = 0; b.vy *= -0.5; }
+                if (b.x < 0) { b.x = 0; b.vx *= -0.7; }
+                if (b.x + b.w > maxW) { b.x = maxW - b.w; b.vx *= -0.7; }
+              }
+              b.el.style.left = b.x + "px"; b.el.style.top = b.y + "px";
+            }
+            gravRaf = requestAnimationFrame(tick);
+          }
+          gravRaf = requestAnimationFrame(tick);
+        };
+
+        window.stopGravityMode = () => {
+          if (!gravActive) return;
+          gravActive = false;
+          cancelAnimationFrame(gravRaf);
+          gravBar.classList.remove("show");
+          if (gravBar._cleanup) gravBar._cleanup();
+          gravBodies.forEach(b => {
+            b.el.removeEventListener("pointerdown", b._down);
+            b.el.style.position = ""; b.el.style.left = ""; b.el.style.top = "";
+            b.el.style.width = ""; b.el.style.zIndex = ""; b.el.style.margin = "";
+          });
+          gravBodies = [];
+        };
+
+        // Knoppen toevoegen in 🎨 Design Modal voor Gravity Mode & Screensaver Test & Reset posities
+        const thDlg = document.querySelector("#themeModal .dialog-actions");
   </body>
   </html>
