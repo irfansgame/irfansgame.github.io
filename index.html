@@ -10334,7 +10334,7 @@
   </script>
 
   <script>
-    // ===== IRFAN AI IMAGE GENERATOR v2 (FLUX + SAFE + AI HORDE SDXL) =====
+    // ===== IRFAN AI IMAGE GENERATOR v3 (UNLIMITED FLUX + AI HORDE + FOLLOW-UP MEMORY) =====
     (() => {
       try {
         const st = document.createElement("style");
@@ -10349,14 +10349,19 @@
           .ai-img-btn.active {
             background: linear-gradient(135deg, #ec4899, #8b5cf6);
             border-color: #f472b6;
-            box-shadow: 0 0 18px rgba(236, 72, 153, 0.55);
+            box-shadow: 0 0 18px rgba(236, 72, 153, 0.65);
           }
-          .ai-img-crop {
-            overflow: hidden; border-radius: 14px; margin-bottom: 8px; background: #000;
+          .ai-img-bar {
+            display: none; padding: 6px 22px 2px; gap: 6px; align-items: center; flex-wrap: wrap;
           }
-          .ai-img-crop img {
-            display: block; width: 100%; max-height: 280px; object-fit: cover; margin-bottom: 0 !important;
+          .ai-img-bar.show { display: flex; }
+          .ai-style-chip {
+            padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+            background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: #cbd5e1; cursor: pointer;
           }
+          .ai-style-chip.active { background: var(--acc); border-color: var(--acc); color: #fff; }
+          .ai-img-crop { overflow: hidden; border-radius: 14px; margin-bottom: 8px; background: #000; }
+          .ai-img-crop img { display: block; width: 100%; max-height: 290px; object-fit: cover; margin-bottom: 0 !important; }
           .ai-img-crop.trim-wm img { margin-bottom: -24px !important; }
           .ai-gen-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
           .ai-gen-actions .btn { padding: 5px 10px; font-size: 0.76rem; }
@@ -10365,38 +10370,69 @@
         document.head.appendChild(st);
 
         let imgModeOn = false;
+        let imgStyle = "realistic";
+        let lastImgSubject = "";
+
+        const STYLES = [
+          { id: "realistic", label: "📷 Realistic", tag: "realistic photography, sharp focus, natural lighting, high detail" },
+          { id: "anime",     label: "🎨 Anime",     tag: "anime illustration, vibrant colors, crisp linework, studio quality" },
+          { id: "3d",        label: "🧊 3D Render", tag: "3d pixar blender render, octane lighting, ultra detailed" },
+          { id: "cyber",     label: "🌆 Cyberpunk", tag: "cyberpunk neon aesthetic, futuristic glowing lights, detailed" },
+          { id: "pixel",     label: "👾 Pixel Art", tag: "16-bit pixel art sprite scene, crisp pixels, retro game" }
+        ];
+
         const aiInputBar = document.querySelector("#aiModal .ai-input");
         const aiPlusBtn = document.getElementById("aiPlusBtn");
         const aiInputEl = document.getElementById("aiInput");
         const aiSendBtn = document.getElementById("aiSend");
 
+        // Stijl-balk voor Image Mode
+        let imgStyleBar = document.getElementById("aiImgStyleBar");
+        if (aiInputBar && !imgStyleBar) {
+          imgStyleBar = document.createElement("div");
+          imgStyleBar.id = "aiImgStyleBar";
+          imgStyleBar.className = "ai-img-bar";
+          aiInputBar.parentNode.insertBefore(imgStyleBar, aiInputBar);
+        }
+
+        function renderStyleBar() {
+          if (!imgStyleBar) return;
+          imgStyleBar.classList.toggle("show", imgModeOn);
+          if (!imgModeOn) return;
+          imgStyleBar.innerHTML = `<small style="color:#f472b6;font-weight:800;">🎨 Image Mode AAN:</small>` +
+            STYLES.map(s => `<button type="button" class="ai-style-chip ${imgStyle === s.id ? "active" : ""}" data-st="${s.id}">${s.label}</button>`).join("");
+          imgStyleBar.querySelectorAll("[data-st]").forEach(b => {
+            b.onclick = () => { imgStyle = b.dataset.st; renderStyleBar(); };
+          });
+        }
+
+        function setImgMode(on) {
+          imgModeOn = Boolean(on);
+          const btn = document.getElementById("aiImgModeBtn");
+          if (btn) btn.classList.toggle("active", imgModeOn);
+          if (aiInputEl) {
+            aiInputEl.placeholder = imgModeOn
+              ? "🎨 Typ wat je wilt zien (bijv. 'first plane' of 'and a man')..."
+              : "Typ je vraag...";
+          }
+          renderStyleBar();
+        }
+
         if (aiInputBar && aiPlusBtn && !document.getElementById("aiImgModeBtn")) {
           const btn = document.createElement("button");
-          btn.type = "button";
-          btn.id = "aiImgModeBtn";
-          btn.className = "ai-img-btn";
-          btn.title = "Afbeelding maken (FLUX AI)";
+          btn.type = "button"; btn.id = "aiImgModeBtn"; btn.className = "ai-img-btn";
+          btn.title = "Onbeperkt Afbeeldingen Maken (FLUX + AI Horde)";
           btn.textContent = "🎨";
-          btn.onclick = () => {
-            imgModeOn = !imgModeOn;
-            btn.classList.toggle("active", imgModeOn);
-            if (aiInputEl) {
-              aiInputEl.placeholder = imgModeOn
-                ? "🎨 Beschrijf je afbeelding (bijv. first man made airplane)..."
-                : "Typ je vraag...";
-              aiInputEl.focus();
-            }
-          };
+          btn.onclick = () => { setImgMode(!imgModeOn); if (aiInputEl) aiInputEl.focus(); };
           aiPlusBtn.insertAdjacentElement("afterend", btn);
         }
 
-        // Herstel opgeslagen AI-afbeeldingen
+        // Herstel opgeslagen AI-afbeeldingen & laatste prompt
         try {
           if (Array.isArray(aiMessages)) {
             aiMessages.forEach(m => {
-              if (m && m.genUrl && !m.media) {
-                m.media = { kind: "image", preview: m.genUrl, genPrompt: m.genPrompt || "" };
-              }
+              if (m && m.genUrl && !m.media) m.media = { kind: "image", preview: m.genUrl, genPrompt: m.genPrompt || "" };
+              if (m && m.genSubject) lastImgSubject = m.genSubject;
             });
           }
         } catch (_) {}
@@ -10405,7 +10441,7 @@
         window.saveAiHistory = function () {
           try {
             const slim = aiMessages.slice(-30).map(m => {
-              if (m.genUrl) return { role: m.role, content: m.content, genUrl: m.genUrl, genPrompt: m.genPrompt || "" };
+              if (m.genUrl) return { role: m.role, content: m.content, genUrl: m.genUrl, genPrompt: m.genPrompt || "", genSubject: m.genSubject || "" };
               return { role: m.role, content: m.media ? `[${m.media.kind === "video" ? "🎬 Video" : "📷 Foto"}] ${m.content}` : m.content };
             });
             localStorage.setItem(AI_CHAT_KEY, JSON.stringify(slim));
@@ -10413,6 +10449,16 @@
             if (typeof _origSaveAi === "function") _origSaveAi();
           }
         };
+
+        function isFollowUpToImage(text) {
+          if (!lastImgSubject || !aiMessages.length) return false;
+          const last = aiMessages[aiMessages.length - 1];
+          const wasImg = last && last.role === "assistant" && last.media && last.media.kind === "image";
+          if (!wasImg) return false;
+          const t = text.trim();
+          if (t.split(/\s+/).length > 10) return false;
+          return /^(and|with|also|but|add|make it|change|now|wearing|holding|in a|at|on|en|met|ook|maar|voeg|verander)\b/i.test(t);
+        }
 
         function wantsGeneratedImage(text) {
           if (imgModeOn) return true;
@@ -10422,30 +10468,44 @@
           const noun = /\b(foto|photo|photograph|afbeelding|plaatje|tekening|kunst|logo|avatar|wallpaper|achtergrond|image|picture|pic|art|illustration|drawing|sketch|poster|portrait)\b/i;
           if (verb.test(t) && noun.test(t)) return true;
           if (/^(teken|maak een foto|maak een plaatje|maak een afbeelding|draw a|make me a photo|create a photo|generate an? image)/i.test(t)) return true;
+          if (isFollowUpToImage(t)) return true;
           return false;
         }
 
-        // Schone vertaling zonder dat de chat-AI rare dingen verzint!
+        async function translateToEnglish(txt) {
+          try {
+            const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q=${encodeURIComponent(txt)}`;
+            const res = await fetch(url);
+            if (res.ok) {
+              const data = await res.json();
+              const tr = (data && Array.isArray(data[0])) ? data[0].map(x => x[0]).join("").trim() : "";
+              if (tr && tr.length > 1) return tr;
+            }
+          } catch (_) {}
+          return txt;
+        }
+
         async function buildCleanImagePrompt(raw) {
           let clean = raw
             .replace(/^\/(img|image|teken|photo)\s+/i, "")
             .replace(/^(make me a photo of like a|make me a photo of|create a photo of|generate an? image of|draw a picture of|draw me|maak een foto van|maak een plaatje van|maak een afbeelding van|teken een)\s+/i, "")
             .trim();
 
-          try {
-            const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q=${encodeURIComponent(clean)}`;
-            const res = await fetch(url);
-            if (res.ok) {
-              const data = await res.json();
-              const tr = (data && Array.isArray(data[0])) ? data[0].map(x => x[0]).join("").trim() : "";
-              if (tr && tr.length > 2) clean = tr;
-            }
-          } catch (_) {}
+          let eng = await translateToEnglish(clean);
 
-          const hasStyle = /\b(cartoon|anime|pixel|3d|logo|vector|sketch|painting|cyberpunk|illustration)\b/i.test(clean);
-          return hasStyle
-            ? `${clean}, high quality, detailed`
-            : `${clean}, realistic photography, sharp focus, high detail, natural lighting`;
+          // Follow-up aanpassing op vorige afbeelding (bijv. "and a man")!
+          const followUp = isFollowUpToImage(raw) || (imgModeOn && lastImgSubject && /^(and|with|also|add|make it|but|en|met|ook)\b/i.test(clean));
+          let subject = eng;
+          if (followUp && lastImgSubject) {
+            subject = `${lastImgSubject} ${eng}`.replace(/\s+/g, " ").trim();
+          }
+          lastImgSubject = subject.slice(0, 160);
+
+          const styleObj = STYLES.find(s => s.id === imgStyle) || STYLES[0];
+          const hasExplicitStyle = /\b(cartoon|anime|pixel|3d|logo|vector|sketch|painting|cyberpunk|illustration)\b/i.test(subject);
+          const fullPrompt = hasExplicitStyle ? `${subject}, high quality, detailed` : `${subject}, ${styleObj.tag}`;
+
+          return { fullPrompt, subject: lastImgSubject };
         }
 
         function loadFluxPollinations(prompt, seed) {
@@ -10453,7 +10513,7 @@
             const neg = "nsfw,nudity,naked,shirtless,bare chest,deformed,mutated,extra limbs,ugly,blurry,low quality";
             const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?model=flux&width=768&height=768&seed=${seed}&safe=true&nologo=true&private=true&negative_prompt=${encodeURIComponent(neg)}`;
             const im = new Image();
-            const timer = setTimeout(() => { im.src = ""; reject(new Error("timeout")); }, 22000);
+            const timer = setTimeout(() => { im.src = ""; reject(new Error("timeout")); }, 18000);
             im.onload = () => {
               clearTimeout(timer);
               if (im.naturalWidth > 64) resolve(url);
@@ -10468,14 +10528,14 @@
           const headers = {
             "Content-Type": "application/json",
             "apikey": "0000000000",
-            "Client-Agent": "IrfanGamesHub:2.0:browser"
+            "Client-Agent": "IrfanGamesHub:3.0:browser"
           };
           const subRes = await fetch("https://aihorde.net/api/v2/generate/async", {
             method: "POST",
             headers,
             body: JSON.stringify({
               prompt: prompt + " ### nsfw, nude, shirtless, deformed, extra fingers, blurry, bad anatomy",
-              params: { width: 512, height: 512, steps: 26, cfg_scale: 7, karras: true, n: 1 },
+              params: { width: 512, height: 512, steps: 24, cfg_scale: 7, karras: true, n: 1 },
               r2: true,
               nsfw: false,
               censor_nsfw: true
@@ -10485,14 +10545,12 @@
           const sub = await subRes.json();
           if (!sub.id) throw new Error("Geen taak-ID ontvangen");
 
-          for (let i = 0; i < 36; i++) {
+          for (let i = 0; i < 40; i++) {
             await new Promise(r => setTimeout(r, 2500));
             const chkRes = await fetch(`https://aihorde.net/api/v2/generate/check/${sub.id}`);
             if (!chkRes.ok) continue;
             const chk = await chkRes.json();
-            if (onStatus) {
-              onStatus(chk.wait_time ? `✨ HQ tekenen... (nog ~${chk.wait_time}s)` : "✨ Afbeelding afwerken...");
-            }
+            if (onStatus) onStatus(chk.wait_time ? `✨ Tekenen via AI Horde... (~${chk.wait_time}s)` : "✨ Afbeelding afwerken...");
             if (chk.done) {
               const stRes = await fetch(`https://aihorde.net/api/v2/generate/status/${sub.id}`);
               const stData = await stRes.json();
@@ -10510,7 +10568,7 @@
         }
 
         async function generateAiImage(rawText, forceHQ = false) {
-          const engPrompt = await buildCleanImagePrompt(rawText);
+          const built = await buildCleanImagePrompt(rawText);
           const seed = Math.floor(Math.random() * 9999999);
           const setStatus = (txt) => {
             const el = document.getElementById("aiGenStatus");
@@ -10518,15 +10576,15 @@
           };
 
           if (forceHQ) {
-            setStatus("✨ HQ tekenaar gestart (even geduld)...");
-            return { url: await loadAiHordeHQ(engPrompt, setStatus), prompt: engPrompt };
+            setStatus("✨ AI Horde gestart...");
+            return { url: await loadAiHordeHQ(built.fullPrompt, setStatus), prompt: built.fullPrompt, subject: built.subject };
           }
           try {
             setStatus("🎨 Irfan AI (FLUX) is aan het tekenen...");
-            return { url: await loadFluxPollinations(engPrompt, seed), prompt: engPrompt };
+            return { url: await loadFluxPollinations(built.fullPrompt, seed), prompt: built.fullPrompt, subject: built.subject };
           } catch (_) {
-            setStatus("✨ Overschakelen naar HQ backup-tekenaar...");
-            return { url: await loadAiHordeHQ(engPrompt, setStatus), prompt: engPrompt };
+            setStatus("✨ Onbeperkte backup (AI Horde) gestart...");
+            return { url: await loadAiHordeHQ(built.fullPrompt, setStatus), prompt: built.fullPrompt, subject: built.subject };
           }
         }
 
@@ -10573,12 +10631,19 @@
         window.aiRetryImg = (idx, useHQ = false) => {
           const m = aiMessages[idx];
           if (!m || aiBusy) return;
-          const prompt = (m.media && m.media.genPrompt) || m.genPrompt || "cool realistic art";
+          const prompt = m.genSubject || (m.media && m.media.genPrompt) || m.genPrompt || "cool realistic art";
+          lastImgSubject = ""; // voorkom dubbel samenvoegen bij retry
           window._aiForceHQ = useHQ;
           const prev = imgModeOn;
-          imgModeOn = true;
+          setImgMode(true);
           window.sendAi(prompt);
-          imgModeOn = prev;
+          setImgMode(prev);
+        };
+
+        const _origClearAi = window.clearAi;
+        window.clearAi = function () {
+          lastImgSubject = "";
+          if (typeof _origClearAi === "function") _origClearAi.apply(this, arguments);
         };
 
         const _origRenderAi = window.renderAi;
@@ -10608,7 +10673,6 @@
               if (m.role === "assistant" && m.media && m.media.kind === "image" && rows[i]) {
                 const bubble = rows[i].querySelector(".ai-bubble");
                 if (!bubble) return;
-                // Verberg klein watermerk onderaan via nette crop
                 const imgEl = bubble.querySelector("img");
                 if (imgEl && !imgEl.parentElement.classList.contains("ai-img-crop")) {
                   const wrap = document.createElement("div");
@@ -10647,6 +10711,9 @@
           const forceHQ = Boolean(window._aiForceHQ);
           window._aiForceHQ = false;
 
+          // Zet Image Mode automatisch aan zodat vervolgvraag ook beeld blijft!
+          if (!imgModeOn) setImgMode(true);
+
           aiLastSend = Date.now();
           aiBusy = true;
           window._aiDrawingNow = true;
@@ -10662,9 +10729,10 @@
             const res = await generateAiImage(rawText, forceHQ);
             aiMessages.push({
               role: "assistant",
-              content: `🎨 **Klaar!** *(${res.prompt})*`,
+              content: `🎨 **Klaar!** *(${res.subject})*`,
               genUrl: res.url.startsWith("http") ? res.url : "",
               genPrompt: res.prompt,
+              genSubject: res.subject,
               media: { kind: "image", preview: res.url, genPrompt: res.prompt }
             });
           } catch (err) {
@@ -10690,7 +10758,7 @@
           });
         }
       } catch (err) {
-        console.error("Irfan AI Image Gen v2 fout:", err);
+        console.error("Irfan AI Image Gen v3 fout:", err);
       }
     })();
   </script>
