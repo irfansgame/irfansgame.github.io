@@ -11216,49 +11216,11 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
   } catch (err) {}
 })();
 </script>
-  <!-- === 4X RANDOM VIDEO INTRO (FIXED, ALLEEN SKIP KNOP) === -->
+  <!-- === BLUE BEAM VIDEO INTRO (ALLEEN SKIP KNOP) === -->
 <script>
 (function(){
   try {
     if (document.getElementById("igVideoIntro")) return;
-
-    const INTROS = ["intro.mp4", "intro2.mp4", "intro3.mp4", "intro4.mp4"];
-    const QUEUE_KEY = "irfanhub_intro_queue_v1";
-    const LAST_KEY = "irfanhub_last_intro_v1";
-
-    function buildPlayOrder() {
-      let queue = [];
-      try { queue = JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]"); } catch (_) { queue = []; }
-      if (!Array.isArray(queue)) queue = [];
-      queue = queue.filter(function(x) { return INTROS.indexOf(x) !== -1; });
-
-      const last = localStorage.getItem(LAST_KEY) || "";
-      if (!queue.length) {
-        queue = INTROS.slice();
-        for (let i = queue.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          const tmp = queue[i]; queue[i] = queue[j]; queue[j] = tmp;
-        }
-        if (queue.length > 1 && queue[0] === last) {
-          const swap = queue[0];
-          queue[0] = queue[queue.length - 1];
-          queue[queue.length - 1] = swap;
-        }
-      }
-
-      const first = queue.shift() || INTROS[0];
-      try {
-        localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
-        localStorage.setItem(LAST_KEY, first);
-      } catch (_) {}
-
-      // Maak een veilige probeerlijst (eerst de gekozen video, daarna de overige voor als er eentje mist)
-      const order = [first];
-      INTROS.forEach(function(src) {
-        if (order.indexOf(src) === -1) order.push(src);
-      });
-      return order;
-    }
 
     const st = document.createElement("style");
     st.textContent = `
@@ -11268,11 +11230,11 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
         display: flex; align-items: center; justify-content: center;
         overflow: hidden;
         opacity: 1;
-        transition: opacity 0.9s ease-out;
+        transition: opacity 0.85s ease-out;
         user-select: none;
       }
       #igVideoIntro.skip-fade {
-        transition: opacity 0.35s ease-out;
+        transition: opacity 0.3s ease-out;
         opacity: 0;
         pointer-events: none;
       }
@@ -11306,13 +11268,10 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
     `;
     document.head.appendChild(st);
 
-    const playOrder = buildPlayOrder();
-    let orderIdx = 0;
-
     const wrap = document.createElement("div");
     wrap.id = "igVideoIntro";
     wrap.innerHTML = `
-      <video id="igIntroVideo" autoplay playsinline preload="auto"></video>
+      <video id="igIntroVideo" src="intro.mp4" autoplay playsinline preload="auto"></video>
       <button type="button" id="igIntroSkipBtn">Skip Intro ⏭️</button>
     `;
     document.body.appendChild(wrap);
@@ -11320,84 +11279,54 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
     const vid = document.getElementById("igIntroVideo");
     const skipBtn = document.getElementById("igIntroSkipBtn");
     let closed = false;
-    let loadTimer = null;
 
     function closeIntro(fast) {
       if (closed) return;
       closed = true;
-      clearTimeout(loadTimer);
       try { vid.pause(); } catch (_) {}
-      // Verberg standaard #loader ook zodat je nooit naar een laadscherm gaat na Skip
       const ldr = document.getElementById("loader");
       if (ldr) ldr.classList.add("hide");
       wrap.classList.add(fast ? "skip-fade" : "done-fade");
       setTimeout(function() {
         if (wrap.parentNode) wrap.remove();
-      }, fast ? 380 : 950);
+      }, fast ? 320 : 900);
     }
 
-    function tryNextOrClose() {
-      clearTimeout(loadTimer);
-      orderIdx++;
-      if (orderIdx < playOrder.length) {
-        loadVideoAt(orderIdx);
-      } else {
-        closeIntro(true);
-      }
+    // Probeer direct met geluid af te spelen; zo niet, speel stil af zonder extra knop
+    vid.muted = false;
+    const p = vid.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(function() {
+        if (closed || vid.error) return;
+        vid.muted = true;
+        vid.play().catch(function() {});
+      });
     }
 
-    function loadVideoAt(idx) {
-      if (closed) return;
-      clearTimeout(loadTimer);
-      const src = playOrder[idx];
-      vid.src = src;
-      vid.load();
-
-      // Probeer eerst MET geluid; als Chrome/Safari het blokkeert, speel stil door zonder knop
-      vid.muted = false;
-      const p = vid.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(function() {
-          if (closed || vid.error) return;
-          vid.muted = true;
-          vid.play().catch(function() {});
-        });
-      }
-
-      // Als deze video na 4s nog niet speelt (bijv. bestand mist), probeer volgende
-      loadTimer = setTimeout(function() {
-        if (!closed && vid.readyState < 2) tryNextOrClose();
-      }, 4000);
-    }
-
-    vid.addEventListener("playing", function() {
-      clearTimeout(loadTimer);
-      try { localStorage.setItem(LAST_KEY, playOrder[orderIdx]); } catch (_) {}
-    });
-
-    vid.addEventListener("error", function() {
-      if (!closed) tryNextOrClose();
-    });
-
-    vid.addEventListener("ended", function() {
-      closeIntro(false);
-    });
-
-    // Als de browser geluid eerst blokkeerde, zet geluid zachtjes aan bij elke klik/tik
-    function unmuteOnTouch() {
+    wrap.addEventListener("pointerdown", function() {
       if (!closed && vid.muted) {
         vid.muted = false;
         vid.play().catch(function(){});
       }
-    }
-    wrap.addEventListener("pointerdown", unmuteOnTouch, { passive: true });
+    }, { passive: true });
 
     skipBtn.addEventListener("click", function(e) {
       e.stopPropagation();
       closeIntro(true);
     });
 
-    loadVideoAt(0);
+    vid.addEventListener("ended", function() {
+      closeIntro(false);
+    });
+
+    vid.addEventListener("error", function() {
+      closeIntro(true);
+    });
+
+    // Veiligheid voor het geval de video niet laadt
+    setTimeout(function() {
+      if (!closed && vid.readyState < 2) closeIntro(true);
+    }, 4500);
   } catch (err) {}
 })();
 </script>
