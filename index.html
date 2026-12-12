@@ -11216,11 +11216,44 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
   } catch (err) {}
 })();
 </script>
-    <!-- === ALIEN INVASION VIDEO INTRO === -->
+  <!-- === 4X RANDOM VIDEO INTRO (MET SKIP + ALLEEN GELUID AAN) === -->
 <script>
 (function(){
   try {
     if (document.getElementById("igVideoIntro")) return;
+
+    const INTROS = ["intro.mp4", "intro2.mp4", "intro3.mp4", "intro4.mp4"];
+    const QUEUE_KEY = "irfanhub_intro_queue_v1";
+    const LAST_KEY = "irfanhub_last_intro_v1";
+
+    function pickNextIntro() {
+      let queue = [];
+      try { queue = JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]"); } catch (_) { queue = []; }
+      if (!Array.isArray(queue)) queue = [];
+      queue = queue.filter(function(x) { return INTROS.indexOf(x) !== -1; });
+
+      const last = localStorage.getItem(LAST_KEY) || "";
+      if (!queue.length) {
+        // Maak een nieuwe willekeurige volgorde van alle 4, en voorkom dat dezelfde 2x achter elkaar komt
+        queue = INTROS.slice();
+        for (let i = queue.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = queue[i]; queue[i] = queue[j]; queue[j] = tmp;
+        }
+        if (queue.length > 1 && queue[0] === last) {
+          const swap = queue[0];
+          queue[0] = queue[queue.length - 1];
+          queue[queue.length - 1] = swap;
+        }
+      }
+
+      const chosen = queue.shift() || INTROS[0];
+      try {
+        localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+        localStorage.setItem(LAST_KEY, chosen);
+      } catch (_) {}
+      return chosen;
+    }
 
     const st = document.createElement("style");
     st.textContent = `
@@ -11271,12 +11304,13 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
     `;
     document.head.appendChild(st);
 
+    const chosenSrc = pickNextIntro();
     const wrap = document.createElement("div");
     wrap.id = "igVideoIntro";
     wrap.innerHTML = `
-      <video id="igIntroVideo" src="intro.mp4" autoplay muted playsinline preload="auto"></video>
+      <video id="igIntroVideo" src="${chosenSrc}" autoplay muted playsinline preload="auto"></video>
       <div class="ig-intro-btns">
-        <button type="button" class="ig-intro-btn" id="igIntroMuteBtn" style="display:none;">🔊 Geluid aan</button>
+        <button type="button" class="ig-intro-btn" id="igIntroSoundBtn" style="display:none;">🔊 Geluid aan</button>
         <button type="button" class="ig-intro-btn" id="igIntroSkipBtn">Skip Intro ⏭️</button>
       </div>
     `;
@@ -11284,8 +11318,9 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
 
     const vid = document.getElementById("igIntroVideo");
     const skipBtn = document.getElementById("igIntroSkipBtn");
-    const muteBtn = document.getElementById("igIntroMuteBtn");
+    const soundBtn = document.getElementById("igIntroSoundBtn");
     let closed = false;
+    let triedFallback = false;
 
     function closeIntro(fast) {
       if (closed) return;
@@ -11297,34 +11332,32 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
       }, fast ? 380 : 950);
     }
 
-    // Probeer geluid automatisch aan te zetten; als browser het blokkeert, toon 'Geluid aan'-knop
+    function turnSoundOn() {
+      vid.muted = false;
+      soundBtn.style.display = "none";
+      vid.play().catch(function(){});
+    }
+
     function tryPlay() {
       vid.muted = false;
       const p = vid.play();
       if (p && typeof p.catch === "function") {
         p.catch(function() {
           vid.muted = true;
-          muteBtn.style.display = "inline-flex";
+          soundBtn.style.display = "inline-flex";
           vid.play().catch(function() { closeIntro(true); });
         });
       }
     }
 
-    muteBtn.addEventListener("click", function(e) {
+    soundBtn.addEventListener("click", function(e) {
       e.stopPropagation();
-      vid.muted = !vid.muted;
-      muteBtn.textContent = vid.muted ? "🔊 Geluid aan" : "🔇 Dempen";
-      if (!vid.muted) {
-        vid.play().catch(function(){});
-      }
+      turnSoundOn();
     });
 
-    // Klik ergens op de video zet ook meteen het geluid aan als die nog gedempt was
+    // Klik ergens op de video zet ook het geluid aan en verbergt de knop
     wrap.addEventListener("click", function() {
-      if (vid.muted) {
-        vid.muted = false;
-        muteBtn.textContent = "🔇 Dempen";
-      }
+      if (vid.muted) turnSoundOn();
     });
 
     skipBtn.addEventListener("click", function(e) {
@@ -11337,13 +11370,20 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
     });
 
     vid.addEventListener("error", function() {
-      closeIntro(true);
+      // Als bijv. intro2.mp4 nog niet is geüpload, val één keer terug op intro.mp4
+      if (!triedFallback && !vid.src.endsWith("/intro.mp4")) {
+        triedFallback = true;
+        vid.src = "intro.mp4";
+        tryPlay();
+      } else {
+        closeIntro(true);
+      }
     });
 
-    // Veiligheids-timer voor het geval de video blijft hangen
+    // Veiligheids-timer voor het geval een video niet laadt
     setTimeout(function() {
       if (!closed && vid.paused && vid.readyState < 2) closeIntro(true);
-    }, 5000);
+    }, 5500);
 
     tryPlay();
   } catch (err) {}
