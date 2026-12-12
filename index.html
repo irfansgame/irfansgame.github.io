@@ -11198,5 +11198,23 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
   }
 })();
 </script>
+    <script>
+(function(){
+  try {
+    // Fix: voorkom dat checkLockout() elke seconde de chat sluit als Admin
+    window.updateChatFab = function () {
+      const fab = document.getElementById("chatFab");
+      if (!fab) return;
+      const show = Boolean(typeof CLOUD_ON !== "undefined" && CLOUD_ON && !activeBan && siteSettings.chat !== false);
+      fab.style.display = show ? "block" : "none";
+      if (!show) {
+        const cp = document.getElementById("chatPanel");
+        if (cp) cp.classList.remove("open");
+      }
+    };
+    window.updateChatFab();
+  } catch (err) {}
+})();
+</script>
   </body>
   </html>
