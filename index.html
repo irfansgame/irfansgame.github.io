@@ -11216,7 +11216,7 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
   } catch (err) {}
 })();
 </script>
-  <!-- === 4X RANDOM VIDEO INTRO (MET SKIP + ALLEEN GELUID AAN) === -->
+  <!-- === 4X RANDOM VIDEO INTRO (FIXED, ALLEEN SKIP KNOP) === -->
 <script>
 (function(){
   try {
@@ -11226,7 +11226,7 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
     const QUEUE_KEY = "irfanhub_intro_queue_v1";
     const LAST_KEY = "irfanhub_last_intro_v1";
 
-    function pickNextIntro() {
+    function buildPlayOrder() {
       let queue = [];
       try { queue = JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]"); } catch (_) { queue = []; }
       if (!Array.isArray(queue)) queue = [];
@@ -11234,7 +11234,6 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
 
       const last = localStorage.getItem(LAST_KEY) || "";
       if (!queue.length) {
-        // Maak een nieuwe willekeurige volgorde van alle 4, en voorkom dat dezelfde 2x achter elkaar komt
         queue = INTROS.slice();
         for (let i = queue.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
@@ -11247,12 +11246,18 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
         }
       }
 
-      const chosen = queue.shift() || INTROS[0];
+      const first = queue.shift() || INTROS[0];
       try {
         localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
-        localStorage.setItem(LAST_KEY, chosen);
+        localStorage.setItem(LAST_KEY, first);
       } catch (_) {}
-      return chosen;
+
+      // Maak een veilige probeerlijst (eerst de gekozen video, daarna de overige voor als er eentje mist)
+      const order = [first];
+      INTROS.forEach(function(src) {
+        if (order.indexOf(src) === -1) order.push(src);
+      });
+      return order;
     }
 
     const st = document.createElement("style");
@@ -11283,11 +11288,8 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
       @media (max-width: 700px) {
         #igIntroVideo { object-fit: contain; }
       }
-      .ig-intro-btns {
+      #igIntroSkipBtn {
         position: fixed; top: 20px; right: 20px; z-index: 210;
-        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-      }
-      .ig-intro-btn {
         padding: 10px 18px; border-radius: 999px;
         background: rgba(10, 14, 28, 0.75);
         border: 1px solid rgba(255, 255, 255, 0.24);
@@ -11296,7 +11298,7 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
         backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
         transition: transform 0.15s, border-color 0.15s, background 0.15s;
       }
-      .ig-intro-btn:hover {
+      #igIntroSkipBtn:hover {
         transform: translateY(-1px);
         border-color: var(--acc, #1f6fe5);
         background: rgba(31, 111, 229, 0.32);
@@ -11304,88 +11306,98 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
     `;
     document.head.appendChild(st);
 
-    const chosenSrc = pickNextIntro();
+    const playOrder = buildPlayOrder();
+    let orderIdx = 0;
+
     const wrap = document.createElement("div");
     wrap.id = "igVideoIntro";
     wrap.innerHTML = `
-      <video id="igIntroVideo" src="${chosenSrc}" autoplay muted playsinline preload="auto"></video>
-      <div class="ig-intro-btns">
-        <button type="button" class="ig-intro-btn" id="igIntroSoundBtn" style="display:none;">🔊 Geluid aan</button>
-        <button type="button" class="ig-intro-btn" id="igIntroSkipBtn">Skip Intro ⏭️</button>
-      </div>
+      <video id="igIntroVideo" autoplay playsinline preload="auto"></video>
+      <button type="button" id="igIntroSkipBtn">Skip Intro ⏭️</button>
     `;
     document.body.appendChild(wrap);
 
     const vid = document.getElementById("igIntroVideo");
     const skipBtn = document.getElementById("igIntroSkipBtn");
-    const soundBtn = document.getElementById("igIntroSoundBtn");
     let closed = false;
-    let triedFallback = false;
+    let loadTimer = null;
 
     function closeIntro(fast) {
       if (closed) return;
       closed = true;
+      clearTimeout(loadTimer);
       try { vid.pause(); } catch (_) {}
+      // Verberg standaard #loader ook zodat je nooit naar een laadscherm gaat na Skip
+      const ldr = document.getElementById("loader");
+      if (ldr) ldr.classList.add("hide");
       wrap.classList.add(fast ? "skip-fade" : "done-fade");
       setTimeout(function() {
         if (wrap.parentNode) wrap.remove();
       }, fast ? 380 : 950);
     }
 
-    function turnSoundOn() {
-      vid.muted = false;
-      soundBtn.style.display = "none";
-      vid.play().catch(function(){});
+    function tryNextOrClose() {
+      clearTimeout(loadTimer);
+      orderIdx++;
+      if (orderIdx < playOrder.length) {
+        loadVideoAt(orderIdx);
+      } else {
+        closeIntro(true);
+      }
     }
 
-    function tryPlay() {
+    function loadVideoAt(idx) {
+      if (closed) return;
+      clearTimeout(loadTimer);
+      const src = playOrder[idx];
+      vid.src = src;
+      vid.load();
+
+      // Probeer eerst MET geluid; als Chrome/Safari het blokkeert, speel stil door zonder knop
       vid.muted = false;
       const p = vid.play();
       if (p && typeof p.catch === "function") {
         p.catch(function() {
+          if (closed || vid.error) return;
           vid.muted = true;
-          soundBtn.style.display = "inline-flex";
-          vid.play().catch(function() { closeIntro(true); });
+          vid.play().catch(function() {});
         });
       }
+
+      // Als deze video na 4s nog niet speelt (bijv. bestand mist), probeer volgende
+      loadTimer = setTimeout(function() {
+        if (!closed && vid.readyState < 2) tryNextOrClose();
+      }, 4000);
     }
 
-    soundBtn.addEventListener("click", function(e) {
-      e.stopPropagation();
-      turnSoundOn();
+    vid.addEventListener("playing", function() {
+      clearTimeout(loadTimer);
+      try { localStorage.setItem(LAST_KEY, playOrder[orderIdx]); } catch (_) {}
     });
 
-    // Klik ergens op de video zet ook het geluid aan en verbergt de knop
-    wrap.addEventListener("click", function() {
-      if (vid.muted) turnSoundOn();
-    });
-
-    skipBtn.addEventListener("click", function(e) {
-      e.stopPropagation();
-      closeIntro(true);
+    vid.addEventListener("error", function() {
+      if (!closed) tryNextOrClose();
     });
 
     vid.addEventListener("ended", function() {
       closeIntro(false);
     });
 
-    vid.addEventListener("error", function() {
-      // Als bijv. intro2.mp4 nog niet is geüpload, val één keer terug op intro.mp4
-      if (!triedFallback && !vid.src.endsWith("/intro.mp4")) {
-        triedFallback = true;
-        vid.src = "intro.mp4";
-        tryPlay();
-      } else {
-        closeIntro(true);
+    // Als de browser geluid eerst blokkeerde, zet geluid zachtjes aan bij elke klik/tik
+    function unmuteOnTouch() {
+      if (!closed && vid.muted) {
+        vid.muted = false;
+        vid.play().catch(function(){});
       }
+    }
+    wrap.addEventListener("pointerdown", unmuteOnTouch, { passive: true });
+
+    skipBtn.addEventListener("click", function(e) {
+      e.stopPropagation();
+      closeIntro(true);
     });
 
-    // Veiligheids-timer voor het geval een video niet laadt
-    setTimeout(function() {
-      if (!closed && vid.paused && vid.readyState < 2) closeIntro(true);
-    }, 5500);
-
-    tryPlay();
+    loadVideoAt(0);
   } catch (err) {}
 })();
 </script>
