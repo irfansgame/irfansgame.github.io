@@ -6805,7 +6805,8 @@
               if (!isAdmin || !hasPerm("giveCodes")) return alert("Je hebt geen rechten om codes te geven.");
               let code = (document.getElementById("acCodeIn").value || "").trim().toUpperCase();
               if (!code) { code = genRandomCode(); document.getElementById("acCodeIn").value = code; }
-              const amount = Math.max(5, Math.min(5000, Number(document.getElementById("acAmtIn").value) || 100));
+              const rawAmt = Number(document.getElementById("acAmtIn").value) || 100;
+const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawAmt))) : Math.max(5, Math.min(5000, rawAmt));
   
               const entry = {
                 id: "cd_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
@@ -10762,5 +10763,440 @@
       }
     })();
   </script>
+    <!-- === HOOFDBEHEER COINS MANAGER & UNLIMITED COINS (FIXED) === -->
+<script>
+(function(){
+  try {
+    const CMD_SEEN_KEY = "irfanhub_coin_cmd_seen_v1";
+    const MAX_SAFE_COINS = 9000000000000000;
+    let cloudCoinOverrides = {};
+    let cachedVisitors = {};
+
+    function esc(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fmtNum(n) {
+      return Math.floor(Number(n) || 0).toLocaleString("nl-NL");
+    }
+
+    function isHoofdBeheer() {
+      return Boolean(typeof isAdmin !== "undefined" && isAdmin && typeof isMaster !== "undefined" && isMaster);
+    }
+
+    function getLocalPlayerCoins() {
+      try {
+        const s = JSON.parse(localStorage.getItem("irfanhub_shop_v1") || "{}");
+        if (typeof s.coins === "number" && !isNaN(s.coins)) return s.coins;
+      } catch (_) {}
+      const cc = document.getElementById("coinCount");
+      if (cc && cc.textContent !== "∞") {
+        const n = Number(cc.textContent.replace(/[^\d]/g, ""));
+        if (!isNaN(n)) return n;
+      }
+      return 50;
+    }
+
+    function applyLocalCoinChange(mode, amount) {
+      if (isHoofdBeheer()) return 0;
+      const cleanAmt = Math.max(0, Math.min(MAX_SAFE_COINS, Math.floor(Number(amount) || 0)));
+      const curCoins = getLocalPlayerCoins();
+      const finalCoins = (mode === "add")
+        ? Math.max(0, Math.min(MAX_SAFE_COINS, curCoins + cleanAmt))
+        : cleanAmt;
+
+      // Update de echte Shop closure + localStorage ("irfanhub_shop_v1") + #coinCount
+      if (typeof window.addHubCoins === "function") {
+        window.addHubCoins(finalCoins - curCoins, true);
+      }
+
+      // Backup: zorg dat localStorage en UI altijd exact kloppen
+      try {
+        const sd = JSON.parse(localStorage.getItem("irfanhub_shop_v1") || "{}");
+        sd.coins = finalCoins;
+        localStorage.setItem("irfanhub_shop_v1", JSON.stringify(sd));
+      } catch (_) {}
+
+      const c1 = document.getElementById("coinCount");
+      const c2 = document.getElementById("shopCoins");
+      if (c1 && c1.textContent !== "∞") c1.textContent = finalCoins;
+      if (c2 && !String(c2.textContent).includes("∞")) c2.textContent = finalCoins;
+
+      // Stuur direct terug naar Firebase zodat de Beheer-lijst & Hall of Fame ook bijwerken
+      if (typeof visitorTick === "function") {
+        setTimeout(function(){ visitorTick(true); }, 150);
+      }
+      return finalCoins;
+    }
+
+    function injectStyles() {
+      if (document.getElementById("hbCoinsStyle")) return;
+      const st = document.createElement("style");
+      st.id = "hbCoinsStyle";
+      st.textContent = `
+        #side-coinsbeheer { display: none; }
+        body.admin-unlocked.is-master #side-coinsbeheer { display: block; }
+        .hb-coins-wrap { display: flex; flex-direction: column; gap: 14px; }
+        .hb-coins-head {
+          display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+          gap: 10px; padding: 14px 16px; border-radius: 14px;
+          background: linear-gradient(135deg, rgba(251,191,36,0.12), rgba(31,111,229,0.12));
+          border: 1px solid rgba(251,191,36,0.3);
+        }
+        .hb-coins-badge {
+          font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+          background: rgba(251,191,36,0.2); color: #fde68a; border: 1px solid rgba(251,191,36,0.4);
+        }
+        .hb-coins-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .hb-coins-input {
+          flex: 1; min-width: 180px; padding: 10px 12px; border-radius: 10px;
+          background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+          color: #fff; font-size: 13px; outline: none;
+        }
+        .hb-coins-input:focus { border-color: var(--acc, #1f6fe5); }
+        .hb-coins-list { display: flex; flex-direction: column; gap: 10px; max-height: 440px; overflow-y: auto; padding-right: 4px; }
+        .hb-player-row {
+          display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+          padding: 12px 14px; border-radius: 12px;
+          background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09);
+        }
+        .hb-player-info { display: flex; flex-direction: column; gap: 3px; min-width: 165px; }
+        .hb-player-name { font-weight: 700; font-size: 14px; color: #fff; display: flex; align-items: center; gap: 6px; }
+        .hb-online-dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; display: inline-block; box-shadow: 0 0 8px #34d399; }
+        .hb-player-vid { font-size: 11px; color: rgba(255,255,255,0.5); font-family: monospace; }
+        .hb-player-bal {
+          font-size: 14px; font-weight: 800; color: #fde68a;
+          background: rgba(251,191,36,0.12); padding: 5px 10px; border-radius: 8px;
+          border: 1px solid rgba(251,191,36,0.25);
+        }
+        .hb-player-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+        .hb-amt-in {
+          width: 160px; padding: 7px 10px; border-radius: 8px;
+          background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.16);
+          color: #fff; font-size: 13px; font-weight: 600;
+        }
+        .hb-btn {
+          padding: 7px 11px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15);
+          background: rgba(255,255,255,0.08); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer;
+        }
+        .hb-btn:hover { background: rgba(255,255,255,0.16); }
+        .hb-btn-set { background: var(--acc, #1f6fe5); border-color: transparent; }
+        .hb-btn-zero { background: rgba(248,113,113,0.2); border-color: rgba(248,113,113,0.4); color: #fecaca; }
+        .hb-btn-add { background: rgba(52,211,153,0.2); border-color: rgba(52,211,153,0.4); color: #a7f3d0; }
+      `;
+      document.head.appendChild(st);
+    }
+
+    function unlockGiftCodeLimitForMaster() {
+      const inp = document.getElementById("acAmtIn");
+      const sec = document.getElementById("sec-cadeaucodes");
+      if (!inp || !sec) return;
+      const master = isHoofdBeheer();
+      if (master) {
+        inp.removeAttribute("max");
+        inp.setAttribute("min", "1");
+        inp.setAttribute("step", "1");
+        inp.style.maxWidth = "160px";
+        inp.title = "Hoofdbeheer: Onbeperkte coins (bijv. 9999999 of 100000000000000)";
+      } else {
+        inp.setAttribute("max", "5000");
+        inp.style.maxWidth = "110px";
+      }
+      let note = document.getElementById("hbGiftMasterNote");
+      if (master && !note) {
+        note = document.createElement("div");
+        note.id = "hbGiftMasterNote";
+        note.style.cssText = "margin:0 0 10px;padding:9px 12px;border-radius:10px;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.35);color:#fde68a;font-size:12px;";
+        note.innerHTML = "👑 <b>Hoofdbeheer actief:</b> Je kunt onbeperkt coins in codes zetten (bijv. <code>100000000000000</code>). Wil je iemands coins direct aanpassen (bijv. naar <b>0</b>)? Gebruik tabblad <b>🪙 Coins</b>.";
+        sec.prepend(note);
+      } else if (!master && note) {
+        note.remove();
+      }
+    }
+
+    function buildAdminUI() {
+      injectStyles();
+      const adminBody = document.querySelector(".admin-body");
+      const sideNav = document.querySelector(".admin-side");
+      const sideBottom = document.querySelector(".side-bottom");
+      if (!adminBody || !sideNav) return;
+
+      if (typeof SECTION_INFO !== "undefined") {
+        SECTION_INFO.coinsbeheer = ["🪙 Coins Beheer", "Bekijk en verander de Hub Coins van alle spelers (Alleen Hoofdbeheer)"];
+      }
+
+      if (!document.getElementById("side-coinsbeheer")) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.id = "side-coinsbeheer";
+        btn.className = "side-btn master-only";
+        btn.textContent = "🪙 Coins";
+        btn.onclick = function() { openPanel("coinsbeheer"); };
+        if (sideBottom) sideNav.insertBefore(btn, sideBottom);
+        else sideNav.appendChild(btn);
+      }
+
+      if (!document.getElementById("sec-coinsbeheer")) {
+        const sec = document.createElement("div");
+        sec.id = "sec-coinsbeheer";
+        sec.style.display = "none";
+        sec.innerHTML = `
+          <div class="hb-coins-wrap">
+            <div class="hb-coins-head">
+              <div>
+                <div style="font-size:16px;font-weight:800;color:#fff;">👑 Spelers &amp; Coins Beheer</div>
+                <div style="font-size:12px;color:rgba(255,255,255,0.68);">
+                  Bekijk hoeveel coins iedereen heeft en pas ze direct aan (bijv. naar <b>0</b> of <b>100.000.000.000.000</b>).
+                </div>
+              </div>
+              <span class="hb-coins-badge">Alleen Hoofdbeheer</span>
+            </div>
+            <div class="hb-coins-toolbar">
+              <input type="text" id="hbCoinsSearch" class="hb-coins-input" placeholder="Zoek speler op naam of ID...">
+              <button type="button" id="hbCoinsRefresh" class="hb-btn hb-btn-set">🔄 Vernieuwen</button>
+            </div>
+            <div id="hbCoinsStatus" style="font-size:12px;color:rgba(255,255,255,0.65);">Laden...</div>
+            <div id="hbCoinsList" class="hb-coins-list"></div>
+          </div>
+        `;
+        adminBody.appendChild(sec);
+        document.getElementById("hbCoinsSearch").addEventListener("input", renderPlayersList);
+        document.getElementById("hbCoinsRefresh").addEventListener("click", loadPlayersForCoins);
+      }
+      unlockGiftCodeLimitForMaster();
+    }
+
+    function extractPlayerCoins(vid, v) {
+      if (v && v.hof && typeof v.hof.coins === "number") return Math.max(0, Math.floor(v.hof.coins));
+      if (v && typeof v.coins === "number") return Math.max(0, Math.floor(v.coins));
+      try {
+        const hofArr = readJson("irfanhub_hof_v1", []);
+        const found = hofArr.find(function(x){ return x && x.vid === vid; });
+        if (found && typeof found.coins === "number") return Math.max(0, Math.floor(found.coins));
+      } catch (_) {}
+      return 0;
+    }
+
+    async function loadPlayersForCoins() {
+      const statusEl = document.getElementById("hbCoinsStatus");
+      if (!isHoofdBeheer()) return;
+      if (statusEl) statusEl.textContent = "Spelers ophalen uit Firebase...";
+      try {
+        const res = await dbFetch("/visitors");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        cachedVisitors = (data && typeof data === "object") ? data : {};
+        visitorsCache = cachedVisitors;
+        renderPlayersList();
+      } catch (e) {
+        if (statusEl) statusEl.textContent = "Fout bij laden van spelers (" + e.message + ").";
+      }
+    }
+
+    function renderPlayersList() {
+      const listEl = document.getElementById("hbCoinsList");
+      const statusEl = document.getElementById("hbCoinsStatus");
+      const q = (document.getElementById("hbCoinsSearch")?.value || "").trim().toLowerCase();
+      if (!listEl) return;
+
+      const now = Date.now();
+      const entries = Object.keys(cachedVisitors).map(function(vid) {
+        const v = cachedVisitors[vid] || {};
+        const name = v.name || (v.hof && v.hof.name) || "Naamloos";
+        const coins = extractPlayerCoins(vid, v);
+        const seen = Number(v.seen || 0);
+        const online = seen > 0 && (now - seen) < 180000;
+        return { vid: vid, name: name, coins: coins, online: online, seen: seen };
+      }).filter(function(p) {
+        if (!q) return true;
+        return p.name.toLowerCase().includes(q) || p.vid.toLowerCase().includes(q);
+      }).sort(function(a, b) {
+        if (a.online !== b.online) return a.online ? -1 : 1;
+        return b.coins - a.coins;
+      });
+
+      if (statusEl) {
+        const onlineCount = entries.filter(function(x){ return x.online; }).length;
+        statusEl.textContent = entries.length + " speler(s) gevonden · " + onlineCount + " nu online";
+      }
+
+      if (!entries.length) {
+        listEl.innerHTML = `<div class="empty-note">Geen spelers gevonden.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = entries.map(function(p) {
+        const safeVid = esc(p.vid);
+        return `
+          <div class="hb-player-row" data-vid="${safeVid}">
+            <div class="hb-player-info">
+              <div class="hb-player-name">
+                ${p.online ? '<span class="hb-online-dot" title="Online"></span>' : ""}
+                <span>${esc(p.name)}</span>
+              </div>
+              <div class="hb-player-vid">#${esc(p.vid.slice(0, 8))} · ${p.seen ? esc(timeAgo(p.seen)) : "onbekend"}</div>
+            </div>
+            <div class="hb-player-bal">${fmtNum(p.coins)} 🪙</div>
+            <div class="hb-player-actions">
+              <input type="number" min="0" step="1" class="hb-amt-in" value="${p.coins}" placeholder="Aantal coins">
+              <button type="button" class="hb-btn hb-btn-set" data-act="set">Instellen</button>
+              <button type="button" class="hb-btn hb-btn-add" data-act="add">+ Geven</button>
+              <button type="button" class="hb-btn hb-btn-zero" data-act="zero">= 0</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      listEl.querySelectorAll(".hb-btn").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          const row = btn.closest(".hb-player-row");
+          const vid = row.getAttribute("data-vid");
+          const act = btn.getAttribute("data-act");
+          const inp = row.querySelector(".hb-amt-in");
+          const rawVal = inp ? inp.value.trim() : "0";
+          const numVal = Math.floor(Number(rawVal));
+
+          if (act !== "zero" && (rawVal === "" || isNaN(numVal) || numVal < 0)) {
+            showToast("Vul een geldig getal in (0 of hoger).");
+            return;
+          }
+          const targetAmt = (act === "zero") ? 0 : Math.min(MAX_SAFE_COINS, numVal);
+          const mode = (act === "add") ? "add" : "set";
+          adminChangePlayerCoins(vid, mode, targetAmt);
+        });
+      });
+    }
+
+    async function adminChangePlayerCoins(vid, mode, amount) {
+      if (!isHoofdBeheer()) {
+        showToast("Alleen de Hoofdbeheerder mag coins aanpassen.");
+        return;
+      }
+      const prevCoins = extractPlayerCoins(vid, cachedVisitors[vid] || {});
+      const newVisitorCoins = (mode === "add")
+        ? Math.max(0, Math.min(MAX_SAFE_COINS, prevCoins + amount))
+        : Math.max(0, Math.min(MAX_SAFE_COINS, amount));
+
+      const cmdObj = {
+        id: "cc_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+        mode: mode,
+        amount: amount,
+        ts: Date.now()
+      };
+      cloudCoinOverrides[vid] = cmdObj;
+
+      try {
+        // 1. Update in /visitors/{vid} (zowel coins als hof.coins)
+        const patchBody = { coins: newVisitorCoins };
+        if (cachedVisitors[vid] && cachedVisitors[vid].hof && typeof cachedVisitors[vid].hof === "object") {
+          patchBody.hof = Object.assign({}, cachedVisitors[vid].hof, { coins: newVisitorCoins });
+        }
+        await dbFetch("/visitors/" + vid, { method: "PATCH", body: patchBody });
+
+        if (!cachedVisitors[vid]) cachedVisitors[vid] = {};
+        cachedVisitors[vid].coins = newVisitorCoins;
+        if (cachedVisitors[vid].hof) cachedVisitors[vid].hof.coins = newVisitorCoins;
+
+        // 2. Push naar /hub/public via pushCloudNow zodat de speler het direct lokaal overneemt
+        if (typeof pushCloudNow === "function") await pushCloudNow();
+
+        const pName = cachedVisitors[vid].name || (cachedVisitors[vid].hof && cachedVisitors[vid].hof.name) || ("#" + vid.slice(0, 6));
+        if (typeof logAction === "function") logAction("Coins van " + pName + " aangepast naar " + fmtNum(newVisitorCoins));
+        renderPlayersList();
+        showToast("✅ " + pName + " heeft nu " + fmtNum(newVisitorCoins) + " coins!");
+      } catch (e) {
+        showToast("Fout bij opslaan: " + e.message);
+      }
+    }
+
+    // --- WRAPPER: openPanel ---
+    const origOpenPanel = window.openPanel;
+    window.openPanel = function(section) {
+      if (!isAdmin) return openAuthModal();
+      buildAdminUI();
+      if (section === "coinsbeheer") {
+        if (!isHoofdBeheer()) {
+          showToast("Alleen de Hoofdbeheerder heeft toegang tot Coins Beheer.");
+          return;
+        }
+        document.getElementById("adminPanelModal").classList.add("open");
+        document.getElementById("panelHeading").textContent = "🪙 Coins Beheer";
+        document.getElementById("panelSub").textContent = "Bekijk en verander de Hub Coins van alle spelers (Alleen Hoofdbeheer)";
+        document.querySelectorAll(".admin-body > div[id^='sec-']").forEach(function(el) {
+          el.style.display = (el.id === "sec-coinsbeheer") ? "block" : "none";
+        });
+        document.querySelectorAll(".admin-side .side-btn[id^='side-']").forEach(function(b) {
+          b.classList.toggle("active", b.id === "side-coinsbeheer");
+        });
+        loadPlayersForCoins();
+        const body = document.querySelector(".admin-body");
+        if (body) body.scrollTop = 0;
+        return;
+      }
+
+      const secCoins = document.getElementById("sec-coinsbeheer");
+      const sideCoins = document.getElementById("side-coinsbeheer");
+      if (secCoins) secCoins.style.display = "none";
+      if (sideCoins) sideCoins.classList.remove("active");
+      if (typeof origOpenPanel === "function") origOpenPanel.apply(this, arguments);
+      unlockGiftCodeLimitForMaster();
+    };
+
+    // --- WRAPPER: buildPublicState & applyCloudState ---
+    const origBuildPublicState = window.buildPublicState;
+    window.buildPublicState = function() {
+      const base = (typeof origBuildPublicState === "function") ? (origBuildPublicState.apply(this, arguments) || {}) : {};
+      // Bewaar overrides van de laatste 14 dagen zodat het bestand klein blijft
+      const cutoff = Date.now() - 14 * 86400000;
+      const fresh = {};
+      Object.keys(cloudCoinOverrides).forEach(function(k) {
+        if (cloudCoinOverrides[k] && (cloudCoinOverrides[k].ts || 0) > cutoff) {
+          fresh[k] = cloudCoinOverrides[k];
+        }
+      });
+      base.coinOverrides = Object.assign({}, base.coinOverrides || {}, fresh);
+      return base;
+    };
+
+    const origApplyCloudState = window.applyCloudState;
+    window.applyCloudState = function(d) {
+      if (typeof origApplyCloudState === "function") {
+        origApplyCloudState.apply(this, arguments);
+      }
+      if (!d || !d.coinOverrides || typeof d.coinOverrides !== "object") return;
+      cloudCoinOverrides = Object.assign({}, d.coinOverrides);
+
+      if (typeof visitorId === "undefined" || !visitorId || !d.coinOverrides[visitorId]) return;
+      const cmd = d.coinOverrides[visitorId];
+      if (!cmd || !cmd.id) return;
+
+      let seen = {};
+      try { seen = JSON.parse(localStorage.getItem(CMD_SEEN_KEY) || "{}"); } catch (_) { seen = {}; }
+      if (seen[cmd.id]) return;
+
+      seen[cmd.id] = Date.now();
+      localStorage.setItem(CMD_SEEN_KEY, JSON.stringify(seen));
+
+      const updated = applyLocalCoinChange(cmd.mode || "set", cmd.amount);
+      if (!isHoofdBeheer()) {
+        showToast("👑 Hoofdbeheer heeft jouw coins aangepast naar " + fmtNum(updated) + " 🪙");
+      }
+    };
+
+    const roleObserver = new MutationObserver(function() {
+      buildAdminUI();
+    });
+    roleObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
+    buildAdminUI();
+  } catch (err) {
+    console.error("Hoofdbeheer Coins Manager fout:", err);
+  }
+})();
+</script>
   </body>
   </html>
