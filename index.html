@@ -11216,5 +11216,138 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
   } catch (err) {}
 })();
 </script>
+    <!-- === ALIEN INVASION VIDEO INTRO === -->
+<script>
+(function(){
+  try {
+    if (document.getElementById("igVideoIntro")) return;
+
+    const st = document.createElement("style");
+    st.textContent = `
+      #igVideoIntro {
+        position: fixed; inset: 0; z-index: 205;
+        background: #000;
+        display: flex; align-items: center; justify-content: center;
+        overflow: hidden;
+        opacity: 1;
+        transition: opacity 0.9s ease-out;
+        user-select: none;
+      }
+      #igVideoIntro.skip-fade {
+        transition: opacity 0.35s ease-out;
+        opacity: 0;
+        pointer-events: none;
+      }
+      #igVideoIntro.done-fade {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #igIntroVideo {
+        width: 100%; height: 100%;
+        object-fit: cover;
+        background: #000;
+      }
+      @media (max-width: 700px) {
+        #igIntroVideo { object-fit: contain; }
+      }
+      .ig-intro-btns {
+        position: fixed; top: 20px; right: 20px; z-index: 210;
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      }
+      .ig-intro-btn {
+        padding: 10px 18px; border-radius: 999px;
+        background: rgba(10, 14, 28, 0.75);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        color: #f8fafc; font-family: 'Outfit', system-ui, sans-serif;
+        font-size: 0.88rem; font-weight: 700; cursor: pointer;
+        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+        transition: transform 0.15s, border-color 0.15s, background 0.15s;
+      }
+      .ig-intro-btn:hover {
+        transform: translateY(-1px);
+        border-color: var(--acc, #1f6fe5);
+        background: rgba(31, 111, 229, 0.32);
+      }
+    `;
+    document.head.appendChild(st);
+
+    const wrap = document.createElement("div");
+    wrap.id = "igVideoIntro";
+    wrap.innerHTML = `
+      <video id="igIntroVideo" src="intro.mp4" autoplay muted playsinline preload="auto"></video>
+      <div class="ig-intro-btns">
+        <button type="button" class="ig-intro-btn" id="igIntroMuteBtn" style="display:none;">🔊 Geluid aan</button>
+        <button type="button" class="ig-intro-btn" id="igIntroSkipBtn">Skip Intro ⏭️</button>
+      </div>
+    `;
+    document.body.appendChild(wrap);
+
+    const vid = document.getElementById("igIntroVideo");
+    const skipBtn = document.getElementById("igIntroSkipBtn");
+    const muteBtn = document.getElementById("igIntroMuteBtn");
+    let closed = false;
+
+    function closeIntro(fast) {
+      if (closed) return;
+      closed = true;
+      try { vid.pause(); } catch (_) {}
+      wrap.classList.add(fast ? "skip-fade" : "done-fade");
+      setTimeout(function() {
+        if (wrap.parentNode) wrap.remove();
+      }, fast ? 380 : 950);
+    }
+
+    // Probeer geluid automatisch aan te zetten; als browser het blokkeert, toon 'Geluid aan'-knop
+    function tryPlay() {
+      vid.muted = false;
+      const p = vid.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(function() {
+          vid.muted = true;
+          muteBtn.style.display = "inline-flex";
+          vid.play().catch(function() { closeIntro(true); });
+        });
+      }
+    }
+
+    muteBtn.addEventListener("click", function(e) {
+      e.stopPropagation();
+      vid.muted = !vid.muted;
+      muteBtn.textContent = vid.muted ? "🔊 Geluid aan" : "🔇 Dempen";
+      if (!vid.muted) {
+        vid.play().catch(function(){});
+      }
+    });
+
+    // Klik ergens op de video zet ook meteen het geluid aan als die nog gedempt was
+    wrap.addEventListener("click", function() {
+      if (vid.muted) {
+        vid.muted = false;
+        muteBtn.textContent = "🔇 Dempen";
+      }
+    });
+
+    skipBtn.addEventListener("click", function(e) {
+      e.stopPropagation();
+      closeIntro(true);
+    });
+
+    vid.addEventListener("ended", function() {
+      closeIntro(false);
+    });
+
+    vid.addEventListener("error", function() {
+      closeIntro(true);
+    });
+
+    // Veiligheids-timer voor het geval de video blijft hangen
+    setTimeout(function() {
+      if (!closed && vid.paused && vid.readyState < 2) closeIntro(true);
+    }, 5000);
+
+    tryPlay();
+  } catch (err) {}
+})();
+</script>
   </body>
   </html>
