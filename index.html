@@ -1381,6 +1381,7 @@
       .poll-opt span { position: relative; z-index: 1; }
     </style>
     <style>#loader, .loader { display: none !important; }</style>
+    <link rel="preload" as="video" href="intro.mp4?v=2">
   </head>
   <body>
     <div id="igBlackCover" style="position:fixed;inset:0;z-index:204;background:#000;"></div>
@@ -11210,13 +11211,13 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
   } catch (err) {}
 })();
 </script>
-  <!-- === BLUE BEAM VIDEO INTRO (SKIP EERSTE 0.5S + ALLEEN SKIP KNOP) === -->
+  <!-- === BLUE BEAM VIDEO INTRO (SNELLE START + 0.22S SKIP) === -->
 <script>
 (function(){
   try {
     if (document.getElementById("igVideoIntro")) return;
 
-    const START_AT_SEC = 0.50; // Slaat de grote ig. aan het begin van de video over
+    const START_AT_SEC = 0.22; // Skips alleen het begin-logo, vangt de beam vanaf boven!
 
     const st = document.createElement("style");
     st.textContent = `
@@ -11244,7 +11245,7 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
         object-fit: cover;
         background: #000;
         opacity: 0;
-        transition: opacity 0.12s ease-out;
+        transition: opacity 0.08s ease-out;
       }
       #igIntroVideo.ready { opacity: 1; }
       @media (max-width: 700px) {
@@ -11280,8 +11281,8 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
     const vid = document.getElementById("igIntroVideo");
     const skipBtn = document.getElementById("igIntroSkipBtn");
     let closed = false;
-    let started = false;
     let seekTriggered = false;
+    let playTriggered = false;
 
     function closeIntro(fast) {
       if (closed) return;
@@ -11293,10 +11294,9 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
       }, fast ? 320 : 900);
     }
 
-    function revealAndPlay() {
-      if (closed || started) return;
-      started = true;
-      vid.classList.add("ready");
+    function startPlayback() {
+      if (closed || playTriggered) return;
+      playTriggered = true;
       vid.muted = false;
       const p = vid.play();
       if (p && typeof p.catch === "function") {
@@ -11308,26 +11308,31 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
       }
     }
 
-    function jumpPastStartLogo() {
+    function showVideo() {
+      if (!closed) vid.classList.add("ready");
+    }
+
+    function jumpAndPlay() {
       if (seekTriggered || closed) return;
       seekTriggered = true;
       try {
         if (vid.duration && vid.duration > START_AT_SEC + 1) {
           vid.currentTime = START_AT_SEC;
-          return; // Wacht op 'seeked' event voordat hij zichtbaar wordt
         }
       } catch (_) {}
-      revealAndPlay();
+      startPlayback(); // Speelt meteen door tijdens het springen!
     }
 
-    vid.addEventListener("loadedmetadata", jumpPastStartLogo);
-    vid.addEventListener("seeked", revealAndPlay);
-    if (vid.readyState >= 1) jumpPastStartLogo();
+    vid.addEventListener("loadedmetadata", jumpAndPlay);
+    vid.addEventListener("seeked", showVideo);
+    vid.addEventListener("timeupdate", function() {
+      if (vid.currentTime >= START_AT_SEC - 0.04) showVideo();
+    });
+    if (vid.readyState >= 1) jumpAndPlay();
 
-    // Veiligheid als 'seeked' te lang duurt
     setTimeout(function() {
-      if (!closed && !started && vid.readyState >= 1) revealAndPlay();
-    }, 1500);
+      if (!closed) { showVideo(); startPlayback(); }
+    }, 900);
 
     wrap.addEventListener("pointerdown", function() {
       if (!closed && vid.muted) {
