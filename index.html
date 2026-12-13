@@ -11216,17 +11216,14 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
   } catch (err) {}
 })();
 </script>
-  <!-- === BLUE BEAM VIDEO INTRO (SKIP EERSTE 0.45S + ALLEEN SKIP KNOP) === -->
+  <!-- === BLUE BEAM VIDEO INTRO (ALLEEN SKIP KNOP) === -->
 <script>
 (function(){
   try {
     if (document.getElementById("igVideoIntro")) return;
 
-    const START_AT_SEC = 0.45; // Slaat het begin-logo in de video over
-
     const st = document.createElement("style");
     st.textContent = `
-      #loader, .loader { display: none !important; }
       #igVideoIntro {
         position: fixed; inset: 0; z-index: 205;
         background: #000;
@@ -11249,10 +11246,7 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
         width: 100%; height: 100%;
         object-fit: cover;
         background: #000;
-        opacity: 0;
-        transition: opacity 0.12s ease-out;
       }
-      #igIntroVideo.ready { opacity: 1; }
       @media (max-width: 700px) {
         #igIntroVideo { object-fit: contain; }
       }
@@ -11277,7 +11271,7 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
     const wrap = document.createElement("div");
     wrap.id = "igVideoIntro";
     wrap.innerHTML = `
-      <video id="igIntroVideo" src="intro.mp4" playsinline preload="auto"></video>
+      <video id="igIntroVideo" src="intro.mp4" autoplay playsinline preload="auto"></video>
       <button type="button" id="igIntroSkipBtn">Skip Intro ⏭️</button>
     `;
     document.body.appendChild(wrap);
@@ -11285,54 +11279,29 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
     const vid = document.getElementById("igIntroVideo");
     const skipBtn = document.getElementById("igIntroSkipBtn");
     let closed = false;
-    let seekDone = false;
 
     function closeIntro(fast) {
       if (closed) return;
       closed = true;
       try { vid.pause(); } catch (_) {}
+      const ldr = document.getElementById("loader");
+      if (ldr) ldr.classList.add("hide");
       wrap.classList.add(fast ? "skip-fade" : "done-fade");
       setTimeout(function() {
         if (wrap.parentNode) wrap.remove();
       }, fast ? 320 : 900);
     }
 
-    function startPlayback() {
-      if (closed) return;
-      vid.muted = false;
-      const p = vid.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(function() {
-          if (closed || vid.error) return;
-          vid.muted = true;
-          vid.play().catch(function() {});
-        });
-      }
+    // Probeer direct met geluid af te spelen; zo niet, speel stil af zonder extra knop
+    vid.muted = false;
+    const p = vid.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(function() {
+        if (closed || vid.error) return;
+        vid.muted = true;
+        vid.play().catch(function() {});
+      });
     }
-
-    function jumpPastStartLogo() {
-      if (seekDone) return;
-      seekDone = true;
-      try {
-        if (vid.duration && vid.duration > START_AT_SEC + 1) {
-          vid.currentTime = START_AT_SEC;
-        }
-      } catch (_) {}
-      startPlayback();
-    }
-
-    vid.addEventListener("loadedmetadata", jumpPastStartLogo);
-    if (vid.readyState >= 1) jumpPastStartLogo();
-
-    // Toon video pas zodra hij voorbij de eerste 0.45s is gesprongen
-    vid.addEventListener("seeked", function() {
-      vid.classList.add("ready");
-    });
-    vid.addEventListener("timeupdate", function() {
-      if (vid.currentTime >= START_AT_SEC - 0.05) {
-        vid.classList.add("ready");
-      }
-    });
 
     wrap.addEventListener("pointerdown", function() {
       if (!closed && vid.muted) {
@@ -11354,6 +11323,7 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
       closeIntro(true);
     });
 
+    // Veiligheid voor het geval de video niet laadt
     setTimeout(function() {
       if (!closed && vid.readyState < 2) closeIntro(true);
     }, 4500);
