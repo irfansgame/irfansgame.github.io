@@ -11360,5 +11360,637 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
   } catch (err) {}
 })();
 </script>
+    <!-- === #13 KRASLOTEN (SCRATCH CARDS) + #24 CUSTOM GAMING CURSORS === -->
+<script>
+(function(){
+  try {
+    const CURSOR_KEY = "irfanhub_cursors_v1";
+
+    // ---------- CSS ----------
+    const st = document.createElement("style");
+    st.textContent = `
+      .scratch-hdr-btn {
+        height: 44px; width: 44px; padding: 0; border-radius: 50%; cursor: pointer;
+        font-size: 1.2rem; color: #fff; border: 1px solid var(--line-2);
+        background: rgba(255,255,255,0.06); display: inline-flex; align-items: center; justify-content: center;
+        transition: transform 0.2s, border-color 0.2s; flex-shrink: 0;
+      }
+      .scratch-hdr-btn:hover { transform: translateY(-1px) scale(1.06); border-color: #fbbf24; }
+      #scratchModal { z-index: 118; }
+      .sc-tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+      @media (max-width: 480px) { .sc-tiers { grid-template-columns: 1fr; } }
+      .sc-tier {
+        padding: 10px 8px; border-radius: 14px; border: 1.5px solid var(--border);
+        background: rgba(255,255,255,0.04); color: #fff; cursor: pointer; text-align: center;
+        transition: 0.15s;
+      }
+      .sc-tier:hover { border-color: var(--acc); }
+      .sc-tier.active { border-color: #fbbf24; background: rgba(251,191,36,0.14); }
+      .sc-tier b { display: block; font-size: 0.9rem; }
+      .sc-tier small { color: #fde68a; font-weight: 700; font-size: 0.78rem; }
+
+      .sc-card-box {
+        position: relative; width: 100%; height: 220px; border-radius: 20px; overflow: hidden;
+        border: 2px solid rgba(251,191,36,0.45);
+        background: radial-gradient(circle at center, rgba(31,111,229,0.22), #070b18 75%);
+        box-shadow: 0 18px 46px rgba(0,0,0,0.65);
+        margin-bottom: 12px; user-select: none; touch-action: none;
+      }
+      .sc-under {
+        position: absolute; inset: 0; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; text-align: center; padding: 16px;
+      }
+      .sc-prize-ico { font-size: 3rem; margin-bottom: 4px; }
+      .sc-prize-title { font-family: 'Outfit', sans-serif; font-size: 1.45rem; font-weight: 900; color: #fff; }
+      .sc-prize-sub { font-size: 0.92rem; font-weight: 700; color: #34d399; margin-top: 4px; }
+      #scCanvas {
+        position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair;
+        transition: opacity 0.45s ease;
+      }
+      #scCanvas.cleared { opacity: 0; pointer-events: none; }
+      .sc-lock-cover {
+        position: absolute; inset: 0; z-index: 3; background: rgba(5, 8, 18, 0.86);
+        backdrop-filter: blur(6px); display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 10px; padding: 16px; text-align: center;
+      }
+
+      /* #24 Custom Gaming Cursors */
+      body.custom-cursor-on, body.custom-cursor-on * { cursor: none !important; }
+      #igCustomCursor {
+        display: none; position: fixed; left: 0; top: 0; z-index: 999999;
+        pointer-events: none; will-change: transform;
+      }
+      body.custom-cursor-on #igCustomCursor { display: block; }
+      #igCustomCursor .cur-gfx {
+        transition: transform 0.08s ease-out;
+        transform-origin: 4px 4px;
+      }
+      #igCustomCursor.clicking .cur-gfx { transform: scale(0.82) rotate(-10deg); }
+      .cur-trail-dot {
+        position: fixed; pointer-events: none; z-index: 999998;
+        border-radius: 50%; will-change: transform, opacity;
+        animation: curTrailFade 0.45s ease-out forwards;
+      }
+      @keyframes curTrailFade {
+        0%   { transform: translate(-50%, -50%) scale(1); opacity: 0.9; }
+        100% { transform: translate(-50%, -50%) scale(0.15); opacity: 0; }
+      }
+      .cur-click-ring {
+        position: fixed; pointer-events: none; z-index: 999997;
+        width: 14px; height: 14px; border-radius: 50%; border: 2px solid #38bdf8;
+        transform: translate(-50%, -50%) scale(0.5);
+        animation: curRingPop 0.38s ease-out forwards;
+      }
+      @keyframes curRingPop {
+        to { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
+      }
+    `;
+    document.head.appendChild(st);
+
+    // ---------- Helpers voor Coins & XP ----------
+    function isInfiniteCoins() {
+      return Boolean(typeof isAdmin !== "undefined" && isAdmin && (typeof isMaster !== "undefined" && isMaster || typeof AUTH_ON === "undefined" || !AUTH_ON));
+    }
+    function getCoins() {
+      try { return Number(JSON.parse(localStorage.getItem("irfanhub_shop_v1") || "{}").coins) || 0; } catch (_) { return 0; }
+    }
+    function changeCoinsExact(delta) {
+      if (isInfiniteCoins()) return;
+      if (typeof window.addHubCoins === "function") {
+        window.addHubCoins(delta, true); // skipDouble = true
+      } else {
+        try {
+          const sk = "irfanhub_shop_v1";
+          const sd = JSON.parse(localStorage.getItem(sk) || "{}");
+          sd.coins = Math.max(0, (Number(sd.coins) || 50) + Number(delta || 0));
+          localStorage.setItem(sk, JSON.stringify(sd));
+          const c1 = document.getElementById("coinCount");
+          const c2 = document.getElementById("shopCoins");
+          if (c1 && c1.textContent !== "∞") c1.textContent = sd.coins;
+          if (c2 && !String(c2.textContent).includes("∞")) c2.textContent = sd.coins;
+        } catch (_) {}
+      }
+    }
+    function grantXp(amt) {
+      if (!amt) return;
+      try {
+        const s = JSON.parse(localStorage.getItem("irfanhub_xp_v1") || "{}");
+        s.xp = (Number(s.xp) || 0) + amt;
+        localStorage.setItem("irfanhub_xp_v1", JSON.stringify(s));
+        if (typeof updateLevelChip === "function") updateLevelChip();
+      } catch (_) {}
+    }
+    function popConfetti() {
+      const c = document.getElementById("confettiCanvas");
+      if (!c) return;
+      const ctx = c.getContext("2d");
+      c.width = window.innerWidth; c.height = window.innerHeight; c.style.display = "block";
+      const cols = ["#fbbf24", "#34d399", "#38bdf8", "#ec4899", "#ffffff"];
+      const pts = Array.from({ length: 70 }, () => ({
+        x: Math.random() * c.width, y: -20 - Math.random() * 120,
+        vx: (Math.random() - 0.5) * 4.5, vy: 3 + Math.random() * 5,
+        sz: 5 + Math.random() * 6, col: cols[Math.floor(Math.random() * cols.length)], r: Math.random() * 6
+      }));
+      let f = 0;
+      (function step() {
+        ctx.clearRect(0, 0, c.width, c.height);
+        for (const p of pts) {
+          p.x += p.vx; p.y += p.vy; p.r += 0.1;
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+          ctx.fillStyle = p.col; ctx.fillRect(-p.sz / 2, -p.sz / 2, p.sz, p.sz * 0.6); ctx.restore();
+        }
+        if (++f < 120) requestAnimationFrame(step); else c.style.display = "none";
+      })();
+    }
+
+    // =========================================================================
+    // #13 KRASLOTEN (SCRATCH-OFF MYSTERY CARDS)
+    // =========================================================================
+    const TIERS = [
+      { id: "classic", name: "🎫 Klassiek", cost: 25,  foilA: "#94a3b8", foilB: "#475569", label: "KLASSIEK KRASLOT", maxWin: 250 },
+      { id: "neon",    name: "💎 Neon",     cost: 100, foilA: "#38bdf8", foilB: "#1e3a8a", label: "NEON KRASLOT",     maxWin: 1000 },
+      { id: "vip",     name: "👑 Gouden VIP",cost: 500, foilA: "#fbbf24", foilB: "#b45309", label: "GOUDEN VIP LOT",   maxWin: 5000 }
+    ];
+
+    function rollScratchPrize(tier) {
+      const m = tier.cost / 25; // 1x, 4x, 20x
+      const r = Math.random() * 100;
+      if (r < 3)  return { ico: "💎", title: "JACKPOT!!",      coins: Math.round(250 * m), xp: Math.round(80 * m),  big: true };
+      if (r < 11) return { ico: "👑", title: "MEGA PRIJS!",    coins: Math.round(100 * m), xp: Math.round(45 * m),  big: true };
+      if (r < 28) return { ico: "🪙", title: "LEKKERE WINST!", coins: Math.round(50 * m),  xp: Math.round(25 * m),  big: false };
+      if (r < 52) return { ico: "⚡", title: "COINS + XP!",    coins: Math.round(30 * m),  xp: Math.round(40 * m),  big: false };
+      if (r < 75) return { ico: "🎟️", title: "GELD TERUG!",   coins: Math.round(25 * m),  xp: Math.round(15 * m),  big: false };
+      return             { ico: "🍀", title: "TROOSTPRIJS",    coins: Math.round(10 * m),  xp: Math.round(15 * m),  big: false };
+    }
+
+    // Header-knop 🎟️ toevoegen
+    const hdrRight = document.querySelector(".header-right");
+    const coinBtn = document.getElementById("coinBtn");
+    if (hdrRight && coinBtn && !document.getElementById("scratchHdrBtn")) {
+      const sb = document.createElement("button");
+      sb.type = "button"; sb.id = "scratchHdrBtn"; sb.className = "scratch-hdr-btn";
+      sb.title = "Krasloten (Scratch Cards)"; sb.textContent = "🎟️";
+      sb.onclick = function() { window.openScratchModal(); };
+      hdrRight.insertBefore(sb, coinBtn);
+    }
+
+    // Modal aanmaken
+    const sm = document.createElement("div");
+    sm.className = "overlay"; sm.id = "scratchModal";
+    sm.onclick = function(e) { if (e.target === sm) closeScratchModal(); };
+    sm.innerHTML = `
+      <div class="dialog" style="max-width:460px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h3 style="margin:0;">🎟️ Krasloten</h3>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="shop-bal">🪙 <span id="scBalVal">50</span></span>
+            <button type="button" class="admin-x" onclick="closeScratchModal()">✕</button>
+          </div>
+        </div>
+        <p class="admin-note" style="margin-bottom:10px;">Kies een kraslot, koop hem en kras de laag weg met je muis of vinger!</p>
+
+        <div class="sc-tiers" id="scTiers"></div>
+
+        <div class="sc-card-box" id="scCardBox">
+          <div class="sc-under">
+            <div class="sc-prize-ico" id="scPrizeIco">💎</div>
+            <div class="sc-prize-title" id="scPrizeTitle">JACKPOT!</div>
+            <div class="sc-prize-sub" id="scPrizeSub">+250 🪙</div>
+          </div>
+          <canvas id="scCanvas"></canvas>
+          <div class="sc-lock-cover" id="scLockCover">
+            <div style="font-size:2.2rem;">🎟️</div>
+            <b id="scLockTitle">Klassiek Kraslot (25 🪙)</b>
+            <small style="color:var(--muted);" id="scLockSub">Maak kans op +250 🪙!</small>
+            <button type="button" class="btn pri" id="scBuyBtn">🛒 Koop Kraslot · 25 🪙</button>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <small id="scHintTxt" style="color:var(--muted);">Koop eerst een lot om te krassen.</small>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn sm" id="scRevealAllBtn" style="display:none;">✨ Alles Openkrassen</button>
+            <button type="button" class="btn pri sm" id="scAgainBtn" style="display:none;">🎟️ Nog een keer!</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(sm);
+
+    let selTier = TIERS[0];
+    let activeCard = null; // { prize, revealed, scratching }
+
+    const scCanvas = document.getElementById("scCanvas");
+    const scCtx = scCanvas.getContext("2d", { willReadFrequently: true });
+
+    function updateScratchUI() {
+      const bal = document.getElementById("scBalVal");
+      if (bal) bal.textContent = isInfiniteCoins() ? "∞" : getCoins();
+
+      const tBox = document.getElementById("scTiers");
+      if (tBox) {
+        tBox.innerHTML = TIERS.map(function(t) {
+          return `
+            <button type="button" class="sc-tier ${selTier.id === t.id ? "active" : ""}" data-tid="${t.id}">
+              <b>${t.name}</b>
+              <small>${t.cost} 🪙 · max ${t.maxWin} 🪙</small>
+            </button>`;
+        }).join("");
+        tBox.querySelectorAll("[data-tid]").forEach(function(b) {
+          b.onclick = function() {
+            if (activeCard && !activeCard.revealed) {
+              if (typeof showToast === "function") showToast("Kras eerst je huidige lot open!");
+              return;
+            }
+            selTier = TIERS.find(function(x){ return x.id === b.dataset.tid; }) || TIERS[0];
+            resetScratchCardView();
+          };
+        });
+      }
+    }
+
+    function paintFoil(tier) {
+      const box = document.getElementById("scCardBox");
+      const w = box.clientWidth || 410;
+      const h = box.clientHeight || 220;
+      scCanvas.width = w;
+      scCanvas.height = h;
+      scCanvas.classList.remove("cleared");
+
+      const grad = scCtx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, tier.foilA);
+      grad.addColorStop(0.5, "#cbd5e1");
+      grad.addColorStop(1, tier.foilB);
+      scCtx.globalCompositeOperation = "source-over";
+      scCtx.fillStyle = grad;
+      scCtx.fillRect(0, 0, w, h);
+
+      // Glanzende strepen & tekst op de kraslaag
+      scCtx.strokeStyle = "rgba(255,255,255,0.18)";
+      scCtx.lineWidth = 14;
+      for (let x = -h; x < w + h; x += 36) {
+        scCtx.beginPath();
+        scCtx.moveTo(x, 0);
+        scCtx.lineTo(x + h, h);
+        scCtx.stroke();
+      }
+      scCtx.fillStyle = "rgba(10, 14, 28, 0.78)";
+      scCtx.font = "900 22px 'Outfit', system-ui, sans-serif";
+      scCtx.textAlign = "center";
+      scCtx.fillText("✨ KRAS HIER! ✨", w / 2, h / 2 - 4);
+      scCtx.font = "700 13px 'Inter', system-ui, sans-serif";
+      scCtx.fillText(tier.label, w / 2, h / 2 + 22);
+    }
+
+    function resetScratchCardView() {
+      activeCard = null;
+      document.getElementById("scLockCover").style.display = "flex";
+      document.getElementById("scLockTitle").textContent = `${selTier.name} Kraslot (${selTier.cost} 🪙)`;
+      document.getElementById("scLockSub").textContent = `Maak kans op de Jackpot van +${selTier.maxWin} 🪙!`;
+      document.getElementById("scBuyBtn").textContent = isInfiniteCoins()
+        ? `🛒 Kraslot Openen (Gratis Admin)`
+        : `🛒 Koop Kraslot · ${selTier.cost} 🪙`;
+      document.getElementById("scRevealAllBtn").style.display = "none";
+      document.getElementById("scAgainBtn").style.display = "none";
+      document.getElementById("scHintTxt").textContent = "Koop eerst een lot om te krassen.";
+      updateScratchUI();
+    }
+
+    function startNewScratchCard() {
+      if (!isInfiniteCoins() && getCoins() < selTier.cost) {
+        if (typeof showToast === "function") showToast(`Niet genoeg coins (${selTier.cost} 🪙 nodig)!`);
+        return;
+      }
+      changeCoinsExact(-selTier.cost);
+      const prize = rollScratchPrize(selTier);
+      activeCard = { prize: prize, revealed: false, scratching: false, strokeCount: 0 };
+
+      document.getElementById("scPrizeIco").textContent = prize.ico;
+      document.getElementById("scPrizeTitle").textContent = prize.title;
+      document.getElementById("scPrizeSub").textContent = `+${prize.coins} 🪙` + (prize.xp ? `  &  +${prize.xp} ⚡XP` : "");
+
+      document.getElementById("scLockCover").style.display = "none";
+      document.getElementById("scRevealAllBtn").style.display = "inline-flex";
+      document.getElementById("scAgainBtn").style.display = "none";
+      document.getElementById("scHintTxt").textContent = "Sleep met je muis/vinger over de kaart om te krassen!";
+      paintFoil(selTier);
+      updateScratchUI();
+    }
+
+    function finishScratchReveal() {
+      if (!activeCard || activeCard.revealed) return;
+      activeCard.revealed = true;
+      scCanvas.classList.add("cleared");
+      document.getElementById("scRevealAllBtn").style.display = "none";
+      document.getElementById("scAgainBtn").style.display = "inline-flex";
+
+      const p = activeCard.prize;
+      changeCoinsExact(p.coins);
+      grantXp(p.xp);
+      updateScratchUI();
+
+      if (p.big) popConfetti();
+      document.getElementById("scHintTxt").textContent = `🎉 Gewonnen: +${p.coins} 🪙 & +${p.xp} XP!`;
+      if (typeof showToast === "function") showToast(`${p.ico} Kraslot: +${p.coins} 🪙!`);
+    }
+
+    function checkScratchPercent() {
+      if (!activeCard || activeCard.revealed) return;
+      const w = scCanvas.width, h = scCanvas.height;
+      if (!w || !h) return;
+      const data = scCtx.getImageData(0, 0, w, h).data;
+      let cleared = 0, total = 0;
+      // Check elke 16e pixel voor maximale snelheid
+      for (let i = 3; i < data.length; i += 64) {
+        total++;
+        if (data[i] < 128) cleared++;
+      }
+      if (total > 0 && (cleared / total) >= 0.52) {
+        finishScratchReveal();
+      }
+    }
+
+    function scratchAt(clientX, clientY) {
+      if (!activeCard || activeCard.revealed) return;
+      const rect = scCanvas.getBoundingClientRect();
+      const x = ((clientX - rect.left) / rect.width) * scCanvas.width;
+      const y = ((clientY - rect.top) / rect.height) * scCanvas.height;
+      scCtx.globalCompositeOperation = "destination-out";
+      scCtx.beginPath();
+      scCtx.arc(x, y, 24, 0, Math.PI * 2);
+      scCtx.fill();
+      activeCard.strokeCount++;
+      if (activeCard.strokeCount % 6 === 0) checkScratchPercent();
+    }
+
+    scCanvas.addEventListener("pointerdown", function(e) {
+      if (!activeCard || activeCard.revealed) return;
+      activeCard.scratching = true;
+      scCanvas.setPointerCapture && scCanvas.setPointerCapture(e.pointerId);
+      scratchAt(e.clientX, e.clientY);
+    });
+    scCanvas.addEventListener("pointermove", function(e) {
+      if (!activeCard || !activeCard.scratching || activeCard.revealed) return;
+      scratchAt(e.clientX, e.clientY);
+    });
+    window.addEventListener("pointerup", function() {
+      if (activeCard) activeCard.scratching = false;
+    });
+
+    document.getElementById("scBuyBtn").onclick = startNewScratchCard;
+    document.getElementById("scAgainBtn").onclick = startNewScratchCard;
+    document.getElementById("scRevealAllBtn").onclick = finishScratchReveal;
+
+    window.openScratchModal = function() {
+      if (!activeCard || activeCard.revealed) resetScratchCardView();
+      else updateScratchUI();
+      sm.classList.add("open");
+    };
+    window.closeScratchModal = function() {
+      sm.classList.remove("open");
+    };
+
+    // =========================================================================
+    // #24 CUSTOM GAMING CURSORS (IN DE WINKEL + LIVE CURSOR ENGINE)
+    // =========================================================================
+    const CURSORS = [
+      { id: "default", name: "Standaard Muis", icon: "🖱️", desc: "Normale browser-muis", price: 0, trail: "" },
+      {
+        id: "cyber", name: "Neon Cyber Arrow", icon: "🔵", desc: "Scherpe gloeiende neon pointer", price: 120, trail: "#38bdf8",
+        svg: `<svg width="28" height="28" viewBox="0 0 28 28"><path d="M3 2 L23 12 L14 15 L11 24 Z" fill="#0ea5e9" stroke="#e0f2fe" stroke-width="2" stroke-linejoin="round"/></svg>`
+      },
+      {
+        id: "crosshair", name: "Pro FPS Crosshair", icon: "🎯", desc: "Echt gaming-vizier + snelle klik", price: 180, trail: "#22d3ee", center: true,
+        svg: `<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="9" fill="none" stroke="#22d3ee" stroke-width="2"/><circle cx="15" cy="15" r="2.2" fill="#f43f5e"/><path d="M15 2v6M15 22v6M2 15h6M22 15h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: "sword", name: "Diamond Energy Sword", icon: "⚔️", desc: "Lichtgevend energie-zwaard", price: 260, trail: "#60a5fa",
+        svg: `<svg width="32" height="32" viewBox="0 0 32 32"><path d="M3 3 L19 11 L15 15 L23 23 L20 26 L12 18 L8 22 Z" fill="#38bdf8" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 14 L25 25" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: "fire", name: "Vlammen Pointer", icon: "🔥", desc: "Vurige pointer met gloeiende vonken", price: 340, trail: "#f97316",
+        svg: `<svg width="28" height="28" viewBox="0 0 28 28"><path d="M3 2 L24 11 L14 14 L10 25 Z" fill="#f97316" stroke="#fde047" stroke-width="2" stroke-linejoin="round"/></svg>`
+      },
+      {
+        id: "ice", name: "IJs Kristal", icon: "❄️", desc: "Frosty kristal cursor met ijs-spoor", price: 400, trail: "#bae6fd",
+        svg: `<svg width="28" height="28" viewBox="0 0 28 28"><path d="M3 2 L23 10 L14 14 L10 24 Z" fill="#7dd3fc" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/></svg>`
+      },
+      {
+        id: "pixel", name: "Retro Pixel Pointer", icon: "👾", desc: "8-bit arcade pixel muis", price: 480, trail: "#a855f7",
+        svg: `<svg width="28" height="28" viewBox="0 0 24 24" shape-rendering="crispEdges"><path d="M2 2h2v2h2v2h2v2h2v2h2v2H8v4H6v-4H4v-2H2V2z" fill="#c084fc" stroke="#fff" stroke-width="1.5"/></svg>`
+      },
+      {
+        id: "rgb", name: "Rainbow RGB Gamer", icon: "🌈", desc: "Regenboog gaming-cursor + RGB spoor", price: 750, trail: "rgb",
+        svg: `<svg width="30" height="30" viewBox="0 0 28 28"><defs><linearGradient id="igRgbCur" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f43f5e"/><stop offset="50%" stop-color="#22c55e"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs><path d="M3 2 L24 12 L14 15 L10 25 Z" fill="url(#igRgbCur)" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`
+      }
+    ];
+
+    let curState = { owned: ["default"], eq: "default" };
+    try {
+      const saved = JSON.parse(localStorage.getItem(CURSOR_KEY) || "null");
+      if (saved && typeof saved === "object") {
+        curState.owned = Array.isArray(saved.owned) ? saved.owned : ["default"];
+        curState.eq = typeof saved.eq === "string" ? saved.eq : "default";
+      }
+    } catch (_) {}
+    if (!curState.owned.includes("default")) curState.owned.push("default");
+
+    function saveCurState() {
+      try { localStorage.setItem(CURSOR_KEY, JSON.stringify(curState)); } catch (_) {}
+    }
+
+    const curEl = document.createElement("div");
+    curEl.id = "igCustomCursor";
+    curEl.innerHTML = `<div class="cur-gfx"></div>`;
+    document.body.appendChild(curEl);
+
+    const isTouch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    let activeCurObj = CURSORS[0];
+    let lastTrailAt = 0;
+    let rgbHue = 0;
+
+    function applyActiveCursor() {
+      activeCurObj = CURSORS.find(function(c){ return c.id === curState.eq; }) || CURSORS[0];
+      const playerOpen = document.getElementById("player") && document.getElementById("player").classList.contains("open");
+      const enable = !isTouch && activeCurObj.id !== "default" && !playerOpen;
+      document.body.classList.toggle("custom-cursor-on", enable);
+      const gfx = curEl.querySelector(".cur-gfx");
+      if (gfx && activeCurObj.svg) {
+        gfx.innerHTML = activeCurObj.svg;
+        gfx.style.marginLeft = activeCurObj.center ? "-15px" : "-3px";
+        gfx.style.marginTop = activeCurObj.center ? "-15px" : "-2px";
+      }
+    }
+
+    window.addEventListener("mousemove", function(e) {
+      if (!document.body.classList.contains("custom-cursor-on")) return;
+      curEl.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+
+      const now = performance.now();
+      if (activeCurObj.trail && now - lastTrailAt > 28) {
+        lastTrailAt = now;
+        const dot = document.createElement("div");
+        dot.className = "cur-trail-dot";
+        const sz = 5 + Math.random() * 4;
+        dot.style.width = sz + "px";
+        dot.style.height = sz + "px";
+        dot.style.left = (e.clientX + 4) + "px";
+        dot.style.top = (e.clientY + 4) + "px";
+        if (activeCurObj.trail === "rgb") {
+          rgbHue = (rgbHue + 28) % 360;
+          dot.style.background = `hsl(${rgbHue}, 95%, 60%)`;
+          dot.style.boxShadow = `0 0 8px hsl(${rgbHue}, 95%, 60%)`;
+        } else {
+          dot.style.background = activeCurObj.trail;
+          dot.style.boxShadow = `0 0 8px ${activeCurObj.trail}`;
+        }
+        document.body.appendChild(dot);
+        setTimeout(function() { if (dot.parentNode) dot.remove(); }, 460);
+      }
+    }, { passive: true });
+
+    window.addEventListener("mousedown", function(e) {
+      if (!document.body.classList.contains("custom-cursor-on")) return;
+      curEl.classList.add("clicking");
+      const ring = document.createElement("div");
+      ring.className = "cur-click-ring";
+      ring.style.left = e.clientX + "px";
+      ring.style.top = e.clientY + "px";
+      ring.style.borderColor = activeCurObj.trail === "rgb" ? "#ec4899" : (activeCurObj.trail || "#38bdf8");
+      document.body.appendChild(ring);
+      setTimeout(function() { if (ring.parentNode) ring.remove(); }, 390);
+    });
+    window.addEventListener("mouseup", function() {
+      curEl.classList.remove("clicking");
+    });
+
+    // Verberg custom cursor automatisch als een game-venster opent
+    const playerEl = document.getElementById("player");
+    if (playerEl) {
+      new MutationObserver(applyActiveCursor).observe(playerEl, { attributes: true, attributeFilter: ["class"] });
+    }
+
+    // ---------- Cursors integreren in #shopModal ----------
+    let cursorShopMode = false;
+
+    function renderCursorShopGrid() {
+      const grid = document.getElementById("shopGrid");
+      const tabsEl = document.getElementById("shopTabs");
+      if (!grid || !tabsEl) return;
+      tabsEl.querySelectorAll(".shop-tab").forEach(function(t) {
+        t.classList.toggle("active", t.id === "shopTabCursors");
+      });
+
+      const inf = isInfiniteCoins();
+      const myC = getCoins();
+      grid.innerHTML = CURSORS.map(function(cur) {
+        const owned = inf || curState.owned.includes(cur.id);
+        const equipped = curState.eq === cur.id;
+        let btnHtml = "";
+        if (equipped) {
+          btnHtml = `<button type="button" class="btn sm" onclick="equipHubCursor('default')">✓ Actief${cur.id === "default" ? "" : " (Uit)"}</button>`;
+        } else if (owned) {
+          btnHtml = `<button type="button" class="btn sm pri" onclick="equipHubCursor('${cur.id}')">${inf && !curState.owned.includes(cur.id) ? "✨ Gebruiken (Gratis)" : "Gebruiken"}</button>`;
+        } else {
+          btnHtml = `<button type="button" class="btn sm pri" ${myC >= cur.price ? "" : "disabled"} onclick="buyHubCursor('${cur.id}')">Koop · ${cur.price} 🪙</button>`;
+        }
+        return `
+          <div class="shop-card ${equipped ? "equipped" : ""}">
+            <div class="shop-card-top">
+              <div class="shop-ico">${cur.svg ? cur.svg : cur.icon}</div>
+              <div style="min-width:0;">
+                <b>${cur.name}</b>
+                <small>${cur.desc}</small>
+              </div>
+            </div>
+            <div style="margin-top:auto;display:flex;justify-content:flex-end;">${btnHtml}</div>
+          </div>`;
+      }).join("");
+    }
+
+    function injectCursorTabInShop() {
+      const tabsEl = document.getElementById("shopTabs");
+      if (tabsEl && !document.getElementById("shopTabCursors")) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.id = "shopTabCursors";
+        b.className = "shop-tab" + (cursorShopMode ? " active" : "");
+        b.textContent = "🖱️ Cursors (8)";
+        b.onclick = function() {
+          cursorShopMode = true;
+          renderCursorShopGrid();
+        };
+        tabsEl.appendChild(b);
+      }
+
+      // Snelle Krasloten-knop toevoegen in Shop header acties
+      const dlg = document.querySelector("#shopModal .dialog");
+      const note = dlg && dlg.querySelector(".admin-note");
+      if (note && !document.getElementById("shopScratchShortcut")) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.id = "shopScratchShortcut";
+        btn.className = "btn sm";
+        btn.style.cssText = "margin-left:8px;padding:4px 10px;font-size:0.78rem;";
+        btn.textContent = "🎟️ Krasloten Spelen";
+        btn.onclick = function() {
+          if (typeof closeShopModal === "function") closeShopModal();
+          window.openScratchModal();
+        };
+        note.appendChild(btn);
+      }
+    }
+
+    window.buyHubCursor = function(id) {
+      const cur = CURSORS.find(function(x){ return x.id === id; });
+      if (!cur) return;
+      if (!isInfiniteCoins() && !curState.owned.includes(id)) {
+        if (getCoins() < cur.price) {
+          if (typeof showToast === "function") showToast("Niet genoeg Hub Coins! 🪙");
+          return;
+        }
+        changeCoinsExact(-cur.price);
+      }
+      if (!curState.owned.includes(id)) curState.owned.push(id);
+      curState.eq = id;
+      saveCurState();
+      applyActiveCursor();
+      renderCursorShopGrid();
+      if (typeof showToast === "function") showToast(`🖱️ "${cur.name}" ontgrendeld & actief!`);
+    };
+
+    window.equipHubCursor = function(id) {
+      if (!isInfiniteCoins() && !curState.owned.includes(id)) return;
+      if (isInfiniteCoins() && !curState.owned.includes(id)) curState.owned.push(id);
+      curState.eq = id;
+      saveCurState();
+      applyActiveCursor();
+      renderCursorShopGrid();
+    };
+
+    const origOpenShop = window.openShopModal;
+    if (typeof origOpenShop === "function") {
+      window.openShopModal = function() {
+        cursorShopMode = false;
+        origOpenShop.apply(this, arguments);
+        injectCursorTabInShop();
+      };
+    }
+
+    const origSetShopFilter = window.setShopFilter;
+    if (typeof origSetShopFilter === "function") {
+      window.setShopFilter = function() {
+        cursorShopMode = false;
+        origSetShopFilter.apply(this, arguments);
+        injectCursorTabInShop();
+      };
+    }
+
+    applyActiveCursor();
+  } catch (err) {
+    console.error("Scratch Cards & Cursors fout:", err);
+  }
+})();
+</script>
   </body>
   </html>
