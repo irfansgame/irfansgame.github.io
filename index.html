@@ -14075,5 +14075,110 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
   }
 })();
 </script>
+    <!-- === ANTI-COPY, ANTI-INSPECT & GAME HTML SHIELD === -->
+<script>
+(function(){
+  try {
+    // 1. Anti-Embed: voorkom dat anderen jouw hele site in een iframe zetten
+    if (window.top !== window.self) {
+      try { window.top.location = window.location.href; } catch (_) {}
+      document.documentElement.innerHTML = "";
+    }
+
+    // 2. Blokkeer DevTools sneltoetsen, View Source (Ctrl+U) & Opslaan (Ctrl+S) voor bezoekers
+    function isBlockedKey(e) {
+      if (typeof isAdmin !== "undefined" && isAdmin) return false;
+      const k = (e.key || "").toUpperCase();
+      const ctrlOrCmd = e.ctrlKey || e.metaKey;
+      if (k === "F12") return true;
+      if (ctrlOrCmd && e.shiftKey && (k === "I" || k === "J" || k === "C" || k === "K")) return true;
+      if (ctrlOrCmd && (k === "U" || k === "S")) return true;
+      if (e.metaKey && e.altKey && (k === "I" || k === "J" || k === "C" || k === "U")) return true;
+      return false;
+    }
+
+    function blockKeys(e) {
+      if (isBlockedKey(e)) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof showToast === "function") showToast("🔒 Inspecteren & opslaan is uitgeschakeld.");
+        return false;
+      }
+    }
+
+    document.addEventListener("keydown", blockKeys, true);
+
+    // Blokkeer rechtermuisknop voor bezoekers (behalve in typvakken)
+    document.addEventListener("contextmenu", function(e) {
+      if (typeof isAdmin !== "undefined" && isAdmin) return;
+      const tag = e.target && e.target.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      e.preventDefault();
+    }, true);
+
+    // Blokkeer drag-and-drop van afbeeldingen/teksten
+    document.addEventListener("dragstart", function(e) {
+      if (typeof isAdmin !== "undefined" && isAdmin) return;
+      if (e.target && e.target.tagName === "IMG") e.preventDefault();
+    });
+
+    // 3. Bescherm HTML-games: verberg ruwe srcdoc-code + blokkeer inspecteren in de game
+    function lockFrameDoc(frame) {
+      if (typeof isAdmin !== "undefined" && isAdmin) return;
+      try {
+        const doc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+        if (!doc) return;
+        doc.addEventListener("contextmenu", function(e) { e.preventDefault(); }, true);
+        doc.addEventListener("keydown", blockKeys, true);
+      } catch (_) {}
+    }
+
+    const _origLaunchSec = window.launchItem;
+    if (typeof _origLaunchSec === "function") {
+      window.launchItem = function(item) {
+        _origLaunchSec.apply(this, arguments);
+        const frame = document.getElementById("frame");
+        const ntb = document.getElementById("newTabBtn");
+        const adminNow = (typeof isAdmin !== "undefined" && isAdmin);
+
+        if (ntb) ntb.style.display = (!adminNow && item && item.type === "html") ? "none" : "";
+
+        if (!adminNow && frame && item && item.type === "html" && item.html) {
+          const blobUrl = URL.createObjectURL(new Blob([item.html], { type: "text/html" }));
+          frame.removeAttribute("srcdoc");
+          frame.src = blobUrl;
+          frame.addEventListener("load", function onSecLoad() {
+            frame.removeEventListener("load", onSecLoad);
+            setTimeout(function() { URL.revokeObjectURL(blobUrl); }, 350);
+            lockFrameDoc(frame);
+          });
+        } else if (!adminNow && frame) {
+          frame.addEventListener("load", function onLinkLoad() {
+            frame.removeEventListener("load", onLinkLoad);
+            lockFrameDoc(frame);
+          });
+        }
+      };
+    }
+
+    const _origNewTabSec = window.openCurrentInNewTab;
+    if (typeof _origNewTabSec === "function") {
+      window.openCurrentInNewTab = function() {
+        if ((typeof isAdmin === "undefined" || !isAdmin) && typeof currentPlayerItem !== "undefined" && currentPlayerItem && currentPlayerItem.type === "html") {
+          return;
+        }
+        return _origNewTabSec.apply(this, arguments);
+      };
+    }
+
+    // 4. Maak de console stil voor gewone bezoekers
+    setTimeout(function() {
+      if (typeof isAdmin === "undefined" || !isAdmin) {
+        try { console.clear(); } catch (_) {}
+      }
+    }, 1500);
+  } catch (_) {}
+})();
+</script>
   </body>
   </html>
