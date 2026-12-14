@@ -12995,7 +12995,7 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
       const restrictedCoins = Boolean(isAdmin && !isMaster && AUTH_ON && !extraPerms.giveCoins);
       document.body.classList.toggle("no-abuse", restrictedAbuse);
       document.body.classList.toggle("no-give-coins", restrictedCoins);
-      if (restrictedCoins) document.body.classList.add("no-codes");
+      document.body.classList.toggle("no-codes", restrictedCoins);
       syncCodeLimitUI();
     }
 
@@ -13056,11 +13056,16 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
         lbl.innerHTML = `<input type="checkbox" data-np="maxCode1000">💯 Max 1000 (3x/dag)`;
         box.appendChild(lbl);
 
-        // Zorg dat <100 en Max 1000 elkaar netjes uitsluiten
-        const c100 = box.querySelector('[data-np="maxCode100"]');
-        const c1000 = lbl.querySelector('input');
-        c100.addEventListener("change", function() { if (c100.checked) c1000.checked = false; });
-        c1000.addEventListener("change", function() { if (c1000.checked) c100.checked = false; });
+       // Zorg dat <100 en Max 1000 elkaar uitsluiten + Coins & Codes aanzetten
+     const cCoins = box.querySelector('[data-np="giveCodes"]');
+     const c100 = box.querySelector('[data-np="maxCode100"]');
+     const c1000 = lbl.querySelector('input');
+     c100.addEventListener("change", function() {
+       if (c100.checked) { c1000.checked = false; if (cCoins) cCoins.checked = true; }
+     });
+     c1000.addEventListener("change", function() {
+       if (c1000.checked) { c100.checked = false; if (cCoins) cCoins.checked = true; }
+     });
       }
 
       if (!box.querySelector('[data-np="adminAbuse"]')) {
