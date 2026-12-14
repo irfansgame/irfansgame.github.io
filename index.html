@@ -13728,5 +13728,352 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
   }
 })();
 </script>
+    <!-- === GLOBAL HEADER & TAB BAR CUSTOMIZER (SYNCED FOR ALL VISITORS) === -->
+<script>
+(function(){
+  try {
+    const HDR_KEY = "irfanhub_global_hdr_v1";
+    const DEFAULT_HDR = {
+      mode: "glass",       // glass | liquid | solid | neon | minimal
+      color: "#0c0e1b",    // balk kleur
+      navColor: "#ffffff", // pill-nav tint
+      opacity: 55,         // 0 - 100
+      blur: 22,            // 0 - 36 px
+      radius: "28px",      // 999px | 28px | 14px
+      size: "normal",      // compact | normal | large
+      sticky: true,
+      rgbBorder: false,
+      frostShine: false,
+      badgeText: ""        // optionele tekst naast logo (bijv. v2.0 of 🔥)
+    };
+
+    let globalHdr = readJson(HDR_KEY, null);
+
+    function hexToRgba(hex, alpha) {
+      const m = String(hex || "#0c0e1b").trim().match(/^#?([0-9a-f]{6})$/i);
+      if (!m) return `rgba(12,14,27,${alpha})`;
+      const n = parseInt(m[1], 16);
+      return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+    }
+
+    const st = document.createElement("style");
+    st.textContent = `
+      body header.top.gh-on {
+        background: var(--gh-bg) !important;
+        border: var(--gh-border) !important;
+        border-radius: var(--gh-rad) !important;
+        -webkit-backdrop-filter: var(--gh-blur) !important;
+        backdrop-filter: var(--gh-blur) !important;
+        box-shadow: var(--gh-shadow) !important;
+        position: var(--gh-pos) !important;
+        padding: var(--gh-pad) !important;
+        transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+      }
+      body header.top.gh-on .pill-nav {
+        background: var(--gh-nav-bg) !important;
+        border-color: var(--gh-nav-brd) !important;
+      }
+      body header.top.gh-rgb {
+        border: 2px solid transparent !important;
+        background-clip: padding-box !important;
+        animation: ghRgbPulse 4s linear infinite !important;
+      }
+      @keyframes ghRgbPulse {
+        0%   { box-shadow: 0 0 22px rgba(244,63,94,0.55), inset 0 0 0 1.5px #f43f5e; }
+        33%  { box-shadow: 0 0 22px rgba(56,189,248,0.55), inset 0 0 0 1.5px #38bdf8; }
+        66%  { box-shadow: 0 0 22px rgba(34,197,94,0.55), inset 0 0 0 1.5px #22c55e; }
+        100% { box-shadow: 0 0 22px rgba(244,63,94,0.55), inset 0 0 0 1.5px #f43f5e; }
+      }
+      body header.top.gh-shine::before {
+        content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+        background: linear-gradient(110deg, transparent 20%, rgba(255,255,255,0.16) 45%, transparent 70%);
+        z-index: 0;
+      }
+      body header.top.gh-shine > * { position: relative; z-index: 1; }
+
+      .gh-logo-badge {
+        padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 800;
+        background: color-mix(in srgb, var(--acc) 35%, rgba(255,255,255,0.12));
+        border: 1px solid rgba(255,255,255,0.22); color: #fff; white-space: nowrap;
+      }
+
+      /* Stijl-editor kaart in Beheer */
+      .gh-preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+      @media (max-width: 560px) { .gh-preset-grid { grid-template-columns: repeat(2, 1fr); } }
+      .gh-pbtn {
+        padding: 9px 8px; border-radius: 12px; border: 1px solid var(--border);
+        background: #050914; color: #cbd5e1; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+      }
+      .gh-pbtn:hover { border-color: var(--acc); color: #fff; }
+      .gh-pbtn.active { background: var(--acc); border-color: var(--acc); color: #fff; }
+      .gh-swatches { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+      .gh-sw {
+        width: 26px; height: 26px; border-radius: 50%; cursor: pointer;
+        border: 2px solid rgba(255,255,255,0.25);
+      }
+      .gh-sw.active { border-color: #fff; box-shadow: 0 0 0 2px var(--acc); transform: scale(1.1); }
+    `;
+    document.head.appendChild(st);
+
+    function applyGlobalHdr(cfg) {
+      const hdr = document.querySelector("header.top");
+      if (!hdr) return;
+
+      // Verwijder oude badge
+      const oldB = document.getElementById("ghLogoBadge");
+      if (oldB) oldB.remove();
+
+      if (!cfg) {
+        hdr.classList.remove("gh-on", "gh-rgb", "gh-shine");
+        ["--gh-bg","--gh-border","--gh-rad","--gh-blur","--gh-shadow","--gh-pos","--gh-pad","--gh-nav-bg","--gh-nav-brd"]
+          .forEach(p => hdr.style.removeProperty(p));
+        return;
+      }
+
+      const c = Object.assign({}, DEFAULT_HDR, cfg);
+      const alpha = Math.max(0, Math.min(1, (Number(c.opacity) || 55) / 100));
+      const blurPx = Math.max(0, Number(c.blur) || 0);
+      const rgba = hexToRgba(c.color, alpha);
+      const navAlpha = c.mode === "minimal" ? 0.08 : Math.min(0.28, alpha * 0.35 + 0.04);
+      const navRgba = hexToRgba(c.navColor || "#ffffff", navAlpha);
+
+      let bg = rgba;
+      let brd = "1px solid rgba(255,255,255,0.14)";
+      let blur = `blur(${blurPx}px) saturate(1.6)`;
+      let shadow = "0 20px 50px -22px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.08)";
+
+      if (c.mode === "liquid") {
+        bg = `linear-gradient(135deg, rgba(255,255,255,0.18), ${rgba} 48%, rgba(255,255,255,0.07))`;
+        brd = "1px solid rgba(255,255,255,0.32)";
+        blur = `blur(${Math.max(16, blurPx)}px) saturate(1.9)`;
+        shadow = "0 22px 55px -16px rgba(0,0,0,0.78), inset 0 1.5px 0 rgba(255,255,255,0.42), inset 0 -1px 0 rgba(255,255,255,0.14)";
+      } else if (c.mode === "solid") {
+        bg = c.color || "#0c0e1b";
+        blur = "none";
+        brd = "1px solid rgba(255,255,255,0.16)";
+      } else if (c.mode === "neon") {
+        const glowCol = c.navColor && c.navColor !== "#ffffff" ? c.navColor : (getComputedStyle(document.documentElement).getPropertyValue("--acc").trim() || "#1f6fe5");
+        bg = hexToRgba(c.color, Math.max(0.4, alpha));
+        brd = `1.5px solid ${glowCol}`;
+        shadow = `0 0 26px ${hexToRgba(glowCol, 0.55)}, inset 0 0 14px ${hexToRgba(glowCol, 0.25)}`;
+      } else if (c.mode === "minimal") {
+        bg = "transparent";
+        brd = "1px solid transparent";
+        blur = "none";
+        shadow = "none";
+      }
+
+      const pad = c.size === "compact" ? "5px 12px" : (c.size === "large" ? "13px 18px" : "8px 14px");
+
+      hdr.style.setProperty("--gh-bg", bg);
+      hdr.style.setProperty("--gh-border", brd);
+      hdr.style.setProperty("--gh-rad", c.radius || "28px");
+      hdr.style.setProperty("--gh-blur", blur);
+      hdr.style.setProperty("--gh-shadow", shadow);
+      hdr.style.setProperty("--gh-pos", c.sticky === false ? "static" : "sticky");
+      hdr.style.setProperty("--gh-pad", pad);
+      hdr.style.setProperty("--gh-nav-bg", navRgba);
+      hdr.style.setProperty("--gh-nav-brd", c.mode === "liquid" ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.14)");
+
+      hdr.classList.add("gh-on");
+      hdr.classList.toggle("gh-rgb", Boolean(c.rgbBorder));
+      hdr.classList.toggle("gh-shine", Boolean(c.frostShine));
+
+      if (c.badgeText && c.badgeText.trim()) {
+        const left = hdr.querySelector(".header-left");
+        const brand = left && left.querySelector(".brand");
+        if (brand) {
+          const sp = document.createElement("span");
+          sp.id = "ghLogoBadge";
+          sp.className = "gh-logo-badge";
+          sp.textContent = c.badgeText.trim().slice(0, 18);
+          brand.insertAdjacentElement("afterend", sp);
+        }
+      }
+    }
+
+    // ---- Bouw Editor in Beheer -> Stijl ----
+    const secStijl = document.getElementById("sec-stijl");
+    const COLORS = ["#0c0e1b", "#0f254a", "#260f47", "#3b0a18", "#072b20", "#2e1f05", "#380b2a", "#18181b"];
+    const MODES = [
+      ["glass",   "🧊 Matglas"],
+      ["liquid",  "💧 Liquid Glass"],
+      ["neon",    "⚡ Neon Gloed"],
+      ["solid",   "🖤 Solid Strak"],
+      ["minimal", "👻 Transparant"]
+    ];
+
+    let draft = Object.assign({}, DEFAULT_HDR, globalHdr || {});
+
+    function renderStyleEditor() {
+      if (!secStijl) return;
+      let card = document.getElementById("ghEditorCard");
+      if (!card) {
+        card = document.createElement("div");
+        card.id = "ghEditorCard";
+        card.className = "box-card";
+        secStijl.appendChild(card);
+      }
+
+      card.innerHTML = `
+        <h4>🪟 Bovenbalk &amp; Tab-balk Stijl (Live voor Iedereen!)</h4>
+        <p class="admin-note">Alles wat je hier opslaat ziet <b>iedere bezoeker</b> op jouw website, niet alleen op jouw laptop.</p>
+
+        <span class="sub-label">Kies Glas-vorm / Stijl:</span>
+        <div class="gh-preset-grid" id="ghModeGrid">
+          ${MODES.map(([id, lbl]) => `<button type="button" class="gh-pbtn ${draft.mode === id ? "active" : ""}" data-gm="${id}">${lbl}</button>`).join("")}
+        </div>
+
+        <div class="field">
+          <label>Balk Kleur</label>
+          <div class="gh-swatches" id="ghColDots">
+            ${COLORS.map(col => `<span class="gh-sw ${draft.color.toLowerCase() === col ? "active" : ""}" style="background:${col}" data-gc="${col}"></span>`).join("")}
+            <input type="color" id="ghColPick" value="${draft.color}" style="width:36px;height:28px;border:none;background:none;cursor:pointer;" title="Kies elke kleur">
+          </div>
+        </div>
+
+        <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label>Doorzichtigheid: <b id="ghOpVal">${draft.opacity}%</b></label>
+            <input type="range" id="ghOpIn" min="0" max="100" step="5" value="${draft.opacity}" style="width:100%;accent-color:var(--acc);">
+          </div>
+          <div>
+            <label>Glas Vervaging: <b id="ghBlVal">${draft.blur}px</b></label>
+            <input type="range" id="ghBlIn" min="0" max="36" step="2" value="${draft.blur}" style="width:100%;accent-color:var(--acc);">
+          </div>
+        </div>
+
+        <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label>Hoeken / Vorm</label>
+            <select id="ghRadSel" class="mini-select" style="width:100%;">
+              <option value="999px" ${draft.radius === "999px" ? "selected" : ""}>💊 Pil-vorm (Rond)</option>
+              <option value="28px" ${draft.radius === "28px" ? "selected" : ""}>🟦 Afgerond (Standaard)</option>
+              <option value="12px" ${draft.radius === "12px" ? "selected" : ""}>⬛ Strak Rechthoek</option>
+            </select>
+          </div>
+          <div>
+            <label>Grootte</label>
+            <select id="ghSizeSel" class="mini-select" style="width:100%;">
+              <option value="compact" ${draft.size === "compact" ? "selected" : ""}>Compact</option>
+              <option value="normal" ${draft.size === "normal" ? "selected" : ""}>Normaal</option>
+              <option value="large" ${draft.size === "large" ? "selected" : ""}>Groot</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Tab-balk &amp; Gloed Accentkleur</label>
+          <input type="color" id="ghNavPick" value="${draft.navColor}" style="width:60px;height:34px;border:none;background:none;cursor:pointer;">
+        </div>
+
+        <div class="field">
+          <label>Extra badge naast ig. logo (mag leeg)</label>
+          <input type="text" id="ghBadgeIn" maxlength="18" value="${escapeHtml(draft.badgeText || "")}" placeholder="Bijv. BETA · v2.0 · 🔥">
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+          <label class="sw"><input type="checkbox" class="toggle" id="ghRgbChk" ${draft.rgbBorder ? "checked" : ""}> 🌈 Regenboog RGB Rand om de balk</label>
+          <label class="sw"><input type="checkbox" class="toggle" id="ghShineChk" ${draft.frostShine ? "checked" : ""}> ✨ Glas Lichtglans over de balk</label>
+          <label class="sw"><input type="checkbox" class="toggle" id="ghStickyChk" ${draft.sticky !== false ? "checked" : ""}> 📌 Balk blijft bovenaan plakken bij scrollen</label>
+        </div>
+
+        <div class="inline-row">
+          <button type="button" class="btn pri" id="ghSaveBtn">☁️ Opslaan voor Iedereen</button>
+          <button type="button" class="btn danger" id="ghResetBtn">↺ Herstel Standaard</button>
+        </div>
+      `;
+
+      // Live preview bij elke wijziging
+      const preview = () => applyGlobalHdr(draft);
+
+      card.querySelectorAll("[data-gm]").forEach(b => {
+        b.onclick = () => { draft.mode = b.dataset.gm; preview(); renderStyleEditor(); };
+      });
+      card.querySelectorAll("[data-gc]").forEach(d => {
+        d.onclick = () => { draft.color = d.dataset.gc; preview(); renderStyleEditor(); };
+      });
+      document.getElementById("ghColPick").oninput = (e) => { draft.color = e.target.value; preview(); };
+      document.getElementById("ghNavPick").oninput = (e) => { draft.navColor = e.target.value; preview(); };
+      document.getElementById("ghOpIn").oninput = (e) => {
+        draft.opacity = Number(e.target.value);
+        document.getElementById("ghOpVal").textContent = draft.opacity + "%";
+        preview();
+      };
+      document.getElementById("ghBlIn").oninput = (e) => {
+        draft.blur = Number(e.target.value);
+        document.getElementById("ghBlVal").textContent = draft.blur + "px";
+        preview();
+      };
+      document.getElementById("ghRadSel").onchange = (e) => { draft.radius = e.target.value; preview(); };
+      document.getElementById("ghSizeSel").onchange = (e) => { draft.size = e.target.value; preview(); };
+      document.getElementById("ghBadgeIn").oninput = (e) => { draft.badgeText = e.target.value; preview(); };
+      document.getElementById("ghRgbChk").onchange = (e) => { draft.rgbBorder = e.target.checked; preview(); };
+      document.getElementById("ghShineChk").onchange = (e) => { draft.frostShine = e.target.checked; preview(); };
+      document.getElementById("ghStickyChk").onchange = (e) => { draft.sticky = e.target.checked; preview(); };
+
+      document.getElementById("ghSaveBtn").onclick = async () => {
+        if (!isAdmin) return;
+        globalHdr = Object.assign({}, draft);
+        localStorage.setItem(HDR_KEY, JSON.stringify(globalHdr));
+        applyGlobalHdr(globalHdr);
+        logAction("Bovenbalk & glass-stijl aangepast voor iedereen");
+        if (CLOUD_ON) await pushCloudNow();
+        if (typeof showToast === "function") showToast("☁️ Stijl opgeslagen! Iedereen op de site ziet dit nu.");
+      };
+
+      document.getElementById("ghResetBtn").onclick = async () => {
+        if (!isAdmin) return;
+        globalHdr = null;
+        draft = Object.assign({}, DEFAULT_HDR);
+        localStorage.removeItem(HDR_KEY);
+        applyGlobalHdr(null);
+        renderStyleEditor();
+        logAction("Bovenbalk stijl teruggezet naar standaard");
+        if (CLOUD_ON) await pushCloudNow();
+        if (typeof showToast === "function") showToast("↺ Standaard bovenbalk hersteld voor iedereen.");
+      };
+    }
+
+    // Open Stijl tab -> render editor
+    const _origOpenPanelGH = window.openPanel;
+    window.openPanel = function(section) {
+      const res = _origOpenPanelGH.apply(this, arguments);
+      if (section === "stijl") {
+        draft = Object.assign({}, DEFAULT_HDR, globalHdr || {});
+        renderStyleEditor();
+      }
+      return res;
+    };
+
+    // Firebase Sync Hooks (zodat iedereen op de website het ziet!)
+    const _origBuildGH = window.buildPublicState;
+    window.buildPublicState = function() {
+      const stObj = _origBuildGH ? _origBuildGH.apply(this, arguments) : {};
+      if (globalHdr) stObj.globalHdrStyle = globalHdr;
+      return stObj;
+    };
+
+    const _origApplyGH = window.applyCloudState;
+    window.applyCloudState = function(d) {
+      if (_origApplyGH) _origApplyGH.apply(this, arguments);
+      if (!d) return;
+      if (d.globalHdrStyle && typeof d.globalHdrStyle === "object") {
+        globalHdr = d.globalHdrStyle;
+        localStorage.setItem(HDR_KEY, JSON.stringify(globalHdr));
+        applyGlobalHdr(globalHdr);
+      } else if (d.updated && !d.globalHdrStyle) {
+        globalHdr = null;
+        localStorage.removeItem(HDR_KEY);
+        applyGlobalHdr(null);
+      }
+    };
+
+    applyGlobalHdr(globalHdr);
+  } catch (err) {
+    console.error("Global Header Stijl fout:", err);
+  }
+})();
+</script>
   </body>
   </html>
