@@ -12861,5 +12861,268 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
   }
 })();
 </script>
+    <!-- === ADMIN RECHTEN FIX: ADMIN ABUSE & COINS BEPERKING IN BEHEERDERS === -->
+<script>
+(function(){
+  try {
+    let extraPerms = { adminAbuse: false, giveCoins: false };
+
+    // CSS om tabs & knoppen te verbergen voor helper-admins zonder toestemming
+    const st = document.createElement("style");
+    st.textContent = `
+      body.no-abuse #side-adminabuse,
+      body.no-abuse #sec-adminabuse,
+      body.no-abuse #liveEventBox { display: none !important; }
+
+      body.no-give-coins #side-cadeaucodes,
+      body.no-give-coins #sec-cadeaucodes,
+      body.no-give-coins .gift-vbtn,
+      body.no-give-coins [onclick*="triggerLiveEvent('coins')"] { display: none !important; }
+    `;
+    document.head.appendChild(st);
+
+    function applyExtraPermClasses() {
+      const restrictedAbuse = Boolean(isAdmin && !isMaster && AUTH_ON && !extraPerms.adminAbuse);
+      const restrictedCoins = Boolean(isAdmin && !isMaster && AUTH_ON && !extraPerms.giveCoins);
+      document.body.classList.toggle("no-abuse", restrictedAbuse);
+      document.body.classList.toggle("no-give-coins", restrictedCoins);
+      if (restrictedCoins) document.body.classList.add("no-codes");
+    }
+
+    async function syncMyExtraPerms() {
+      if (!AUTH_ON || !isAdmin || isMaster || !adminUid) {
+        if (isMaster) extraPerms = { adminAbuse: true, giveCoins: true };
+        applyExtraPermClasses();
+        return;
+      }
+      try {
+        const res = await dbFetch("/admins/" + adminUid);
+        if (res.ok) {
+          const rec = await res.json();
+          const p = (rec && rec.perms && typeof rec.perms === "object") ? rec.perms : {};
+          extraPerms.adminAbuse = Boolean(p.adminAbuse);
+          extraPerms.giveCoins = Boolean(p.giveCoins || p.giveCodes);
+          applyExtraPermClasses();
+        }
+      } catch (_) {}
+    }
+
+    // --- 1. Wrap hasPerm ---
+    const origHasPerm = window.hasPerm;
+    window.hasPerm = function(perm) {
+      if (!isAdmin) return false;
+      if (isMaster || !AUTH_ON) return true;
+      if (perm === "adminAbuse") return Boolean(extraPerms.adminAbuse);
+      if (perm === "giveCoins" || perm === "giveCodes") return Boolean(extraPerms.giveCoins);
+      return origHasPerm ? origHasPerm.apply(this, arguments) : false;
+    };
+
+    // --- 2. Voeg toggles toe in Beheerders (aanmaken + bestaande lijst) ---
+    function enhanceNewHelperBox() {
+      const box = document.getElementById("helperPermsBox");
+      if (!box) return;
+
+      // Hernoem '🎁 Codes geven' duidelijker naar '🪙 Coins & Codes'
+      const codeCb = box.querySelector('[data-np="giveCodes"]');
+      if (codeCb && codeCb.parentElement) {
+        const lbl = codeCb.parentElement;
+        lbl.lastChild.textContent = "🪙 Coins & Codes";
+      }
+
+      if (!box.querySelector('[data-np="adminAbuse"]')) {
+        const lbl = document.createElement("label");
+        lbl.className = "perm-pill";
+        lbl.innerHTML = `<input type="checkbox" data-np="adminAbuse">⚡ Admin Abuse`;
+        box.appendChild(lbl);
+
+        const hRole = document.getElementById("helperRole");
+        if (hRole) {
+          hRole.addEventListener("change", function() {
+            const cb = box.querySelector('[data-np="adminAbuse"]');
+            if (cb) cb.checked = (hRole.value === "full");
+          });
+        }
+      }
+    }
+    enhanceNewHelperBox();
+
+    const origTogglePerm = window.toggleHelperPerm;
+    window.toggleHelperPerm = async function(uid, name, k, val) {
+      if (k === "giveCodes" && origTogglePerm) {
+        await origTogglePerm.call(this, uid, name, "giveCodes", val);
+        try {
+          const g = await dbFetch("/admins/" + uid), rec = g.ok ? ((await g.json()) || {}) : {};
+          const perms = Object.assign({}, rec.perms || {}, { giveCoins: val, giveCodes: val });
+          await dbFetch("/admins/" + uid, { method: "PATCH", body: { perms: perms } });
+        } catch (_) {}
+        return;
+      }
+      if (origTogglePerm) return origTogglePerm.apply(this, arguments);
+    };
+
+    const origRenderHelperList = window.renderHelperList;
+    window.renderHelperList = async function() {
+      enhanceNewHelperBox();
+      if (origRenderHelperList) await origRenderHelperList.apply(this, arguments);
+      if (!AUTH_ON || !isMaster) return;
+
+      try {
+        const res = await dbFetch("/admins");
+        const data = (res.ok ? await res.json() : {}) || {};
+        document.querySelectorAll("#helperList .item-row").forEach(function(row) {
+          const grid = row.querySelector(".perm-grid");
+          const delBtn = row.querySelector('[onclick^="deleteHelper"]');
+          if (!grid || !delBtn) return;
+
+          const m = delBtn.getAttribute("onclick").match(/deleteHelper\('([^']+)','([^']*)'\)/);
+          if (!m) return;
+          const uid = m[1], safeN = m[2];
+          const rec = data[uid] || {};
+          const p = (rec.perms && typeof rec.perms === "object") ? rec.perms : {};
+
+          // Hernoem '🎁 Codes geven' op elke kaart
+          const codeCb = grid.querySelector('[onchange*="\'giveCodes\'"]');
+          if (codeCb && codeCb.parentElement) {
+            codeCb.parentElement.lastChild.textContent = "🪙 Coins & Codes";
+          }
+
+          // Voeg '⚡ Admin Abuse' checkbox toe op elke kaart
+          if (!grid.querySelector(".ab-perm-cb")) {
+            const lbl = document.createElement("label");
+            lbl.className = "perm-pill";
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.className = "ab-perm-cb";
+            cb.checked = Boolean(p.adminAbuse);
+            cb.onchange = function() {
+              window.toggleHelperPerm(uid, safeN, "adminAbuse", cb.checked);
+            };
+            lbl.appendChild(cb);
+            lbl.appendChild(document.createTextNode("⚡ Admin Abuse"));
+            grid.appendChild(lbl);
+          }
+        });
+      } catch (_) {}
+    };
+
+    // --- 3. Blokkeer functies streng als een helper geen rechten heeft ---
+    const origOpenPanelP = window.openPanel;
+    window.openPanel = function(section) {
+      if (section === "adminabuse" && !window.hasPerm("adminAbuse")) {
+        if (typeof showToast === "function") showToast("❌ Je hebt geen rechten voor Admin Abuse!");
+        return origOpenPanelP("mensen");
+      }
+      if (section === "cadeaucodes" && !window.hasPerm("giveCoins")) {
+        if (typeof showToast === "function") showToast("❌ Je hebt geen rechten om Coins/Codes te geven!");
+        return origOpenPanelP("mensen");
+      }
+      return origOpenPanelP.apply(this, arguments);
+    };
+
+    const origFireAbuse = window.fireAbuse;
+    if (typeof origFireAbuse === "function") {
+      window.fireAbuse = function(type) {
+        if (!window.hasPerm("adminAbuse")) return alert("Geen toestemming voor Admin Abuse.");
+        if ((type === "coins" || type === "boost" || type === "wheelreset") && !window.hasPerm("giveCoins")) {
+          return alert("Je hebt geen toestemming om Coins of Boosts uit te delen.");
+        }
+        return origFireAbuse.apply(this, arguments);
+      };
+    }
+
+    const origStartCd = window.startHubCountdown;
+    if (typeof origStartCd === "function") {
+      window.startHubCountdown = function() {
+        if (!window.hasPerm("adminAbuse")) return alert("Geen toestemming voor Countdown / Admin Abuse.");
+        const act = document.getElementById("cdAutoAction") ? document.getElementById("cdAutoAction").value : "none";
+        if (act !== "none" && act !== "disco" && act !== "goldstorm" && !window.hasPerm("giveCoins")) {
+          return alert("Je hebt geen toestemming voor Auto-Coin acties.");
+        }
+        return origStartCd.apply(this, arguments);
+      };
+    }
+
+    const origStopCd = window.stopHubCountdown;
+    if (typeof origStopCd === "function") {
+      window.stopHubCountdown = function() {
+        if (!window.hasPerm("adminAbuse")) return alert("Geen toestemming.");
+        return origStopCd.apply(this, arguments);
+      };
+    }
+
+    const origChaos = window.explainAndLaunchChaos;
+    if (typeof origChaos === "function") {
+      window.explainAndLaunchChaos = function(type) {
+        if (type !== "verifiedInfo" && !window.hasPerm("adminAbuse")) return alert("Geen toestemming voor Admin Abuse.");
+        if ((type === "catch" || type === "hack" || type === "lava") && !window.hasPerm("giveCoins")) {
+          return alert("Je hebt geen toestemming om Coins-events te starten.");
+        }
+        return origChaos.apply(this, arguments);
+      };
+    }
+
+    const origAb2 = window.explainAbuse2;
+    if (typeof origAb2 === "function") {
+      window.explainAbuse2 = function(type) {
+        if (!window.hasPerm("adminAbuse")) return alert("Geen toestemming voor Admin Abuse.");
+        if (type !== "djdrop" && !window.hasPerm("giveCoins")) {
+          return alert("Je hebt geen toestemming voor Coin-events.");
+        }
+        return origAb2.apply(this, arguments);
+      };
+    }
+
+    const origLiveEv = window.triggerLiveEvent;
+    if (typeof origLiveEv === "function") {
+      window.triggerLiveEvent = function(type) {
+        if (!window.hasPerm("adminAbuse")) return alert("Geen toestemming voor Live Events.");
+        if (type === "coins" && !window.hasPerm("giveCoins")) return alert("Geen toestemming om Coins uit te delen.");
+        return origLiveEv.apply(this, arguments);
+      };
+    }
+
+    const origGivePerson = window.giveCodeToPerson;
+    if (typeof origGivePerson === "function") {
+      window.giveCodeToPerson = function() {
+        if (!window.hasPerm("giveCoins")) return alert("Geen toestemming om Codes/Coins te geven.");
+        return origGivePerson.apply(this, arguments);
+      };
+    }
+
+    // --- 4. Synchroniseer rechten bij inloggen & elke 20s ---
+    const origEnter = window.enterAdminMode;
+    if (typeof origEnter === "function") {
+      window.enterAdminMode = function() {
+        if (origEnter) origEnter.apply(this, arguments);
+        if (!isMaster) extraPerms = { adminAbuse: false, giveCoins: false };
+        else extraPerms = { adminAbuse: true, giveCoins: true };
+        applyExtraPermClasses();
+        syncMyExtraPerms();
+      };
+    }
+
+    const origCheckAcc = window.checkAdminAccess;
+    if (typeof origCheckAcc === "function") {
+      window.checkAdminAccess = async function() {
+        await origCheckAcc.apply(this, arguments);
+        await syncMyExtraPerms();
+      };
+    }
+
+    const origLock = window.lockAdmin;
+    if (typeof origLock === "function") {
+      window.lockAdmin = function() {
+        extraPerms = { adminAbuse: false, giveCoins: false };
+        document.body.classList.remove("no-abuse", "no-give-coins");
+        return origLock.apply(this, arguments);
+      };
+    }
+
+    if (isAdmin) syncMyExtraPerms();
+  } catch (err) {
+    console.error("Admin Rechten Fix fout:", err);
+  }
+})();
+</script>
   </body>
   </html>
