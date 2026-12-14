@@ -12862,11 +12862,11 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
   }
 })();
 </script>
-    <!-- === ADMIN RECHTEN FIX: ADMIN ABUSE, COINS & MAX <100 OPTIE IN BEHEERDERS === -->
+    <!-- === ADMIN RECHTEN FIX: ADMIN ABUSE, COINS, MAX <100 & MAX 1000 (3X/DAG) === -->
 <script>
 (function(){
   try {
-    let extraPerms = { adminAbuse: false, giveCoins: false, maxCode100: false };
+    let extraPerms = { adminAbuse: false, giveCoins: false, maxCode100: false, maxCode1000: false };
 
     const st = document.createElement("style");
     st.textContent = `
@@ -12881,46 +12881,112 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
     `;
     document.head.appendChild(st);
 
+    function todayStr() {
+      return new Date().toLocaleDateString("sv-SE");
+    }
+
+    function getLocalQuotaObj() {
+      const k = "irfanhub_hquota_" + (typeof adminUid === "string" && adminUid ? adminUid : "helper");
+      let obj = { day: todayStr(), count: 0 };
+      try {
+        const parsed = JSON.parse(localStorage.getItem(k) || "null");
+        if (parsed && parsed.day === todayStr()) obj.count = Number(parsed.count) || 0;
+      } catch (_) {}
+      return { key: k, obj: obj };
+    }
+
+    function getLogQuotaCountToday() {
+      if (typeof adminLog === "undefined" || !Array.isArray(adminLog)) return 0;
+      const myName = (typeof adminName === "string" && adminName) ? adminName : "";
+      const tdy = todayStr();
+      let c = 0;
+      adminLog.forEach(function(e) {
+        if (!e || typeof e.t !== "number" || typeof e.text !== "string") return;
+        if (myName && e.who && e.who !== myName) return;
+        const d = new Date(e.t).toLocaleDateString("sv-SE");
+        if (d !== tdy) return;
+        if (/^(Code |Admin Abuse code |Admin Abuse uitgevoerd: (coins|boost|wheelreset)|Muntenregen|\[COIN_USE\])/.test(e.text) ||
+            /Vang de Vallende Munten|Systeem Overgenomen|De Vloer is Lava|Boss Mode|Groen Licht|Ballonnen|Gecrasht 404|Trivia|Irfan Zegt/i.test(e.text)) {
+          c++;
+        }
+      });
+      return c;
+    }
+
+    function getTodayCoinUses() {
+      const loc = getLocalQuotaObj().obj.count;
+      const fromLog = getLogQuotaCountToday();
+      return Math.max(loc, fromLog);
+    }
+
+    function recordCoinUse(amt) {
+      if (isMaster || !AUTH_ON) return;
+      const q = getLocalQuotaObj();
+      q.obj.day = todayStr();
+      q.obj.count = Math.max(q.obj.count, getLogQuotaCountToday()) + 1;
+      try { localStorage.setItem(q.key, JSON.stringify(q.obj)); } catch (_) {}
+      syncCodeLimitUI();
+    }
+
     window.getHelperCodeCap = function() {
       if (isMaster || !AUTH_ON) return 9000000000000000;
-      return extraPerms.maxCode100 ? 99 : 5000;
+      if (extraPerms.maxCode100) return 99;
+      if (extraPerms.maxCode1000) return 1000;
+      return 5000;
     };
+
+    function isDailyQuotaBlocked() {
+      return Boolean(isAdmin && !isMaster && AUTH_ON && extraPerms.maxCode1000 && !extraPerms.maxCode100 && getTodayCoinUses() >= 3);
+    }
 
     function syncCodeLimitUI() {
       const inp = document.getElementById("acAmtIn");
       const sec = document.getElementById("sec-cadeaucodes");
+      const sendBtn = document.getElementById("acSendAllBtn");
       if (!inp || !sec) return;
 
-      const isCapped = Boolean(isAdmin && !isMaster && AUTH_ON && extraPerms.giveCoins && extraPerms.maxCode100);
+      const cap100 = Boolean(isAdmin && !isMaster && AUTH_ON && extraPerms.giveCoins && extraPerms.maxCode100);
+      const cap1000 = Boolean(isAdmin && !isMaster && AUTH_ON && extraPerms.giveCoins && !cap100 && extraPerms.maxCode1000);
       let note = document.getElementById("hbHelperCapNote");
 
-      if (isCapped) {
-        inp.setAttribute("max", "99");
+      if (cap100 || cap1000) {
+        const maxVal = cap100 ? 99 : 1000;
+        inp.setAttribute("max", String(maxVal));
         inp.setAttribute("min", "1");
-        if (Number(inp.value) >= 100) inp.value = "50";
+        if (Number(inp.value) > maxVal) inp.value = cap100 ? "50" : "100";
+
         if (!note) {
           note = document.createElement("div");
           note.id = "hbHelperCapNote";
-          note.style.cssText = "margin:0 0 10px;padding:8px 12px;border-radius:10px;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.35);color:#fde68a;font-size:12px;";
-          note.innerHTML = "🔟 <b>Limiet actief:</b> Je mag alleen codes <b>onder 100 🪙</b> geven (1 t/m 99 🪙).";
+          note.style.cssText = "margin:0 0 10px;padding:9px 12px;border-radius:10px;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.35);color:#fde68a;font-size:12px;";
           sec.prepend(note);
+        }
+
+        if (cap100) {
+          note.innerHTML = "🔟 <b>Limiet actief:</b> Je mag alleen codes <b>onder 100 🪙</b> geven (1 t/m 99 🪙).";
+          if (sendBtn) sendBtn.disabled = false;
+        } else {
+          const used = getTodayCoinUses();
+          const left = Math.max(0, 3 - used);
+          note.innerHTML = `💯 <b>Limiet actief:</b> Max <b>1.000 🪙</b> per code · Vandaag gebruikt: <b>${used} / 3</b> (${left} over).` +
+            (left === 0 ? `<br><span style="color:#fca5a5;">⏳ Daglimiet bereikt! Probeer morgen opnieuw.</span>` : "");
+          if (sendBtn) sendBtn.disabled = (left === 0);
         }
       } else {
         if (note) note.remove();
-        if (!isMaster && AUTH_ON) {
-          inp.setAttribute("max", "5000");
-        }
+        if (sendBtn) sendBtn.disabled = false;
+        if (!isMaster && AUTH_ON) inp.setAttribute("max", "5000");
       }
 
-      // Beperk ook Admin Abuse coin-dropdown als helper <100 limiet heeft
+      // Beperk Admin Abuse coin-dropdown indien nodig
       const abSel = document.getElementById("abuseAmtSel");
-      if (abSel && !isMaster && AUTH_ON && extraPerms.maxCode100) {
+      if (abSel) {
         abSel.querySelectorAll("option").forEach(function(opt) {
-          opt.disabled = Number(opt.value) >= 100;
+          if (!isMaster && AUTH_ON && extraPerms.maxCode100) opt.disabled = Number(opt.value) >= 100;
+          else if (!isMaster && AUTH_ON && extraPerms.maxCode1000) opt.disabled = Number(opt.value) > 1000;
+          else opt.disabled = false;
         });
-        if (Number(abSel.value) >= 100) abSel.value = "50";
-      } else if (abSel) {
-        abSel.querySelectorAll("option").forEach(function(opt) { opt.disabled = false; });
+        if (!isMaster && AUTH_ON && extraPerms.maxCode100 && Number(abSel.value) >= 100) abSel.value = "50";
       }
     }
 
@@ -12935,7 +13001,7 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
 
     async function syncMyExtraPerms() {
       if (!AUTH_ON || !isAdmin || isMaster || !adminUid) {
-        if (isMaster) extraPerms = { adminAbuse: true, giveCoins: true, maxCode100: false };
+        if (isMaster) extraPerms = { adminAbuse: true, giveCoins: true, maxCode100: false, maxCode1000: false };
         applyExtraPermClasses();
         return;
       }
@@ -12947,6 +13013,7 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
           extraPerms.adminAbuse = Boolean(p.adminAbuse);
           extraPerms.giveCoins = Boolean(p.giveCoins || p.giveCodes);
           extraPerms.maxCode100 = Boolean(p.maxCode100);
+          extraPerms.maxCode1000 = Boolean(p.maxCode1000);
           applyExtraPermClasses();
         }
       } catch (_) {}
@@ -12960,6 +13027,7 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
       if (perm === "adminAbuse") return Boolean(extraPerms.adminAbuse);
       if (perm === "giveCoins" || perm === "giveCodes") return Boolean(extraPerms.giveCoins);
       if (perm === "maxCode100") return Boolean(extraPerms.maxCode100);
+      if (perm === "maxCode1000") return Boolean(extraPerms.maxCode1000);
       return origHasPerm ? origHasPerm.apply(this, arguments) : false;
     };
 
@@ -12981,6 +13049,20 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
         box.appendChild(lbl);
       }
 
+      if (!box.querySelector('[data-np="maxCode1000"]')) {
+        const lbl = document.createElement("label");
+        lbl.className = "perm-pill";
+        lbl.title = "Mag max 1000 🪙 geven, maximaal 3x per dag";
+        lbl.innerHTML = `<input type="checkbox" data-np="maxCode1000">💯 Max 1000 (3x/dag)`;
+        box.appendChild(lbl);
+
+        // Zorg dat <100 en Max 1000 elkaar netjes uitsluiten
+        const c100 = box.querySelector('[data-np="maxCode100"]');
+        const c1000 = lbl.querySelector('input');
+        c100.addEventListener("change", function() { if (c100.checked) c1000.checked = false; });
+        c1000.addEventListener("change", function() { if (c1000.checked) c100.checked = false; });
+      }
+
       if (!box.querySelector('[data-np="adminAbuse"]')) {
         const lbl = document.createElement("label");
         lbl.className = "perm-pill";
@@ -12991,9 +13073,11 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
         if (hRole) {
           hRole.addEventListener("change", function() {
             const cbAb = box.querySelector('[data-np="adminAbuse"]');
-            const cbCap = box.querySelector('[data-np="maxCode100"]');
+            const cb100 = box.querySelector('[data-np="maxCode100"]');
+            const cb1000 = box.querySelector('[data-np="maxCode1000"]');
             if (cbAb) cbAb.checked = (hRole.value === "full");
-            if (cbCap) cbCap.checked = false;
+            if (cb100) cb100.checked = false;
+            if (cb1000) cb1000.checked = false;
           });
         }
       }
@@ -13047,12 +13131,41 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
             cb.type = "checkbox";
             cb.className = "cap100-perm-cb";
             cb.checked = Boolean(p.maxCode100);
-            cb.onchange = function() {
-              window.toggleHelperPerm(uid, safeN, "maxCode100", cb.checked);
-            };
             lbl.appendChild(cb);
             lbl.appendChild(document.createTextNode("🔟 Max <100 🪙"));
             grid.appendChild(lbl);
+          }
+
+          if (!grid.querySelector(".cap1000-perm-cb")) {
+            const lbl = document.createElement("label");
+            lbl.className = "perm-pill";
+            lbl.title = "Mag max 1000 🪙 geven, maximaal 3x per dag";
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.className = "cap1000-perm-cb";
+            cb.checked = Boolean(p.maxCode1000);
+            lbl.appendChild(cb);
+            lbl.appendChild(document.createTextNode("💯 Max 1000 (3x/dag)"));
+            grid.appendChild(lbl);
+          }
+
+          const cb100 = grid.querySelector(".cap100-perm-cb");
+          const cb1000 = grid.querySelector(".cap1000-perm-cb");
+          if (cb100 && cb1000) {
+            cb100.onchange = async function() {
+              if (cb100.checked && cb1000.checked) {
+                cb1000.checked = false;
+                await window.toggleHelperPerm(uid, safeN, "maxCode1000", false);
+              }
+              window.toggleHelperPerm(uid, safeN, "maxCode100", cb100.checked);
+            };
+            cb1000.onchange = async function() {
+              if (cb1000.checked && cb100.checked) {
+                cb100.checked = false;
+                await window.toggleHelperPerm(uid, safeN, "maxCode100", false);
+              }
+              window.toggleHelperPerm(uid, safeN, "maxCode1000", cb1000.checked);
+            };
           }
 
           if (!grid.querySelector(".ab-perm-cb")) {
@@ -13073,18 +13186,37 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
       } catch (_) {}
     };
 
-    // --- 3. Strenge blokkade + <100 limiet op Cadeaucodes & Admin Abuse ---
+    // --- 3. Strenge blokkade + <100 / 1000 (3x/dag) handhaving ---
+    function validateCodeAttempt(val) {
+      if (isMaster || !AUTH_ON) return true;
+      if (extraPerms.maxCode100 && (val >= 100 || val < 1)) {
+        alert("❌ Je mag alleen codes onder 100 🪙 geven (1 t/m 99 🪙)!");
+        return false;
+      }
+      if (extraPerms.maxCode1000) {
+        if (isDailyQuotaBlocked()) {
+          alert("❌ Daglimiet bereikt! Je mag maximaal 3x per dag coins/codes uitdelen (3/3 gebruikt vandaag).");
+          return false;
+        }
+        if (val > 1000 || val < 1) {
+          alert("❌ Je mag maximaal 1.000 🪙 per code geven!");
+          return false;
+        }
+      }
+      return true;
+    }
+
     const acSendBtn = document.getElementById("acSendAllBtn");
     const acAmtIn = document.getElementById("acAmtIn");
     if (acSendBtn && acAmtIn) {
       acSendBtn.addEventListener("click", function(e) {
-        if (!isMaster && AUTH_ON && extraPerms.maxCode100) {
+        if (!isMaster && AUTH_ON) {
           const val = Math.floor(Number(acAmtIn.value) || 0);
-          if (val >= 100 || val < 1) {
+          if (!validateCodeAttempt(val)) {
             e.stopImmediatePropagation();
             e.preventDefault();
-            acAmtIn.value = "99";
-            alert("❌ Je mag alleen codes onder 100 🪙 geven (1 t/m 99 🪙)!");
+            if (extraPerms.maxCode100) acAmtIn.value = "99";
+            else if (extraPerms.maxCode1000) acAmtIn.value = "1000";
           }
         }
       }, true);
@@ -13094,14 +13226,30 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
     if (typeof origGivePerson === "function") {
       window.giveCodeToPerson = function() {
         if (!window.hasPerm("giveCoins")) return alert("Geen toestemming om Codes/Coins te geven.");
-        if (!isMaster && AUTH_ON && extraPerms.maxCode100 && acAmtIn) {
+        if (!isMaster && AUTH_ON && acAmtIn) {
           const val = Math.floor(Number(acAmtIn.value) || 0);
-          if (val >= 100 || val < 1) {
-            acAmtIn.value = "99";
-            return alert("❌ Je mag alleen codes onder 100 🪙 geven (1 t/m 99 🪙)!");
+          if (!validateCodeAttempt(val)) {
+            if (extraPerms.maxCode100) acAmtIn.value = "99";
+            else if (extraPerms.maxCode1000) acAmtIn.value = "1000";
+            return;
           }
         }
         return origGivePerson.apply(this, arguments);
+      };
+    }
+
+    // Tel alleen mee als een helper daadwerkelijk een code of coin-event verstuurt (via logAction)
+    const origLogAction = window.logAction;
+    if (typeof origLogAction === "function") {
+      window.logAction = function(text) {
+        const res = origLogAction.apply(this, arguments);
+        if (isAdmin && !isMaster && AUTH_ON && extraPerms.maxCode1000 && typeof text === "string") {
+          if (/^(Code |Admin Abuse code |Admin Abuse uitgevoerd: (coins|boost|wheelreset)|Muntenregen)/.test(text) ||
+              /Vang de Vallende Munten|Systeem Overgenomen|De Vloer is Lava|Boss Mode|Groen Licht|Ballonnen|Gecrasht 404|Trivia|Irfan Zegt/i.test(text)) {
+            recordCoinUse();
+          }
+        }
+        return res;
       };
     }
 
@@ -13116,6 +13264,9 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
         return origOpenPanelP("mensen");
       }
       const res = origOpenPanelP.apply(this, arguments);
+      if ((section === "cadeaucodes" || section === "adminabuse") && typeof loadLog === "function") {
+        loadLog().then(syncCodeLimitUI).catch(syncCodeLimitUI);
+      }
       syncCodeLimitUI();
       return res;
     };
@@ -13127,8 +13278,12 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
         if ((type === "coins" || type === "boost" || type === "wheelreset") && !window.hasPerm("giveCoins")) {
           return alert("Je hebt geen toestemming om Coins of Boosts uit te delen.");
         }
-        if (type === "coins" && !isMaster && AUTH_ON && extraPerms.maxCode100 && Number(amount) >= 100) {
-          return alert("❌ Je mag alleen minder dan 100 🪙 uitdelen!");
+        if ((type === "coins" || type === "boost" || type === "wheelreset") && isDailyQuotaBlocked()) {
+          return alert("❌ Daglimiet bereikt (3/3 coin-acties gebruikt vandaag)!");
+        }
+        if (type === "coins" && !isMaster && AUTH_ON) {
+          if (extraPerms.maxCode100 && Number(amount) >= 100) return alert("❌ Je mag alleen minder dan 100 🪙 uitdelen!");
+          if (extraPerms.maxCode1000 && Number(amount) > 1000) return alert("❌ Je mag maximaal 1.000 🪙 uitdelen!");
         }
         return origFireAbuse.apply(this, arguments);
       };
@@ -13144,6 +13299,9 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
         }
         if ((act === "coins_100" || act === "coins_250") && !isMaster && AUTH_ON && extraPerms.maxCode100) {
           return alert("❌ Je mag geen 100+ coins via Countdown geven!");
+        }
+        if ((act === "coins_100" || act === "coins_250" || act === "boost_15" || act === "wheelreset") && isDailyQuotaBlocked()) {
+          return alert("❌ Daglimiet bereikt (3/3 gebruikt vandaag)!");
         }
         return origStartCd.apply(this, arguments);
       };
@@ -13164,6 +13322,9 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
         if ((type === "catch" || type === "hack" || type === "lava") && !window.hasPerm("giveCoins")) {
           return alert("Je hebt geen toestemming om Coins-events te starten.");
         }
+        if ((type === "catch" || type === "hack" || type === "lava") && isDailyQuotaBlocked()) {
+          return alert("❌ Daglimiet bereikt (3/3 coin-events gebruikt vandaag)!");
+        }
         if (type === "hack" && !isMaster && AUTH_ON && extraPerms.maxCode100) {
           return alert("❌ Fake Hack geeft 100 🪙, dat mag niet met jouw <100 limiet.");
         }
@@ -13178,6 +13339,9 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
         if (type !== "djdrop" && !window.hasPerm("giveCoins")) {
           return alert("Je hebt geen toestemming voor Coin-events.");
         }
+        if (type !== "djdrop" && isDailyQuotaBlocked()) {
+          return alert("❌ Daglimiet bereikt (3/3 coin-events gebruikt vandaag)!");
+        }
         if (type !== "djdrop" && type !== "zawarudo" && !isMaster && AUTH_ON && extraPerms.maxCode100) {
           return alert("❌ Dit event geeft 100+ coins, dat mag niet met jouw <100 limiet.");
         }
@@ -13190,6 +13354,7 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
       window.triggerLiveEvent = function(type) {
         if (!window.hasPerm("adminAbuse")) return alert("Geen toestemming voor Live Events.");
         if (type === "coins" && !window.hasPerm("giveCoins")) return alert("Geen toestemming om Coins uit te delen.");
+        if (type === "coins" && isDailyQuotaBlocked()) return alert("❌ Daglimiet bereikt (3/3 gebruikt vandaag)!");
         return origLiveEv.apply(this, arguments);
       };
     }
@@ -13199,8 +13364,8 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
     if (typeof origEnter === "function") {
       window.enterAdminMode = function() {
         if (origEnter) origEnter.apply(this, arguments);
-        if (!isMaster) extraPerms = { adminAbuse: false, giveCoins: false, maxCode100: false };
-        else extraPerms = { adminAbuse: true, giveCoins: true, maxCode100: false };
+        if (!isMaster) extraPerms = { adminAbuse: false, giveCoins: false, maxCode100: false, maxCode1000: false };
+        else extraPerms = { adminAbuse: true, giveCoins: true, maxCode100: false, maxCode1000: false };
         applyExtraPermClasses();
         syncMyExtraPerms();
       };
@@ -13211,13 +13376,14 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
       window.checkAdminAccess = async function() {
         await origCheckAcc.apply(this, arguments);
         await syncMyExtraPerms();
+        syncCodeLimitUI();
       };
     }
 
     const origLock = window.lockAdmin;
     if (typeof origLock === "function") {
       window.lockAdmin = function() {
-        extraPerms = { adminAbuse: false, giveCoins: false, maxCode100: false };
+        extraPerms = { adminAbuse: false, giveCoins: false, maxCode100: false, maxCode1000: false };
         document.body.classList.remove("no-abuse", "no-give-coins");
         return origLock.apply(this, arguments);
       };
