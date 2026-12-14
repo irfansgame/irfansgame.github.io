@@ -12040,5 +12040,826 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
   }
 })();
 </script>
+    <!-- === #31 CLANS + #32 NOTIFICATIONS + #33 CHAT STYLES + #36 TOP 10 RATED CHART === -->
+<script>
+(function(){
+  try {
+    const CLAN_KEY = "irfanhub_clan_v1";
+    const NOTIF_KEY = "irfanhub_notifs_v1";
+    const CHATSTYLE_KEY = "irfanhub_chatstyle_v1";
+    const MY_RATE_KEY = "irfanhub_my_ratings_v1";
+    const ALL_RATE_KEY = "irfanhub_all_ratings_v1";
+    const PROFILES_KEY = "irfanhub_chat_profiles_v1";
+
+    // ---------- CSS ----------
+    const st = document.createElement("style");
+    st.textContent = `
+      .mega4-btn {
+        position: relative; height: 44px; width: 44px; padding: 0; border-radius: 50%; cursor: pointer;
+        font-size: 1.15rem; color: #fff; border: 1px solid var(--line-2);
+        background: rgba(255,255,255,0.06); display: inline-flex; align-items: center; justify-content: center;
+        transition: transform 0.2s, border-color 0.2s, background 0.2s; flex-shrink: 0;
+      }
+      .mega4-btn:hover { transform: translateY(-1px) scale(1.06); border-color: var(--acc); background: rgba(255,255,255,0.14); }
+      .notif-badge {
+        display: none; position: absolute; top: -2px; right: -2px; min-width: 18px; height: 18px; padding: 0 5px;
+        border-radius: 999px; background: #ef4444; color: #fff; font-size: 0.7rem; font-weight: 800;
+        align-items: center; justify-content: center; border: 2px solid #05060d;
+      }
+      .notif-badge.show { display: flex; }
+
+      #clanModal, #notifModal, #topChartModal { z-index: 119; }
+
+      /* Clans UI */
+      .clan-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+      @media (max-width: 520px) { .clan-cards { grid-template-columns: 1fr; } }
+      .clan-card {
+        padding: 14px 10px; border-radius: 16px; border: 1.5px solid var(--border);
+        background: rgba(255,255,255,0.04); text-align: center; cursor: pointer; transition: 0.18s;
+      }
+      .clan-card:hover { transform: translateY(-2px); }
+      .clan-card.joined { background: rgba(255,255,255,0.09); box-shadow: 0 0 22px rgba(255,255,255,0.12); }
+      .clan-bar-wrap { margin-bottom: 10px; }
+      .clan-bar-head { display: flex; justify-content: space-between; font-size: 0.86rem; font-weight: 700; margin-bottom: 4px; }
+      .clan-bar { height: 12px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
+      .clan-bar > i { display: block; height: 100%; border-radius: 999px; transition: width 0.45s ease; }
+
+      /* Notifications UI */
+      .notif-row {
+        display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 12px;
+        background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); margin-bottom: 8px;
+      }
+      .notif-row.unread { border-color: var(--acc); background: rgba(31,111,229,0.12); }
+      .notif-ico { font-size: 1.25rem; flex-shrink: 0; margin-top: 1px; }
+
+      /* #33 Chat Styles */
+      .cs-blue    small { color: #38bdf8 !important; opacity: 1 !important; font-weight: 800; text-shadow: 0 0 8px #0284c7; }
+      .cs-blue    { box-shadow: 0 0 12px rgba(56,189,248,0.32); border: 1px solid rgba(56,189,248,0.45); }
+      .cs-green   small { color: #4ade80 !important; opacity: 1 !important; font-weight: 800; text-shadow: 0 0 8px #16a34a; }
+      .cs-green   { box-shadow: 0 0 12px rgba(74,222,128,0.3); border: 1px solid rgba(74,222,128,0.45); }
+      .cs-purple  small { color: #c084fc !important; opacity: 1 !important; font-weight: 800; text-shadow: 0 0 8px #9333ea; }
+      .cs-purple  { box-shadow: 0 0 12px rgba(192,132,252,0.32); border: 1px solid rgba(192,132,252,0.45); }
+      .cs-fire    small { color: #fb923c !important; opacity: 1 !important; font-weight: 800; text-shadow: 0 0 8px #ef4444; }
+      .cs-fire    { box-shadow: 0 0 12px rgba(249,115,22,0.35); border: 1px solid rgba(249,115,22,0.5); }
+      .cs-gold    small { color: #fde047 !important; opacity: 1 !important; font-weight: 900; text-shadow: 0 0 10px #f59e0b; }
+      .cs-gold    { box-shadow: 0 0 14px rgba(251,191,36,0.4); border: 1px solid rgba(251,191,36,0.65); }
+      .cs-pink    small { color: #f472b6 !important; opacity: 1 !important; font-weight: 800; text-shadow: 0 0 8px #db2777; }
+      .cs-pink    { box-shadow: 0 0 12px rgba(244,114,182,0.35); border: 1px solid rgba(244,114,182,0.5); }
+      .cs-ice     small { color: #bae6fd !important; opacity: 1 !important; font-weight: 800; text-shadow: 0 0 10px #38bdf8; }
+      .cs-ice     { box-shadow: 0 0 14px rgba(186,230,253,0.35); border: 1px solid rgba(186,230,253,0.55); }
+      .cs-glitch  small { color: #22d3ee !important; opacity: 1 !important; font-weight: 900; text-shadow: 1px 0 #ec4899, -1px 0 #22d3ee; }
+      .cs-glitch  { box-shadow: 0 0 14px rgba(34,211,238,0.35), 0 0 10px rgba(236,72,153,0.28); border: 1px solid rgba(34,211,238,0.55); }
+      .cs-rgb     small { background: linear-gradient(90deg,#f43f5e,#fbbf24,#22c55e,#38bdf8,#a855f7); -webkit-background-clip: text; background-clip: text; color: transparent !important; opacity: 1 !important; font-weight: 900; }
+      .cs-rgb     { border: 1.5px solid #ec4899; box-shadow: 0 0 16px rgba(236,72,153,0.4), 0 0 18px rgba(56,189,248,0.3); }
+
+      /* #36 Player Star Rating + Tile Rating Badge */
+      .rate-pill {
+        display: inline-flex; align-items: center; gap: 3px; padding: 4px 10px;
+        border-radius: 999px; background: rgba(255,255,255,0.07); border: 1px solid var(--border);
+      }
+      .rate-star {
+        background: none; border: none; color: #64748b; font-size: 1.05rem; cursor: pointer;
+        padding: 0 2px; transition: transform 0.12s, color 0.12s;
+      }
+      .rate-star:hover, .rate-star.lit { color: #fbbf24; transform: scale(1.15); }
+      .tile-rate-pill {
+        position: absolute; bottom: 40px; right: 6px; z-index: 5; pointer-events: none;
+        padding: 2px 7px; border-radius: 999px; font-size: 0.68rem; font-weight: 800;
+        background: rgba(10, 14, 28, 0.85); color: #fde047; border: 1px solid rgba(251,191,36,0.4);
+      }
+      body.admin-unlocked .tile-rate-pill { bottom: 64px; }
+    `;
+    document.head.appendChild(st);
+
+    // ---------- Helpers ----------
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function isInfCoins() {
+      return Boolean(typeof isAdmin !== "undefined" && isAdmin && (typeof isMaster !== "undefined" && isMaster || typeof AUTH_ON === "undefined" || !AUTH_ON));
+    }
+    function getCoins() {
+      try { return Number(JSON.parse(localStorage.getItem("irfanhub_shop_v1") || "{}").coins) || 0; } catch (_) { return 0; }
+    }
+    function payOrAddCoins(delta) {
+      if (isInfCoins()) return;
+      if (typeof window.addHubCoins === "function") {
+        window.addHubCoins(delta, true);
+      } else {
+        try {
+          const sd = JSON.parse(localStorage.getItem("irfanhub_shop_v1") || "{}");
+          sd.coins = Math.max(0, (Number(sd.coins) || 50) + Number(delta || 0));
+          localStorage.setItem("irfanhub_shop_v1", JSON.stringify(sd));
+          const c1 = document.getElementById("coinCount");
+          if (c1 && c1.textContent !== "∞") c1.textContent = sd.coins;
+        } catch (_) {}
+      }
+    }
+    function addBonusXp(n) {
+      try {
+        const s = JSON.parse(localStorage.getItem("irfanhub_xp_v1") || "{}");
+        s.xp = (Number(s.xp) || 0) + n;
+        localStorage.setItem("irfanhub_xp_v1", JSON.stringify(s));
+        if (typeof updateLevelChip === "function") updateLevelChip();
+      } catch (_) {}
+    }
+
+    // ---------- Header knoppen: 🛡️ Clans, 📊 Top 10, 🔔 Meldingen ----------
+    const hdrRight = document.querySelector(".header-right");
+    const coinBtn = document.getElementById("coinBtn");
+    if (hdrRight && coinBtn) {
+      if (!document.getElementById("clanBtn")) {
+        const cb = document.createElement("button");
+        cb.type = "button"; cb.id = "clanBtn"; cb.className = "mega4-btn";
+        cb.title = "Clans & Team War"; cb.textContent = "🛡️";
+        cb.onclick = function() { window.openClanModal(); };
+        hdrRight.insertBefore(cb, coinBtn);
+      }
+      if (!document.getElementById("topChartBtn")) {
+        const tb = document.createElement("button");
+        tb.type = "button"; tb.id = "topChartBtn"; tb.className = "mega4-btn";
+        tb.title = "Top 10 Beste Games"; tb.textContent = "📊";
+        tb.onclick = function() { window.openTopChartModal(); };
+        hdrRight.insertBefore(tb, coinBtn);
+      }
+      if (!document.getElementById("notifBtn")) {
+        const nb = document.createElement("button");
+        nb.type = "button"; nb.id = "notifBtn"; nb.className = "mega4-btn";
+        nb.title = "Meldingen";
+        nb.innerHTML = `🔔<span class="notif-badge" id="notifBadge"></span>`;
+        nb.onclick = function() { window.openNotifModal(); };
+        hdrRight.insertBefore(nb, coinBtn);
+      }
+    }
+
+    // =========================================================================
+    // #31 CLANS / TEAMS (BLUE vs RED vs PURPLE)
+    // =========================================================================
+    const CLANS = [
+      { id: "blue",   name: "Cyber Blue",    ico: "🔵", color: "#38bdf8" },
+      { id: "red",    name: "Crimson Red",   ico: "🔴", color: "#f87171" },
+      { id: "purple", name: "Shadow Purple", ico: "🟣", color: "#c084fc" }
+    ];
+
+    let myClan = readJson(CLAN_KEY, { team: "", pts: 0, switches: 0 });
+    let cloudClanTotals = { blue: 0, red: 0, purple: 0 };
+
+    function saveMyClan() {
+      try { localStorage.setItem(CLAN_KEY, JSON.stringify(myClan)); } catch (_) {}
+      updateClanBtn();
+    }
+    function updateClanBtn() {
+      const btn = document.getElementById("clanBtn");
+      if (!btn) return;
+      const obj = CLANS.find(function(c){ return c.id === myClan.team; });
+      btn.textContent = obj ? obj.ico : "🛡️";
+      btn.style.borderColor = obj ? obj.color : "";
+    }
+    updateClanBtn();
+
+    const cm = document.createElement("div");
+    cm.className = "overlay"; cm.id = "clanModal";
+    cm.onclick = function(e) { if (e.target === cm) cm.classList.remove("open"); };
+    cm.innerHTML = `
+      <div class="dialog" style="max-width:480px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h3 style="margin:0;">🛡️ Clans &amp; Team War</h3>
+          <button type="button" class="admin-x" onclick="document.getElementById('clanModal').classList.remove('open')">✕</button>
+        </div>
+        <p class="admin-note" style="margin-bottom:10px;">Kies een team! Elke game die je speelt geeft <b>+15 punten</b> aan jouw team!</p>
+        <div id="clanPickGrid" class="clan-cards"></div>
+        <div class="box-card" style="margin-top:8px;">
+          <h4>⚔️ Live Team War Stand</h4>
+          <div id="clanBarsBox"></div>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" class="btn pri" onclick="document.getElementById('clanModal').classList.remove('open')">Sluiten</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(cm);
+
+    function renderClanModal() {
+      const grid = document.getElementById("clanPickGrid");
+      const bars = document.getElementById("clanBarsBox");
+      if (!grid || !bars) return;
+
+      grid.innerHTML = CLANS.map(function(c) {
+        const joined = myClan.team === c.id;
+        return `
+          <div class="clan-card ${joined ? "joined" : ""}" style="border-color:${joined ? c.color : "var(--border)"};" data-clan="${c.id}">
+            <div style="font-size:2rem;margin-bottom:4px;">${c.ico}</div>
+            <b style="color:${c.color};display:block;">${c.name}</b>
+            <small style="color:var(--muted);font-size:0.75rem;">${joined ? "✓ Jouw Team" : (myClan.team ? "Wissel (100 🪙)" : "Klik om te joinen")}</small>
+          </div>`;
+      }).join("");
+
+      grid.querySelectorAll("[data-clan]").forEach(function(card) {
+        card.onclick = function() {
+          const target = card.dataset.clan;
+          if (myClan.team === target) return;
+          if (myClan.team && !isInfCoins()) {
+            if (getCoins() < 100) {
+              if (typeof showToast === "function") showToast("Wisselen van team kost 100 🪙!");
+              return;
+            }
+            if (!confirm("Wil je 100 🪙 betalen om van Team te wisselen?")) return;
+            payOrAddCoins(-100);
+          }
+          myClan.team = target;
+          saveMyClan();
+          renderClanModal();
+          if (typeof visitorTick === "function" && !isAdmin) visitorTick(true);
+          if (typeof showToast === "function") showToast("🛡️ Je zit nu in Team " + target.toUpperCase() + "!");
+        };
+      });
+
+      const totals = {
+        blue:   Number(cloudClanTotals.blue || 0) + (myClan.team === "blue" ? Number(myClan.pts || 0) : 0),
+        red:    Number(cloudClanTotals.red || 0) + (myClan.team === "red" ? Number(myClan.pts || 0) : 0),
+        purple: Number(cloudClanTotals.purple || 0) + (myClan.team === "purple" ? Number(myClan.pts || 0) : 0)
+      };
+      const maxPts = Math.max(100, totals.blue, totals.red, totals.purple);
+
+      bars.innerHTML = CLANS.map(function(c) {
+        const pts = totals[c.id] || 0;
+        const pct = Math.min(100, Math.round((pts / maxPts) * 100));
+        return `
+          <div class="clan-bar-wrap">
+            <div class="clan-bar-head">
+              <span>${c.ico} ${c.name}</span>
+              <span style="color:${c.color};">${pts.toLocaleString("nl-NL")} pts</span>
+            </div>
+            <div class="clan-bar"><i style="width:${pct}%;background:${c.color};"></i></div>
+          </div>`;
+      }).join("") + `<small style="color:var(--muted);">Jouw persoonlijke bijdrage: <b>${myClan.pts || 0} pts</b></small>`;
+    }
+
+    window.openClanModal = function() {
+      renderClanModal();
+      cm.classList.add("open");
+    };
+
+    const _origRecordClan = window.recordPlay;
+    if (typeof _origRecordClan === "function") {
+      window.recordPlay = function() {
+        if (myClan.team) {
+          myClan.pts = (Number(myClan.pts) || 0) + 15;
+          saveMyClan();
+        }
+        return _origRecordClan.apply(this, arguments);
+      };
+    }
+
+    // =========================================================================
+    // #32 NOTIFICATION CENTER (🔔)
+    // =========================================================================
+    let notifs = readJson(NOTIF_KEY, []);
+    if (!Array.isArray(notifs)) notifs = [];
+
+    function saveNotifs() {
+      try { localStorage.setItem(NOTIF_KEY, JSON.stringify(notifs.slice(0, 35))); } catch (_) {}
+      updateNotifBadge();
+    }
+    function updateNotifBadge() {
+      const badge = document.getElementById("notifBadge");
+      if (!badge) return;
+      const unread = notifs.filter(function(n){ return !n.read; }).length;
+      badge.textContent = unread > 9 ? "9+" : String(unread);
+      badge.classList.toggle("show", unread > 0);
+    }
+    function pushNotif(ico, text, sig) {
+      if (!text) return;
+      if (sig && notifs.some(function(n){ return n.sig === sig; })) return;
+      // Voorkom dubbele identieke melding binnen 10s
+      if (notifs[0] && notifs[0].text === text && (Date.now() - notifs[0].t) < 10000) return;
+      notifs.unshift({ id: "n_" + Date.now() + "_" + Math.random().toString(36).slice(2,5), ico: ico || "🔔", text: String(text), t: Date.now(), read: false, sig: sig || "" });
+      notifs = notifs.slice(0, 35);
+      saveNotifs();
+    }
+
+    const nm = document.createElement("div");
+    nm.className = "overlay"; nm.id = "notifModal";
+    nm.onclick = function(e) { if (e.target === nm) nm.classList.remove("open"); };
+    nm.innerHTML = `
+      <div class="dialog" style="max-width:460px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;">🔔 Meldingen</h3>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" class="btn sm" id="notifClearBtn">🗑️ Wissen</button>
+            <button type="button" class="admin-x" onclick="document.getElementById('notifModal').classList.remove('open')">✕</button>
+          </div>
+        </div>
+        <div id="notifList" style="max-height:55vh;overflow-y:auto;"></div>
+        <div class="dialog-actions">
+          <button type="button" class="btn pri" onclick="document.getElementById('notifModal').classList.remove('open')">Sluiten</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(nm);
+
+    document.getElementById("notifClearBtn").onclick = function() {
+      notifs = [];
+      saveNotifs();
+      renderNotifList();
+    };
+
+    function renderNotifList() {
+      const box = document.getElementById("notifList");
+      if (!box) return;
+      if (!notifs.length) {
+        box.innerHTML = `<div class="empty-note">Nog geen meldingen. Zodra er een aankondiging, cadeaucode of beloning komt zie je hem hier!</div>`;
+        return;
+      }
+      box.innerHTML = notifs.map(function(n) {
+        const when = typeof timeAgo === "function" ? timeAgo(n.t) : "";
+        return `
+          <div class="notif-row ${n.read ? "" : "unread"}">
+            <div class="notif-ico">${esc(n.ico)}</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:0.9rem;font-weight:600;color:#f1f5f9;">${esc(n.text)}</div>
+              <small style="color:var(--muted);font-size:0.75rem;">${esc(when)}</small>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    window.openNotifModal = function() {
+      renderNotifList();
+      notifs.forEach(function(n){ n.read = true; });
+      saveNotifs();
+      nm.classList.add("open");
+    };
+
+    // Koppel showToast aan Notification Center voor belangrijke meldingen
+    const _origToastN = window.showToast;
+    if (typeof _origToastN === "function") {
+      window.showToast = function(txt) {
+        const s = String(txt || "");
+        if (/^(🎉|👑|📢|🎁|⚠️|🪙|🏆|⚡|🎟️|🛡️|💻|🌋)/.test(s)) {
+          const ico = s.slice(0, 2);
+          pushNotif(ico, s);
+        }
+        return _origToastN.apply(this, arguments);
+      };
+    }
+    updateNotifBadge();
+
+    // =========================================================================
+    // #33 COLORED CHAT NAMES & BUBBLE GLOW (IN WINKEL + LOBBY CHAT)
+    // =========================================================================
+    const CHAT_STYLES = [
+      { id: "default", cls: "",          ico: "💬", name: "Standaard",      desc: "Normale witte naam",            price: 0 },
+      { id: "blue",    cls: "cs-blue",   ico: "🔵", name: "Cyber Blauw",    desc: "Neon blauwe naam + gloed",      price: 80 },
+      { id: "green",   cls: "cs-green",  ico: "🟢", name: "Emerald Neon",   desc: "Felle groene matrix-gloed",     price: 110 },
+      { id: "purple",  cls: "cs-purple", ico: "🟣", name: "Paars Plasma",   desc: "Paarse gloed om naam & bubbel", price: 140 },
+      { id: "fire",    cls: "cs-fire",   ico: "🔥", name: "Crimson Vuur",   desc: "Vurige oranje-rode chatnaam",   price: 180 },
+      { id: "gold",    cls: "cs-gold",   ico: "👑", name: "Gouden VIP",     desc: "Luxe gouden VIP naam & rand",   price: 240 },
+      { id: "pink",    cls: "cs-pink",   ico: "🌸", name: "Sakura Roze",    desc: "Neon roze gloed",               price: 280 },
+      { id: "ice",     cls: "cs-ice",    ico: "❄️", name: "Frost Ice",      desc: "IJsblauwe wintergloed",         price: 340 },
+      { id: "glitch",  cls: "cs-glitch", ico: "⚡", name: "Electric Glitch",desc: "Cyaan-roze cyber glitch",       price: 450 },
+      { id: "rgb",     cls: "cs-rgb",    ico: "🌈", name: "Rainbow RGB",    desc: "Regenboog naam + RGB rand",     price: 750 }
+    ];
+
+    let chatStyleState = readJson(CHATSTYLE_KEY, { owned: ["default"], eq: "default" });
+    if (!Array.isArray(chatStyleState.owned)) chatStyleState.owned = ["default"];
+    if (!chatStyleState.owned.includes("default")) chatStyleState.owned.push("default");
+
+    let chatProfiles = readJson(PROFILES_KEY, {});
+    if (!chatProfiles || typeof chatProfiles !== "object") chatProfiles = {};
+
+    function saveChatStyleState() {
+      try { localStorage.setItem(CHATSTYLE_KEY, JSON.stringify(chatStyleState)); } catch (_) {}
+    }
+
+    function getMyDisplayTag() {
+      if (typeof isAdmin !== "undefined" && isAdmin) {
+        return "👑 " + (typeof adminName !== "undefined" ? adminName : "Irfan");
+      }
+      let avIco = "😎";
+      try { avIco = JSON.parse(localStorage.getItem("irfanhub_avatar_v1") || "{}").icon || "😎"; } catch (_) {}
+      return (avIco + " " + (localStorage.getItem("irfanhub_vname_v1") || "Speler")).slice(0, 30);
+    }
+
+    function updateMyChatProfileMap() {
+      const tag = getMyDisplayTag();
+      chatProfiles[tag] = { style: chatStyleState.eq || "default", clan: myClan.team || "" };
+      try { localStorage.setItem(PROFILES_KEY, JSON.stringify(chatProfiles)); } catch (_) {}
+    }
+    updateMyChatProfileMap();
+
+    // Pas stijlen & Clan-icoon toe op Lobby Chat bubbels zodra ze verschijnen
+    function decorateChatMsgs() {
+      const box = document.getElementById("chatMsgs");
+      if (!box) return;
+      const myTag = getMyDisplayTag();
+
+      box.querySelectorAll(".chat-msg").forEach(function(el) {
+        const sm = el.querySelector("small");
+        if (!sm) return;
+        const rawHead = sm.textContent || "";
+        const sender = rawHead.split(" · ")[0].trim();
+
+        let prof = chatProfiles[sender];
+        if (!prof && el.classList.contains("me")) {
+          prof = { style: chatStyleState.eq || "default", clan: myClan.team || "" };
+        }
+        if (!prof && sender === myTag) {
+          prof = { style: chatStyleState.eq || "default", clan: myClan.team || "" };
+        }
+        if (!prof) return;
+
+        CHAT_STYLES.forEach(function(cs) {
+          if (cs.cls) el.classList.remove(cs.cls);
+        });
+        const csObj = CHAT_STYLES.find(function(x){ return x.id === prof.style; });
+        if (csObj && csObj.cls) el.classList.add(csObj.cls);
+
+        if (prof.clan && !sm.dataset.clanTagged) {
+          const clanObj = CLANS.find(function(c){ return c.id === prof.clan; });
+          if (clanObj) {
+            sm.dataset.clanTagged = "1";
+            sm.textContent = clanObj.ico + " " + sm.textContent;
+          }
+        }
+      });
+    }
+
+    const chatMsgsEl = document.getElementById("chatMsgs");
+    if (chatMsgsEl) {
+      new MutationObserver(decorateChatMsgs).observe(chatMsgsEl, { childList: true });
+    }
+
+    const _origSendChatCS = window.sendChat;
+    if (typeof _origSendChatCS === "function") {
+      window.sendChat = function() {
+        updateMyChatProfileMap();
+        return _origSendChatCS.apply(this, arguments);
+      };
+    }
+
+    // Integreer "💬 Chat Stijl (10)" tab in #shopModal
+    function renderChatStyleShopGrid() {
+      const grid = document.getElementById("shopGrid");
+      const tabsEl = document.getElementById("shopTabs");
+      if (!grid || !tabsEl) return;
+      tabsEl.querySelectorAll(".shop-tab").forEach(function(t) {
+        t.classList.toggle("active", t.id === "shopTabChatStyle");
+      });
+
+      const inf = isInfCoins();
+      const myC = getCoins();
+      grid.innerHTML = CHAT_STYLES.map(function(cs) {
+        const owned = inf || chatStyleState.owned.includes(cs.id);
+        const eq = chatStyleState.eq === cs.id;
+        let btnHtml = "";
+        if (eq) btnHtml = `<button type="button" class="btn sm" onclick="equipHubChatStyle('default')">✓ Actief${cs.id === "default" ? "" : " (Uit)"}</button>`;
+        else if (owned) btnHtml = `<button type="button" class="btn sm pri" onclick="equipHubChatStyle('${cs.id}')">${inf && !chatStyleState.owned.includes(cs.id) ? "✨ Gebruiken (Gratis)" : "Gebruiken"}</button>`;
+        else btnHtml = `<button type="button" class="btn sm pri" ${myC >= cs.price ? "" : "disabled"} onclick="buyHubChatStyle('${cs.id}')">Koop · ${cs.price} 🪙</button>`;
+
+        return `
+          <div class="shop-card ${eq ? "equipped" : ""}">
+            <div class="shop-card-top">
+              <div class="shop-ico">${cs.ico}</div>
+              <div style="min-width:0;"><b>${cs.name}</b><small>${cs.desc}</small></div>
+            </div>
+            <div style="margin-top:auto;display:flex;justify-content:flex-end;">${btnHtml}</div>
+          </div>`;
+      }).join("");
+    }
+
+    window.buyHubChatStyle = function(id) {
+      const cs = CHAT_STYLES.find(function(x){ return x.id === id; });
+      if (!cs) return;
+      if (!isInfCoins() && !chatStyleState.owned.includes(id)) {
+        if (getCoins() < cs.price) { if (typeof showToast === "function") showToast("Niet genoeg Hub Coins! 🪙"); return; }
+        payOrAddCoins(-cs.price);
+      }
+      if (!chatStyleState.owned.includes(id)) chatStyleState.owned.push(id);
+      chatStyleState.eq = id;
+      saveChatStyleState();
+      updateMyChatProfileMap();
+      decorateChatMsgs();
+      renderChatStyleShopGrid();
+      if (typeof visitorTick === "function" && !isAdmin) visitorTick(true);
+      if (typeof showToast === "function") showToast(`💬 Chat stijl "${cs.name}" is nu actief!`);
+    };
+
+    window.equipHubChatStyle = function(id) {
+      if (!isInfCoins() && !chatStyleState.owned.includes(id)) return;
+      if (isInfCoins() && !chatStyleState.owned.includes(id)) chatStyleState.owned.push(id);
+      chatStyleState.eq = id;
+      saveChatStyleState();
+      updateMyChatProfileMap();
+      decorateChatMsgs();
+      renderChatStyleShopGrid();
+      if (typeof visitorTick === "function" && !isAdmin) visitorTick(true);
+    };
+
+    function injectChatStyleTabInShop() {
+      const tabsEl = document.getElementById("shopTabs");
+      if (tabsEl && !document.getElementById("shopTabChatStyle")) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.id = "shopTabChatStyle";
+        b.className = "shop-tab";
+        b.textContent = "💬 Chat Stijl (10)";
+        b.onclick = function() { renderChatStyleShopGrid(); };
+        tabsEl.appendChild(b);
+      }
+    }
+
+    const _prevOpenShopCS = window.openShopModal;
+    if (typeof _prevOpenShopCS === "function") {
+      window.openShopModal = function() {
+        _prevOpenShopCS.apply(this, arguments);
+        injectChatStyleTabInShop();
+      };
+    }
+    const _prevSetFilterCS = window.setShopFilter;
+    if (typeof _prevSetFilterCS === "function") {
+      window.setShopFilter = function() {
+        _prevSetFilterCS.apply(this, arguments);
+        injectChatStyleTabInShop();
+      };
+    }
+
+    // =========================================================================
+    // #36 COMMUNITY TOP 10 RATED CHART + ⭐ PLAYER RATING
+    // =========================================================================
+    let myRatings = readJson(MY_RATE_KEY, {}); // { [itemId]: 1..5 }
+    let allRatings = readJson(ALL_RATE_KEY, {}); // { [itemId]: { sum, count } }
+    if (!myRatings || typeof myRatings !== "object") myRatings = {};
+    if (!allRatings || typeof allRatings !== "object") allRatings = {};
+
+    let activeRateItemId = "";
+
+    // Voeg ⭐ Beoordeel-knoppen toe in de Player Bar
+    const pBarBtns = document.querySelector("#player .player-bar div");
+    if (pBarBtns && !document.getElementById("playerRatePill")) {
+      const rp = document.createElement("div");
+      rp.id = "playerRatePill";
+      rp.className = "rate-pill";
+      rp.title = "Beoordeel deze game (1-5 sterren)";
+      rp.innerHTML = [1, 2, 3, 4, 5].map(function(n) {
+        return `<button type="button" class="rate-star" data-star="${n}">★</button>`;
+      }).join("");
+      pBarBtns.insertBefore(rp, pBarBtns.firstChild);
+
+      rp.querySelectorAll(".rate-star").forEach(function(btn) {
+        btn.onclick = function() {
+          if (!activeRateItemId) return;
+          const stars = Number(btn.dataset.star);
+          const prev = Number(myRatings[activeRateItemId] || 0);
+          if (!allRatings[activeRateItemId]) allRatings[activeRateItemId] = { sum: 0, count: 0 };
+
+          if (prev > 0) {
+            allRatings[activeRateItemId].sum = Math.max(0, allRatings[activeRateItemId].sum - prev + stars);
+          } else {
+            allRatings[activeRateItemId].sum += stars;
+            allRatings[activeRateItemId].count += 1;
+            addBonusXp(5);
+          }
+          myRatings[activeRateItemId] = stars;
+          try {
+            localStorage.setItem(MY_RATE_KEY, JSON.stringify(myRatings));
+            localStorage.setItem(ALL_RATE_KEY, JSON.stringify(allRatings));
+          } catch (_) {}
+
+          renderPlayerStars();
+          if (typeof render === "function") render();
+          if (typeof visitorTick === "function" && !isAdmin) visitorTick(true);
+          if (typeof pushCloudNow === "function" && isAdmin) pushCloudNow();
+          if (typeof showToast === "function") showToast(`⭐ Beoordeeld met ${stars}/5 sterren!` + (prev ? "" : " (+5 XP)"));
+        };
+      });
+    }
+
+    function renderPlayerStars() {
+      const rp = document.getElementById("playerRatePill");
+      if (!rp) return;
+      const cur = Number(myRatings[activeRateItemId] || 0);
+      rp.querySelectorAll(".rate-star").forEach(function(b) {
+        b.classList.toggle("lit", Number(b.dataset.star) <= cur);
+      });
+    }
+
+    const _origLaunchRate = window.launchItem;
+    if (typeof _origLaunchRate === "function") {
+      window.launchItem = function(item) {
+        if (item && item.id) {
+          activeRateItemId = item.id;
+          renderPlayerStars();
+        }
+        return _origLaunchRate.apply(this, arguments);
+      };
+    }
+
+    // Voeg kleine ⭐ score toe op game tiles
+    const _origMakeTileRate = window.makeTile;
+    if (typeof _origMakeTileRate === "function") {
+      window.makeTile = function(item) {
+        const el = _origMakeTileRate.apply(this, arguments);
+        if (item && item.id) {
+          const rec = allRatings[item.id];
+          if (rec && rec.count > 0) {
+            const avg = (rec.sum / rec.count).toFixed(1);
+            const sp = document.createElement("span");
+            sp.className = "tile-rate-pill";
+            sp.textContent = "⭐ " + avg;
+            el.appendChild(sp);
+          }
+        }
+        return el;
+      };
+    }
+
+    // Top 10 Chart Modal
+    const tcm = document.createElement("div");
+    tcm.className = "overlay"; tcm.id = "topChartModal";
+    tcm.onclick = function(e) { if (e.target === tcm) tcm.classList.remove("open"); };
+    tcm.innerHTML = `
+      <div class="dialog" style="max-width:520px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h3 style="margin:0;">📊 Community Top 10 Games</h3>
+          <button type="button" class="admin-x" onclick="document.getElementById('topChartModal').classList.remove('open')">✕</button>
+        </div>
+        <p class="admin-note" style="margin-bottom:12px;">De hoogst beoordeelde games op IrfanGames Hub! Open een game en klik op <b>⭐</b> om te stemmen.</p>
+        <div id="topChartList" style="max-height:58vh;overflow-y:auto;"></div>
+        <div class="dialog-actions">
+          <button type="button" class="btn pri" onclick="document.getElementById('topChartModal').classList.remove('open')">Sluiten</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(tcm);
+
+    window.openTopChartModal = function() {
+      const box = document.getElementById("topChartList");
+      if (!box) return;
+      const all = (typeof getVisibleItems === "function") ? getVisibleItems() : [];
+      const ranked = all.map(function(it) {
+        const r = allRatings[it.id];
+        const count = r ? Number(r.count || 0) : 0;
+        const avg = (r && count > 0) ? (r.sum / count) : 0;
+        return { item: it, avg: avg, count: count };
+      }).filter(function(x) { return x.count > 0; })
+        .sort(function(a, b) {
+          if (b.avg !== a.avg) return b.avg - a.avg;
+          return b.count - a.count;
+        }).slice(0, 10);
+
+      if (!ranked.length) {
+        box.innerHTML = `<div class="empty-note">Nog geen beoordelingen! Start een game en klik op de sterren (⭐) in de balk bovenaan.</div>`;
+      } else {
+        box.innerHTML = ranked.map(function(row, idx) {
+          const it = row.item;
+          const medal = idx === 0 ? "🥇" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : "#" + (idx + 1)));
+          const isImg = it.icon && (it.icon.startsWith("http") || it.icon.startsWith("data:image/"));
+          const thumbStyle = isImg ? `background-image:url('${esc(it.icon)}')` : "";
+          const thumbTxt = isImg ? "" : esc(it.icon || "🎮");
+          return `
+            <div class="item-row">
+              <div style="font-size:1.25rem;width:28px;text-align:center;font-weight:800;">${medal}</div>
+              <div class="item-thumb" style="${thumbStyle}">${thumbTxt}</div>
+              <div class="item-info">
+                <strong>${esc(it.title)}</strong>
+                <small style="color:#fde047;">⭐ ${row.avg.toFixed(1)} / 5 · ${row.count} ${row.count === 1 ? "stem" : "stemmen"}</small>
+              </div>
+              <button type="button" class="btn pri sm" data-playtop="${esc(it.id)}">▶ Spelen</button>
+            </div>`;
+        }).join("");
+
+        box.querySelectorAll("[data-playtop]").forEach(function(b) {
+          b.onclick = function() {
+            const it = all.find(function(x){ return x.id === b.dataset.playtop; });
+            if (it && typeof launchItem === "function") {
+              tcm.classList.remove("open");
+              launchItem(it);
+            }
+          };
+        });
+      }
+      tcm.classList.add("open");
+    };
+
+    // =========================================================================
+    // CLOUD SYNC: /visitors + buildPublicState + applyCloudState
+    // =========================================================================
+    let strictMetaSync = false;
+    const _origPubMeta = window.pubFetch;
+    if (typeof _origPubMeta === "function") {
+      window.pubFetch = function(path, opts) {
+        opts = opts || {};
+        if (!strictMetaSync && typeof visitorId !== "undefined" && path === "/visitors/" + visitorId && opts.method === "PUT" && opts.body) {
+          const body = Object.assign({}, opts.body, {
+            clan: myClan,
+            chatStyle: { tag: getMyDisplayTag(), style: chatStyleState.eq || "default", clan: myClan.team || "" },
+            ratings: myRatings
+          });
+          return _origPubMeta(path, Object.assign({}, opts, { body: body })).then(function(r) {
+            if (!r.ok && (r.status === 401 || r.status === 403)) {
+              strictMetaSync = true;
+              return _origPubMeta(path, opts);
+            }
+            return r;
+          });
+        }
+        return _origPubMeta.apply(this, arguments);
+      };
+    }
+
+    const _origBuildMega4 = window.buildPublicState;
+    window.buildPublicState = function() {
+      const base = _origBuildMega4 ? _origBuildMega4.apply(this, arguments) : {};
+      const vis = (typeof visitorsCache !== "undefined" && visitorsCache) ? visitorsCache : {};
+
+      // 1. Verzamel Clan Totalen
+      const totals = { blue: 0, red: 0, purple: 0 };
+      Object.values(vis).forEach(function(v) {
+        if (v && v.clan && v.clan.team && totals[v.clan.team] !== undefined) {
+          totals[v.clan.team] += Number(v.clan.pts || 0);
+        }
+      });
+      if (myClan.team && totals[myClan.team] !== undefined) totals[myClan.team] += Number(myClan.pts || 0);
+      base.clanTotals = totals;
+
+      // 2. Verzamel Chat Stijlen van alle spelers
+      const profs = Object.assign({}, chatProfiles);
+      Object.values(vis).forEach(function(v) {
+        if (v && v.chatStyle && v.chatStyle.tag) {
+          profs[v.chatStyle.tag] = { style: v.chatStyle.style || "default", clan: v.chatStyle.clan || "" };
+        }
+      });
+      base.chatProfiles = profs;
+
+      // 3. Verzamel Game Ratings vanuit alle bezoekers + admin
+      const agg = {};
+      Object.keys(myRatings).forEach(function(gid) {
+        const s = Number(myRatings[gid] || 0);
+        if (s > 0) {
+          if (!agg[gid]) agg[gid] = { sum: 0, count: 0 };
+          agg[gid].sum += s; agg[gid].count += 1;
+        }
+      });
+      Object.values(vis).forEach(function(v) {
+        if (!v || !v.ratings || typeof v.ratings !== "object") return;
+        Object.keys(v.ratings).forEach(function(gid) {
+          const s = Number(v.ratings[gid] || 0);
+          if (s > 0) {
+            if (!agg[gid]) agg[gid] = { sum: 0, count: 0 };
+            agg[gid].sum += s; agg[gid].count += 1;
+          }
+        });
+      });
+      // Bewaar hogere lokale/bestaande totals als bezoekers niet volledig in cache zaten
+      Object.keys(allRatings).forEach(function(gid) {
+        if (!agg[gid] && allRatings[gid] && allRatings[gid].count > 0) {
+          agg[gid] = allRatings[gid];
+        }
+      });
+      base.gameRatings = agg;
+      return base;
+    };
+
+    const _origApplyMega4 = window.applyCloudState;
+    window.applyCloudState = function(d) {
+      if (_origApplyMega4) _origApplyMega4.apply(this, arguments);
+      if (!d) return;
+
+      if (d.clanTotals && typeof d.clanTotals === "object") {
+        cloudClanTotals = d.clanTotals;
+        if (cm.classList.contains("open")) renderClanModal();
+      }
+      if (d.chatProfiles && typeof d.chatProfiles === "object") {
+        chatProfiles = Object.assign({}, chatProfiles, d.chatProfiles);
+        try { localStorage.setItem(PROFILES_KEY, JSON.stringify(chatProfiles)); } catch (_) {}
+        decorateChatMsgs();
+      }
+      if (d.gameRatings && typeof d.gameRatings === "object") {
+        allRatings = d.gameRatings;
+        try { localStorage.setItem(ALL_RATE_KEY, JSON.stringify(allRatings)); } catch (_) {}
+        if (typeof render === "function") render();
+      }
+
+      // Meldingen automatisch vangen (Aankondigingen, Cadeaucodes, Admin events)
+      if (Array.isArray(d.announcements) && d.announcements[0]) {
+        const a = d.announcements[0];
+        pushNotif("📢", "Aankondiging: " + a.text, "ann_" + a.id);
+      }
+      if (d.liveCodeDrop && d.liveCodeDrop.code && (!d.liveCodeDrop.targetVid || (typeof visitorId !== "undefined" && d.liveCodeDrop.targetVid === visitorId))) {
+        pushNotif("🎁", `Cadeaucode: ${d.liveCodeDrop.code} (+${d.liveCodeDrop.amount} 🪙)`, "cd_" + d.liveCodeDrop.id);
+      }
+      if (d.countdown && d.countdown.title && d.countdown.endAt > Date.now()) {
+        pushNotif("⏱️", `Countdown gestart: ${d.countdown.title}`, "cnt_" + d.countdown.id);
+      }
+    };
+
+    if (typeof render === "function") render();
+  } catch (err) {
+    console.error("Clans/Notifs/ChatStyle/Top10 fout:", err);
+  }
+})();
+</script>
   </body>
   </html>
