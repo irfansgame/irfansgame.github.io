@@ -13400,5 +13400,333 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
   }
 })();
 </script>
+    <!-- === CLEAN 1-ROW HEADER (IDEA 1) === -->
+<script>
+(function(){
+  try {
+    const st = document.createElement("style");
+    st.textContent = `
+      /* 1. Maak de bovenbalk strak op 1 rij */
+      @media (min-width: 960px) {
+        body header.top {
+          flex-wrap: nowrap !important;
+          gap: 10px !important;
+          padding: 8px 14px !important;
+        }
+      }
+      .header-left { flex-shrink: 0; gap: 8px; }
+      .header-right { flex-shrink: 0; gap: 7px; flex-wrap: nowrap; }
+
+      /* Verberg de losse knoppen die nu netjes in menu's zitten */
+      .header-left > .btn.admin-only,
+      .header-right > .srch,
+      #themeBtn, #langBtn, #lofiToggleBtn,
+      #wheelBtn, #redeemBtn, #hofBtn, #scratchHdrBtn,
+      #clanBtn, #topChartBtn, #levelChip {
+        display: none !important;
+      }
+
+      /* Compactere pill-navigatie in het midden */
+      .pill-nav { padding: 4px !important; gap: 3px !important; }
+      .pill-btn.icon-only { width: 40px !important; height: 40px !important; }
+      .pill-btn.jf { width: 48px !important; }
+
+      /* Uniforme glazen header-knoppen */
+      .hdr-clean-btn, #notifBtn, #coinBtn {
+        height: 40px !important;
+        border-radius: 999px !important;
+        border: 1px solid rgba(255,255,255,0.14) !important;
+        background: rgba(255,255,255,0.06) !important;
+        color: #fff !important;
+        display: inline-flex !important; align-items: center; justify-content: center;
+        cursor: pointer; transition: transform 0.16s, border-color 0.16s, background 0.16s;
+        flex-shrink: 0;
+      }
+      .hdr-clean-btn, #notifBtn { width: 40px !important; padding: 0 !important; font-size: 1.1rem !important; }
+      #coinBtn { padding: 0 13px !important; font-size: 0.86rem !important; gap: 5px; position: relative; }
+      .hdr-clean-btn:hover, #notifBtn:hover, #coinBtn:hover {
+        transform: translateY(-1px);
+        border-color: var(--acc) !important;
+        background: rgba(255,255,255,0.13) !important;
+      }
+
+      /* Groene stip op 🪙 als Dagelijks Rad klaar is */
+      #coinBtn .coin-wheel-dot {
+        display: none; position: absolute; top: 2px; right: 2px;
+        width: 9px; height: 9px; border-radius: 50%;
+        background: #22c55e; box-shadow: 0 0 8px #22c55e;
+      }
+      #coinBtn.wheel-ready .coin-wheel-dot { display: block; }
+
+      /* Avatar + Level Pill */
+      #avatarBtn {
+        height: 40px !important; padding: 0 11px 0 6px !important; gap: 7px !important;
+        border: 1px solid rgba(255,255,255,0.15) !important;
+        background: rgba(255,255,255,0.07) !important;
+      }
+      #avatarBtn .av-mini { width: 28px !important; height: 28px !important; }
+      .hdr-lvl-tag {
+        padding: 2px 7px; border-radius: 999px; font-size: 0.74rem; font-weight: 800;
+        background: color-mix(in srgb, var(--acc) 35%, rgba(255,255,255,0.1));
+        color: #e0f2fe; border: 1px solid rgba(255,255,255,0.16);
+      }
+
+      /* Compacte Admin Pill links */
+      #igAdminPillWrap { position: relative; display: none; }
+      body.admin-unlocked #igAdminPillWrap { display: inline-flex; }
+      #igAdminPill {
+        height: 40px; padding: 0 13px; border-radius: 999px; cursor: pointer;
+        font-weight: 800; font-size: 0.85rem; color: #0a0d1c;
+        background: linear-gradient(135deg, #ffffff, #e2e8ff); border: none;
+        display: inline-flex; align-items: center; gap: 6px;
+        box-shadow: 0 6px 20px -6px rgba(255,255,255,0.5);
+      }
+
+      /* Glazen Dropdown Menu's */
+      .ig-drop-menu {
+        display: none; position: fixed; z-index: 160; min-width: 225px; padding: 8px;
+        border-radius: 18px;
+        background: rgba(12, 15, 30, 0.96);
+        border: 1px solid rgba(255,255,255,0.18);
+        box-shadow: 0 24px 60px rgba(0,0,0,0.85);
+        backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+        flex-direction: column; gap: 4px;
+      }
+      .ig-drop-menu.open { display: flex; }
+      .ig-drop-item {
+        width: 100%; text-align: left; padding: 9px 12px; border-radius: 11px;
+        background: transparent; border: none; color: #f1f5f9; font-size: 0.88rem; font-weight: 700;
+        display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;
+      }
+      .ig-drop-item:hover { background: rgba(255,255,255,0.10); }
+      .ig-drop-item small { color: var(--muted); font-size: 0.76rem; font-weight: 600; }
+      .ig-drop-sep { height: 1px; background: rgba(255,255,255,0.09); margin: 3px 6px; }
+      body.no-add .ig-admin-add-item { display: none !important; }
+
+      /* Sub-tabs bovenaan Community & Winkel modals */
+      .hub-subtabs {
+        display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
+        padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1);
+      }
+      .hub-subtab {
+        padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+        background: rgba(255,255,255,0.05); color: #cbd5e1;
+        font-size: 0.8rem; font-weight: 700; cursor: pointer;
+      }
+      .hub-subtab:hover { border-color: var(--acc); color: #fff; }
+      .hub-subtab.active { background: #fff; color: #050914; border-color: #fff; }
+
+      @media (max-width: 959px) {
+        .header-right { width: auto !important; justify-content: flex-end; }
+        .av-name-txt { display: none !important; }
+      }
+    `;
+    document.head.appendChild(st);
+
+    const hdrLeft = document.querySelector(".header-left");
+    const hdrRight = document.querySelector(".header-right");
+    const notifBtn = document.getElementById("notifBtn");
+    const coinBtn = document.getElementById("coinBtn");
+    const avBtn = document.getElementById("avatarBtn");
+    const lvlChip = document.getElementById("levelChip");
+    const wheelBtn = document.getElementById("wheelBtn");
+
+    // 1. Compacte Admin Pill + Dropdown
+    if (hdrLeft && !document.getElementById("igAdminPillWrap")) {
+      const wrap = document.createElement("div");
+      wrap.id = "igAdminPillWrap";
+      wrap.innerHTML = `<button type="button" id="igAdminPill">👑 Admin ▾</button>`;
+      hdrLeft.appendChild(wrap);
+
+      const am = document.createElement("div");
+      am.id = "igAdminMenu"; am.className = "ig-drop-menu";
+      am.innerHTML = `
+        <button type="button" class="ig-drop-item ig-admin-add-item" id="amAddBtn"><span>➕ Game/App Toevoegen</span></button>
+        <button type="button" class="ig-drop-item" id="amPanelBtn"><span>⚙️ Beheerpaneel</span></button>
+        <div class="ig-drop-sep"></div>
+        <button type="button" class="ig-drop-item" id="amLockBtn" style="color:#fca5a5;"><span>🔒 Klaar (Uitloggen)</span></button>`;
+      document.body.appendChild(am);
+
+      document.getElementById("igAdminPill").onclick = function(e) {
+        e.stopPropagation();
+        toggleDropMenu(am, this, "left");
+      };
+      document.getElementById("amAddBtn").onclick = function() { closeAllDrops(); openPanel("add"); };
+      document.getElementById("amPanelBtn").onclick = function() { closeAllDrops(); openPanel("mensen"); };
+      document.getElementById("amLockBtn").onclick = function() { closeAllDrops(); lockAdmin(); };
+    }
+
+    // 2. Zoek-knop + Community-knop + Volgorde rechts opschonen
+    if (hdrRight) {
+      if (!document.getElementById("igSearchBtn")) {
+        const sb = document.createElement("button");
+        sb.type = "button"; sb.id = "igSearchBtn"; sb.className = "hdr-clean-btn";
+        sb.title = "Snel zoeken ( / of Ctrl+K )"; sb.textContent = "🔍";
+        sb.onclick = function() { if (typeof openPalette === "function") openPalette(); };
+        hdrRight.insertBefore(sb, hdrRight.firstChild);
+      }
+
+      if (!document.getElementById("igCommBtn")) {
+        const cb = document.createElement("button");
+        cb.type = "button"; cb.id = "igCommBtn"; cb.className = "hdr-clean-btn";
+        cb.title = "Community: Hall of Fame, Top 10 & Clans"; cb.textContent = "🏆";
+        cb.onclick = function() { if (typeof openHallOfFame === "function") openHallOfFame(); };
+        if (notifBtn) hdrRight.insertBefore(cb, notifBtn);
+        else hdrRight.appendChild(cb);
+      }
+
+      if (coinBtn && !coinBtn.querySelector(".coin-wheel-dot")) {
+        const dot = document.createElement("span");
+        dot.className = "coin-wheel-dot";
+        dot.title = "Dagelijks Rad is klaar!";
+        coinBtn.appendChild(dot);
+      }
+      if (notifBtn) hdrRight.appendChild(notifBtn);
+      if (coinBtn) hdrRight.appendChild(coinBtn);
+      if (avBtn) hdrRight.appendChild(avBtn);
+    }
+
+    // 3. Level-badge in de Avatar-pill + Player Dropdown Menu
+    let pm = null;
+    if (avBtn) {
+      avBtn.removeAttribute("onclick");
+      const lvlBadge = document.createElement("span");
+      lvlBadge.id = "hdrLvlBadge"; lvlBadge.className = "hdr-lvl-tag";
+      lvlBadge.textContent = (lvlChip && lvlChip.textContent.trim()) || "⚡ 1";
+      avBtn.appendChild(lvlBadge);
+
+      if (lvlChip) {
+        new MutationObserver(function() {
+          lvlBadge.textContent = lvlChip.textContent.trim() || "⚡ 1";
+        }).observe(lvlChip, { childList: true, characterData: true, subtree: true });
+      }
+
+      pm = document.createElement("div");
+      pm.id = "igPlayerMenu"; pm.className = "ig-drop-menu";
+      document.body.appendChild(pm);
+
+      function renderPlayerMenu() {
+        const lang = localStorage.getItem("irfanhub_lang_v1") === "en" ? "🇬🇧 EN" : "🇳🇱 NL";
+        const lofiOn = document.getElementById("lofiToggleBtn")?.classList.contains("playing");
+        const lvlTxt = (lvlChip && lvlChip.textContent.trim()) || "⚡ 1";
+        pm.innerHTML = `
+          <button type="button" class="ig-drop-item" id="pmLevelBtn"><span>⚡ Level &amp; Badges</span><small>${lvlTxt}</small></button>
+          <button type="button" class="ig-drop-item" id="pmAvBtn"><span>👤 Profiel &amp; Avatar</span></button>
+          <button type="button" class="ig-drop-item" id="pmPetBtn"><span>🐾 Hub Huisdier</span></button>
+          <div class="ig-drop-sep"></div>
+          <button type="button" class="ig-drop-item" id="pmThemeBtn"><span>🎨 Design &amp; Cursors</span></button>
+          <button type="button" class="ig-drop-item" id="pmLofiBtn"><span>🎧 Lo-Fi Muziek</span><small>${lofiOn ? "Speelt 🎵" : "Uit"}</small></button>
+          <button type="button" class="ig-drop-item" id="pmLangBtn"><span>🌐 Taal wisselen</span><small>${lang}</small></button>`;
+        document.getElementById("pmLevelBtn").onclick = function() { closeAllDrops(); openLevelCard(); };
+        document.getElementById("pmAvBtn").onclick = function() { closeAllDrops(); openAvatarModal(); };
+        document.getElementById("pmPetBtn").onclick = function() { closeAllDrops(); document.getElementById("petBtn")?.click(); };
+        document.getElementById("pmThemeBtn").onclick = function() { closeAllDrops(); openThemeModal(); };
+        document.getElementById("pmLofiBtn").onclick = function() { closeAllDrops(); toggleLofiBar(); };
+        document.getElementById("pmLangBtn").onclick = function() { toggleHubLang(); renderPlayerMenu(); };
+      }
+
+      avBtn.onclick = function(e) {
+        e.stopPropagation();
+        renderPlayerMenu();
+        toggleDropMenu(pm, this, "right");
+      };
+    }
+
+    function closeAllDrops() {
+      document.querySelectorAll(".ig-drop-menu").forEach(function(m) { m.classList.remove("open"); });
+    }
+    function toggleDropMenu(menu, anchor, align) {
+      const wasOpen = menu.classList.contains("open");
+      closeAllDrops();
+      if (wasOpen) return;
+      const r = anchor.getBoundingClientRect();
+      menu.style.top = (r.bottom + 8) + "px";
+      if (align === "right") { menu.style.right = Math.max(12, window.innerWidth - r.right) + "px"; menu.style.left = "auto"; }
+      else { menu.style.left = Math.max(12, r.left) + "px"; menu.style.right = "auto"; }
+      menu.classList.add("open");
+    }
+    document.addEventListener("click", function(e) {
+      if (!e.target.closest(".ig-drop-menu")) closeAllDrops();
+    });
+
+    // Groene stip op 🪙 spiegelen vanaf #wheelBtn
+    function syncWheelDot() {
+      if (coinBtn && wheelBtn) coinBtn.classList.toggle("wheel-ready", wheelBtn.classList.contains("ready"));
+    }
+    if (wheelBtn) {
+      new MutationObserver(syncWheelDot).observe(wheelBtn, { attributes: true, attributeFilter: ["class"] });
+      syncWheelDot();
+    }
+
+    // Respecteer admin-instelling "Zoekbalk zichtbaar"
+    const _origSearchVis = window.applySearchVisible;
+    window.applySearchVisible = function() {
+      if (_origSearchVis) _origSearchVis.apply(this, arguments);
+      const sb = document.getElementById("igSearchBtn");
+      if (sb) sb.style.display = localStorage.getItem("irfanhub_search_visible_v1") === "0" ? "none" : "inline-flex";
+    };
+    window.applySearchVisible();
+
+    // 4. Voeg Sub-Tabs toe in 🏆 Community (Hall of Fame | Top 10 | Clans)
+    function addSubTabs(modalId, activeKey, tabs, openFns) {
+      const dlg = document.querySelector("#" + modalId + " .dialog");
+      if (!dlg) return;
+      let bar = dlg.querySelector(".hub-subtabs");
+      if (!bar) {
+        bar = document.createElement("div");
+        bar.className = "hub-subtabs";
+        dlg.insertBefore(bar, dlg.children[1] || null);
+      }
+      bar.innerHTML = tabs.map(function(t) {
+        return `<button type="button" class="hub-subtab ${t[0] === activeKey ? "active" : ""}" data-st="${t[0]}">${t[1]}</button>`;
+      }).join("");
+      bar.querySelectorAll("[data-st]").forEach(function(b) {
+        b.onclick = function() {
+          const k = b.dataset.st;
+          if (k === activeKey) return;
+          document.getElementById(modalId)?.classList.remove("open");
+          openFns[k]();
+        };
+      });
+    }
+
+    const COMM_TABS = [["hof", "🏛️ Hall of Fame"], ["top", "📊 Top 10 Games"], ["clan", "🛡️ Clans"]];
+    const COMM_FNS = {
+      hof:  function() { window.openHallOfFame && window.openHallOfFame(); },
+      top:  function() { window.openTopChartModal && window.openTopChartModal(); },
+      clan: function() { window.openClanModal && window.openClanModal(); }
+    };
+    [["openHallOfFame", "hofModal", "hof"], ["openTopChartModal", "topChartModal", "top"], ["openClanModal", "clanModal", "clan"]].forEach(function(cfg) {
+      const orig = window[cfg[0]];
+      if (typeof orig === "function") {
+        window[cfg[0]] = function() {
+          orig.apply(this, arguments);
+          addSubTabs(cfg[1], cfg[2], COMM_TABS, COMM_FNS);
+        };
+      }
+    });
+
+    // 5. Voeg Sub-Tabs toe in 🪙 Winkel & Beloningen (Winkel | Rad | Krasloten | Code)
+    const REWARD_TABS = [["shop", "🛍️ Winkel"], ["wheel", "🎡 Dagelijks Rad"], ["scratch", "🎟️ Krasloten"], ["redeem", "🎁 Code"]];
+    const REWARD_FNS = {
+      shop:    function() { window.openShopModal && window.openShopModal(); },
+      wheel:   function() { window.openWheelModal && window.openWheelModal(); },
+      scratch: function() { window.openScratchModal && window.openScratchModal(); },
+      redeem:  function() { window.openRedeemModal && window.openRedeemModal(); }
+    };
+    [["openShopModal", "shopModal", "shop"], ["openWheelModal", "wheelModal", "wheel"], ["openScratchModal", "scratchModal", "scratch"], ["openRedeemModal", "redeemModal", "redeem"]].forEach(function(cfg) {
+      const orig = window[cfg[0]];
+      if (typeof orig === "function") {
+        window[cfg[0]] = function() {
+          orig.apply(this, arguments);
+          addSubTabs(cfg[1], cfg[2], REWARD_TABS, REWARD_FNS);
+        };
+      }
+    });
+  } catch (err) {
+    console.error("Clean Header fout:", err);
+  }
+})();
+</script>
   </body>
   </html>
