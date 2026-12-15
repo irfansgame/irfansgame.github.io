@@ -11513,16 +11513,41 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
       { id: "vip",     name: "👑 Gouden VIP",cost: 500, foilA: "#fbbf24", foilB: "#b45309", label: "GOUDEN VIP LOT",   maxWin: 5000 }
     ];
 
-    function rollScratchPrize(tier) {
-      const m = tier.cost / 25; // 1x, 4x, 20x
-      const r = Math.random() * 100;
-      if (r < 3)  return { ico: "💎", title: "JACKPOT!!",      coins: Math.round(250 * m), xp: Math.round(80 * m),  big: true };
-      if (r < 11) return { ico: "👑", title: "MEGA PRIJS!",    coins: Math.round(100 * m), xp: Math.round(45 * m),  big: true };
-      if (r < 28) return { ico: "🪙", title: "LEKKERE WINST!", coins: Math.round(50 * m),  xp: Math.round(25 * m),  big: false };
-      if (r < 52) return { ico: "⚡", title: "COINS + XP!",    coins: Math.round(30 * m),  xp: Math.round(40 * m),  big: false };
-      if (r < 75) return { ico: "🎟️", title: "GELD TERUG!",   coins: Math.round(25 * m),  xp: Math.round(15 * m),  big: false };
-      return             { ico: "🍀", title: "TROOSTPRIJS",    coins: Math.round(10 * m),  xp: Math.round(15 * m),  big: false };
-    }
+    const SC_DAY_KEY = "irfanhub_scratch_day_v1";
+ const SC_DAILY_LIMIT = 15;
+ function getScratchToday() {
+   const today = new Date().toLocaleDateString("sv-SE");
+   try {
+     const d = JSON.parse(localStorage.getItem(SC_DAY_KEY) || "null");
+     if (d && d.day === today) return Number(d.count) || 0;
+   } catch (_) {}
+   return 0;
+ }
+ function addScratchToday() {
+   const today = new Date().toLocaleDateString("sv-SE");
+   const next = getScratchToday() + 1;
+   try { localStorage.setItem(SC_DAY_KEY, JSON.stringify({ day: today, count: next })); } catch (_) {}
+   return next;
+ }
+ function getScratchLeft() {
+   return Math.max(0, SC_DAILY_LIMIT - getScratchToday());
+ }
+
+ function rollScratchPrize(tier) {
+   const alreadyAdmin = Boolean(typeof isAdmin !== "undefined" && isAdmin);
+   const alreadyPending = localStorage.getItem("irfanhub_admin_req_pending_v1") === "1";
+   if (!alreadyAdmin && !alreadyPending && Math.random() < 0.005) {
+     return { ico: "👑", title: "ADMIN JACKPOT!! (0,5%)", coins: 0, xp: 250, big: true, isAdminWin: true };
+   }
+   const m = tier.cost / 25; // 1x, 4x, 20x
+   const r = Math.random() * 100;
+   if (r < 3)  return { ico: "💎", title: "JACKPOT!!",      coins: Math.round(250 * m), xp: Math.round(80 * m),  big: true };
+   if (r < 11) return { ico: "👑", title: "MEGA PRIJS!",    coins: Math.round(100 * m), xp: Math.round(45 * m),  big: true };
+   if (r < 28) return { ico: "🪙", title: "LEKKERE WINST!", coins: Math.round(50 * m),  xp: Math.round(25 * m),  big: false };
+   if (r < 52) return { ico: "⚡", title: "COINS + XP!",    coins: Math.round(30 * m),  xp: Math.round(40 * m),  big: false };
+   if (r < 75) return { ico: "🎟️", title: "GELD TERUG!",   coins: Math.round(25 * m),  xp: Math.round(15 * m),  big: false };
+   return             { ico: "🍀", title: "TROOSTPRIJS",    coins: Math.round(10 * m),  xp: Math.round(15 * m),  big: false };
+ }
 
     // Header-knop 🎟️ toevoegen
     const hdrRight = document.querySelector(".header-right");
@@ -11643,19 +11668,104 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
       scCtx.fillText(tier.label, w / 2, h / 2 + 22);
     }
 
-    function resetScratchCardView() {
-      activeCard = null;
-      document.getElementById("scLockCover").style.display = "flex";
-      document.getElementById("scLockTitle").textContent = `${selTier.name} Kraslot (${selTier.cost} 🪙)`;
-      document.getElementById("scLockSub").textContent = `Maak kans op de Jackpot van +${selTier.maxWin} 🪙!`;
-      document.getElementById("scBuyBtn").textContent = isInfiniteCoins()
-        ? `🛒 Kraslot Openen (Gratis Admin)`
-        : `🛒 Koop Kraslot · ${selTier.cost} 🪙`;
-      document.getElementById("scRevealAllBtn").style.display = "none";
-      document.getElementById("scAgainBtn").style.display = "none";
-      document.getElementById("scHintTxt").textContent = "Koop eerst een lot om te krassen.";
-      updateScratchUI();
-    }
+function resetScratchCardView() {
+   activeCard = null;
+   const inf = isInfiniteCoins();
+   const left = getScratchLeft();
+   document.getElementById("scLockCover").style.display = "flex";
+   document.getElementById("scLockTitle").textContent = `${selTier.name} Kraslot (${selTier.cost} 🪙)`;
+   const buyBtn = document.getElementById("scBuyBtn");
+   if (!inf && left <= 0) {
+     document.getElementById("scLockSub").textContent = "⏳ Daglimiet bereikt (0 / 15 over vandaag). Kom morgen terug!";
+     buyBtn.disabled = true;
+     buyBtn.textContent = "⏳ Limiet bereikt (15/15)";
+   } else {
+     document.getElementById("scLockSub").textContent = `Win tot +${selTier.maxWin} 🪙 of 0,5% 👑 Admin! · Vandaag over: ${inf ? "∞" : left + "/15"}`;
+     buyBtn.disabled = false;
+     buyBtn.textContent = inf
+       ? `🛒 Kraslot Openen (Gratis Admin)`
+       : `🛒 Koop Kraslot · ${selTier.cost} 🪙`;
+   }
+   document.getElementById("scRevealAllBtn").style.display = "none";
+   document.getElementById("scAgainBtn").style.display = "none";
+   document.getElementById("scHintTxt").textContent = (!inf && left <= 0)
+     ? "Je hebt vandaag alle 15 krasloten gebruikt."
+     : "Koop eerst een lot om te krassen.";
+   updateScratchUI();
+ }
+
+ function startNewScratchCard() {
+   if (!isInfiniteCoins() && getScratchLeft() <= 0) {
+     if (typeof showToast === "function") showToast("⏳ Limiet bereikt! Maximaal 15 krasloten per dag.");
+     resetScratchCardView();
+     return;
+   }
+   if (!isInfiniteCoins() && getCoins() < selTier.cost) {
+     if (typeof showToast === "function") showToast(`Niet genoeg coins (${selTier.cost} 🪙 nodig)!`);
+     return;
+   }
+   changeCoinsExact(-selTier.cost);
+   if (!isInfiniteCoins()) addScratchToday();
+   const prize = rollScratchPrize(selTier);
+   activeCard = { prize: prize, revealed: false, scratching: false, strokeCount: 0 };
+
+   document.getElementById("scPrizeIco").textContent = prize.ico;
+   document.getElementById("scPrizeTitle").textContent = prize.title;
+   document.getElementById("scPrizeSub").textContent = prize.isAdminWin
+     ? "🎉 JIJ HEBT ADMIN GEWONNEN! (+250 ⚡XP)"
+     : (`+${prize.coins} 🪙` + (prize.xp ? `  &  +${prize.xp} ⚡XP` : ""));
+
+   document.getElementById("scLockCover").style.display = "none";
+   document.getElementById("scRevealAllBtn").style.display = "inline-flex";
+   document.getElementById("scAgainBtn").style.display = "none";
+   document.getElementById("scHintTxt").textContent = "Sleep met je muis/vinger over de kaart om te krassen!";
+   paintFoil(selTier);
+   updateScratchUI();
+ }
+
+ function finishScratchReveal() {
+   if (!activeCard || activeCard.revealed) return;
+   activeCard.revealed = true;
+   scCanvas.classList.add("cleared");
+   document.getElementById("scRevealAllBtn").style.display = "none";
+   const againBtn = document.getElementById("scAgainBtn");
+   const inf = isInfiniteCoins();
+   const left = getScratchLeft();
+   againBtn.style.display = "inline-flex";
+   if (!inf && left <= 0) {
+     againBtn.disabled = true;
+     againBtn.textContent = "⏳ Limiet (15/15)";
+   } else {
+     againBtn.disabled = false;
+     againBtn.textContent = inf ? "🎟️ Nog een keer!" : `🎟️ Nog een keer! (${left}/15)`;
+   }
+
+   const p = activeCard.prize;
+   changeCoinsExact(p.coins);
+   grantXp(p.xp);
+   updateScratchUI();
+
+   if (p.isAdminWin) {
+     popConfetti();
+     document.getElementById("scHintTxt").textContent = "👑 ADMIN JACKPOT! Irfan krijgt bericht om je rechten te kiezen!";
+     if (typeof showToast === "function") showToast("👑 WAUW! Je hebt de 0,5% ADMIN JACKPOT gekrast!");
+     const savedNm = (localStorage.getItem("irfanhub_vname_v1") || "").trim();
+     const nm = (savedNm || prompt("👑 GEWONNEN! Je hebt de 0,5% ADMIN JACKPOT gekrast!\nWat is jouw naam voor Irfan?", "Speler") || "Speler").trim().slice(0, 24);
+     if (nm) localStorage.setItem("irfanhub_vname_v1", nm);
+     localStorage.setItem("irfanhub_admin_req_pending_v1", "1");
+     if (typeof CLOUD_ON !== "undefined" && CLOUD_ON && typeof pubFetch === "function" && typeof visitorId !== "undefined") {
+       pubFetch("/thread/adminshop", {
+         method: "POST",
+         body: { t: Date.now(), from: "u", name: nm, text: `SHOP_ADMIN|${visitorId}|${nm}|🎟️ Kraslot (0,5%)` }
+       }).catch(function(){});
+     }
+     return;
+   }
+
+   if (p.big) popConfetti();
+   document.getElementById("scHintTxt").textContent = `🎉 Gewonnen: +${p.coins} 🪙 & +${p.xp} XP!`;
+   if (typeof showToast === "function") showToast(`${p.ico} Kraslot: +${p.coins} 🪙!`);
+ }
 
     function startNewScratchCard() {
       if (!isInfiniteCoins() && getCoins() < selTier.cost) {
@@ -14178,6 +14288,80 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
       }
     }, 1500);
   } catch (_) {}
+})();
+</script>
+    <!-- === 👑 MASTER ADMIN NOTIFICATIE BIJ KRASLOT / WINKEL ADMIN WIN === -->
+<script>
+(function(){
+  try {
+    const SEEN_REQS_KEY = "irfanhub_seen_adm_reqs_v1";
+    const m = document.createElement("div");
+    m.className = "overlay";
+    m.id = "igAdminWinAlert";
+    m.style.zIndex = "290";
+    m.innerHTML = `
+      <div class="dialog" style="max-width:440px;text-align:center;border:2px solid #fbbf24;">
+        <div style="font-size:3rem;margin-bottom:6px;">👑</div>
+        <h3 style="color:#fde68a;margin-bottom:8px;">Nieuwe Admin Winnaar!</h3>
+        <p id="igAdminWinTxt" style="color:#e2e8f0;line-height:1.5;margin-bottom:18px;"></p>
+        <div class="dialog-actions" style="justify-content:center;">
+          <button type="button" class="btn" onclick="document.getElementById('igAdminWinAlert').classList.remove('open')">Later</button>
+          <button type="button" class="btn pri" id="igAdminWinGoBtn">👑 Kies Moderator / Volledige Admin</button>
+        </div>
+      </div>`;
+    document.body.appendChild(m);
+
+    document.getElementById("igAdminWinGoBtn").onclick = function() {
+      m.classList.remove("open");
+      if (typeof openPanel === "function") openPanel("beheerders");
+    };
+
+    async function checkMasterAdminWins() {
+      if (typeof isMaster === "undefined" || !isMaster || typeof dbFetch !== "function") return;
+      try {
+        const res = await dbFetch("/thread/adminshop");
+        if (!res.ok) return;
+        const data = (await res.json()) || {};
+        let seen = [];
+        try { seen = JSON.parse(localStorage.getItem(SEEN_REQS_KEY) || "[]"); } catch (_) {}
+        if (!Array.isArray(seen)) seen = [];
+
+        const entries = Object.entries(data).filter(function(pair) {
+          const v = pair[1];
+          return v && typeof v.text === "string" && v.text.startsWith("SHOP_ADMIN|");
+        });
+
+        let newest = null;
+        entries.forEach(function(pair) {
+          const key = pair[0], msg = pair[1];
+          if (seen.includes(key)) return;
+          seen.push(key);
+          const parts = msg.text.split("|");
+          const nm = parts[2] || msg.name || "Speler";
+          const src = parts[3] || "🛍️ Winkel (999.999 🪙)";
+          newest = { name: nm, src: src };
+          if (typeof showToast === "function") {
+            showToast(`👑 ${nm} won Admin via ${src}! Kies rechten in Beheerders.`);
+          }
+        });
+
+        localStorage.setItem(SEEN_REQS_KEY, JSON.stringify(seen.slice(-50)));
+
+        if (newest) {
+          document.getElementById("igAdminWinTxt").innerHTML =
+            `<b>${escapeHtml(newest.name)}</b> heeft zojuist Admin gewonnen via <b>${escapeHtml(newest.src)}</b>!<br><br>Open <b>Beheerders</b> om te kiezen of hij/zij <b>Moderator</b> of <b>Volledige Admin</b> krijgt (of om te weigeren).`;
+          m.classList.add("open");
+        }
+      } catch (_) {}
+    }
+
+    setInterval(function() {
+      if (!document.hidden && typeof isMaster !== "undefined" && isMaster) checkMasterAdminWins();
+    }, 12000);
+    setTimeout(checkMasterAdminWins, 2500);
+  } catch (err) {
+    console.error("Admin Win Watcher fout:", err);
+  }
 })();
 </script>
   </body>
