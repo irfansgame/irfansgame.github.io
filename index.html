@@ -14729,6 +14729,719 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
   }
 })();
 </script>
-  
+  <!-- === 🎖️ ROBLOX RIVALS-STYLE 25-TIER SEASON PASS === -->
+<script>
+(function(){
+  try {
+    const PASS_KEY = "irfanhub_season_pass_v1";
+    const XP_PER_TIER = 100;
+    const VIP_PRICE = 1000000;
+
+    // 25 Tiers: [Free Reward, VIP Reward]
+    const PASS_TIERS = [
+      { f: { t:"coins", v:50,    ico:"🪙", n:"+50 Coins" },                 p: { t:"coins",  v:10000,  ico:"🪙", n:"+10.000 Coins" } },
+      { f: { t:"xp",    v:50,    ico:"⚡", n:"+50 XP" },                    p: { t:"coins",  v:15000,  ico:"🪙", n:"+15.000 Coins" } },
+      { f: { t:"coins", v:75,    ico:"🪙", n:"+75 Coins" },                 p: { t:"petxp",  v:100,    ico:"🐾", n:"+100 Pet XP" } },
+      { f: { t:"coins", v:100,   ico:"🪙", n:"+100 Coins" },                p: { t:"boost",  v:30,     ico:"⚡", n:"30m 2x Coins" } },
+      { f: { t:"hat",   v:"🧢",  ico:"🧢", n:"Pass Cap (Pet)" },            p: { t:"coins",  v:25000,  ico:"🪙", n:"+25.000 Coins" } },
+      { f: { t:"xp",    v:100,   ico:"⚡", n:"+100 XP" },                   p: { t:"cursor", v:"pc_crown", ico:"👑", n:"Crown Cursor" } },
+      { f: { t:"coins", v:150,   ico:"🪙", n:"+150 Coins" },                p: { t:"coins",  v:30000,  ico:"🪙", n:"+30.000 Coins" } },
+      { f: { t:"petxp", v:50,    ico:"🐾", n:"+50 Pet XP" },                p: { t:"crate",  v:2,      ico:"🎁", n:"VIP Crate" } },
+      { f: { t:"coins", v:200,   ico:"🪙", n:"+200 Coins" },                p: { t:"ring",   v:"pr_diamond", ico:"🌟", n:"VIP Diamond Ring" } },
+      { f: { t:"title", v:"🎟️ Pass Grinder", ico:"🏷️", n:"Pass Grinder Titel" }, p: { t:"coins", v:40000, ico:"🪙", n:"+40.000 Coins" } },
+      { f: { t:"coins", v:250,   ico:"🪙", n:"+250 Coins" },                p: { t:"xp",     v:500,    ico:"⚡", n:"+500 XP" } },
+      { f: { t:"xp",    v:150,   ico:"⚡", n:"+150 XP" },                   p: { t:"pet",    v:"🐉",   ico:"🐉", n:"Golden Dragon Pet" } },
+      { f: { t:"coins", v:300,   ico:"🪙", n:"+300 Coins" },                p: { t:"coins",  v:50000,  ico:"🪙", n:"+50.000 Coins" } },
+      { f: { t:"crate", v:1,     ico:"🎁", n:"Mystery Crate" },             p: { t:"chat",   v:"pcs_vip", ico:"💬", n:"VIP Gold Chat" } },
+      { f: { t:"cursor",v:"pc_neon", ico:"🔵", n:"Pass Neon Cursor" },      p: { t:"coins",  v:60000,  ico:"🪙", n:"+60.000 Coins" } },
+      { f: { t:"coins", v:400,   ico:"🪙", n:"+400 Coins" },                p: { t:"cursor", v:"pc_dragon", ico:"🐉", n:"Dragon Cursor" } },
+      { f: { t:"xp",    v:250,   ico:"⚡", n:"+250 XP" },                   p: { t:"boost",  v:60,     ico:"⚡", n:"60m 2x Coins" } },
+      { f: { t:"coins", v:500,   ico:"🪙", n:"+500 Coins" },                p: { t:"bg",     v:"pbg_galaxy", ico:"🖼️", n:"VIP Galaxy BG" } },
+      { f: { t:"petxp", v:100,   ico:"🐾", n:"+100 Pet XP" },               p: { t:"coins",  v:75000,  ico:"🪙", n:"+75.000 Coins" } },
+      { f: { t:"chat",  v:"pcs_sky", ico:"💬", n:"Sky Blue Chat" },         p: { t:"crate",  v:3,      ico:"🎁", n:"Mega VIP Crate" } },
+      { f: { t:"coins", v:750,   ico:"🪙", n:"+750 Coins" },                p: { t:"coins",  v:100000, ico:"🪙", n:"+100.000 Coins" } },
+      { f: { t:"xp",    v:400,   ico:"⚡", n:"+400 XP" },                   p: { t:"xp",     v:1000,   ico:"⚡", n:"+1.000 XP" } },
+      { f: { t:"coins", v:1000,  ico:"🪙", n:"+1.000 Coins" },              p: { t:"coins",  v:125000, ico:"🪙", n:"+125.000 Coins" } },
+      { f: { t:"crate", v:1,     ico:"🎁", n:"Super Crate" },               p: { t:"ring",   v:"pr_celestial", ico:"🌈", n:"Celestial Aura" } },
+      { f: { t:"finale_f", v:2500, ico:"🔥", n:"+2.500 🪙 + Survivor" },    p: { t:"finale_p", v:250000, ico:"👑", n:"Katana + 250k + Champ" } }
+    ];
+
+    const PASS_CURSORS = {
+      pc_neon:   { name: "🔵 Pass Neon Cursor",   trail: "#38bdf8", svg: `<svg width="28" height="28" viewBox="0 0 28 28"><path d="M3 2 L23 12 L14 15 L10 24 Z" fill="#38bdf8" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>` },
+      pc_crown:  { name: "👑 Golden Crown Cursor",trail: "#fbbf24", svg: `<svg width="30" height="30" viewBox="0 0 28 28"><path d="M3 2 L24 11 L14 15 L10 25 Z" fill="#fbbf24" stroke="#fef08a" stroke-width="2" stroke-linejoin="round"/></svg>` },
+      pc_dragon: { name: "🐉 Dragon Flame Cursor",trail: "#f97316", svg: `<svg width="30" height="30" viewBox="0 0 28 28"><path d="M3 2 L24 10 L15 14 L11 25 Z" fill="#ef4444" stroke="#fde047" stroke-width="2" stroke-linejoin="round"/></svg>` },
+      pc_katana: { name: "⚔️ RIVALS RGB Katana", trail: "rgb",     svg: `<svg width="32" height="32" viewBox="0 0 32 32"><defs><linearGradient id="pKatG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f43f5e"/><stop offset="50%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#fbbf24"/></linearGradient></defs><path d="M2 2 L21 15 L19 17 L3 4 Z" fill="url(#pKatG)" stroke="#fff" stroke-width="1.5"/><path d="M16 18 L21 13 M19 16 L26 23" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>` }
+    };
+
+    function todayKey() { return new Date().toLocaleDateString("sv-SE"); }
+
+    let ps = readJson(PASS_KEY, null);
+    if (!ps || typeof ps !== "object") {
+      ps = { xp: 0, vip: false, claimedF: [], claimedP: [], ownedCos: [], eqTitle: "", eqRing: "", eqCursor: "", eqChat: "", eqBg: false, qDay: "", qPlay: 0, qScratch: 0, qWheel: 0, qDone: [] };
+    }
+    if (!Array.isArray(ps.claimedF)) ps.claimedF = [];
+    if (!Array.isArray(ps.claimedP)) ps.claimedP = [];
+    if (!Array.isArray(ps.ownedCos)) ps.ownedCos = [];
+    if (!Array.isArray(ps.qDone)) ps.qDone = [];
+
+    function resetQuestsIfNewDay() {
+      const t = todayKey();
+      if (ps.qDay !== t) {
+        ps.qDay = t; ps.qPlay = 0; ps.qScratch = 0; ps.qWheel = 0; ps.qDone = [];
+        savePass();
+      }
+    }
+    function savePass() {
+      try { localStorage.setItem(PASS_KEY, JSON.stringify(ps)); } catch (_) {}
+      updatePassBadges();
+    }
+    function getPassTier() {
+      return Math.min(25, Math.floor((Number(ps.xp) || 0) / XP_PER_TIER));
+    }
+
+    let pass2xUntil = Number(localStorage.getItem("irfanhub_pass2x_v1") || 0);
+
+    // ---- CSS ----
+    const st = document.createElement("style");
+    st.textContent = `
+      #passModal { z-index: 120; }
+      .pass-hero-btn {
+        height: 50px; padding: 0 20px; border-radius: 999px; cursor: pointer;
+        border: 1.5px solid rgba(251, 191, 36, 0.55);
+        background: linear-gradient(135deg, rgba(251,191,36,0.22), rgba(168,85,247,0.22));
+        color: #fef3c7; font-weight: 800; font-size: 0.92rem;
+        display: inline-flex; align-items: center; gap: 7px;
+        transition: transform 0.16s, border-color 0.16s;
+      }
+      .pass-hero-btn:hover { transform: translateY(-2px); border-color: #fbbf24; }
+      .pass-top-card {
+        display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+        padding: 14px 16px; border-radius: 18px; margin-bottom: 12px;
+        background: linear-gradient(135deg, rgba(251,191,36,0.14), rgba(31,111,229,0.14));
+        border: 1px solid rgba(251,191,36,0.35);
+      }
+      .pass-prog-bar {
+        height: 10px; border-radius: 999px; background: rgba(255,255,255,0.12);
+        overflow: hidden; margin-top: 6px; min-width: 190px;
+      }
+      .pass-prog-bar > i {
+        display: block; height: 100%; border-radius: 999px;
+        background: linear-gradient(90deg, #fbbf24, #ec4899); transition: width 0.35s;
+      }
+      .pass-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+      .pass-tab {
+        padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border);
+        background: rgba(255,255,255,0.05); color: var(--muted); font-size: 0.82rem; font-weight: 700; cursor: pointer;
+      }
+      .pass-tab.active { background: #fff; color: #050914; border-color: #fff; }
+
+      /* RIVALS 2-Track Horizontal Scroll */
+      .pass-scroll {
+        overflow-x: auto; padding-bottom: 10px;
+        scrollbar-width: thin; scrollbar-color: rgba(251,191,36,0.5) transparent;
+      }
+      .pass-tracks { display: flex; gap: 10px; width: max-content; }
+      .pass-col {
+        width: 136px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px;
+      }
+      .pass-card {
+        position: relative; padding: 11px 9px; border-radius: 16px; text-align: center;
+        border: 1.5px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04);
+        display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 128px;
+      }
+      .pass-card.vip {
+        border-color: rgba(251,191,36,0.42);
+        background: linear-gradient(180deg, rgba(251,191,36,0.13), rgba(168,85,247,0.1));
+      }
+      .pass-card.free {
+        border-color: rgba(56,189,248,0.32);
+        background: linear-gradient(180deg, rgba(56,189,248,0.10), rgba(15,23,42,0.4));
+      }
+      .pass-card.claimed { opacity: 0.58; }
+      .pass-card.ready { box-shadow: 0 0 18px rgba(52,211,153,0.45); border-color: #34d399; }
+      .pass-card .p-tag {
+        font-size: 0.65rem; font-weight: 900; letter-spacing: 0.05em; padding: 2px 7px; border-radius: 999px;
+      }
+      .pass-card.vip .p-tag { background: rgba(251,191,36,0.22); color: #fde68a; }
+      .pass-card.free .p-tag { background: rgba(56,189,248,0.2); color: #bae6fd; }
+      .pass-card .p-ico { font-size: 1.8rem; line-height: 1.1; }
+      .pass-card .p-name { font-size: 0.76rem; font-weight: 700; color: #f1f5f9; line-height: 1.2; flex: 1; display: flex; align-items: center; }
+      .pass-tier-mid {
+        text-align: center; padding: 4px 0; border-radius: 999px; font-size: 0.76rem; font-weight: 900;
+        background: rgba(255,255,255,0.06); color: var(--muted); border: 1px solid rgba(255,255,255,0.1);
+      }
+      .pass-tier-mid.unlocked { background: var(--acc); color: #fff; border-color: transparent; }
+
+      /* Exclusive Pass Rings & Chat Styles */
+      .av-ring-pr_diamond { border-color: #38bdf8 !important; box-shadow: 0 0 16px #38bdf8, 0 0 28px #fff !important; animation: pulseIce 1.8s infinite; }
+      .av-ring-pr_celestial { border-color: #fbbf24 !important; box-shadow: 0 0 18px #fbbf24, 0 0 32px #ec4899 !important; animation: ringSpin 3.5s linear infinite; }
+      .pcs-sky small { color: #38bdf8 !important; opacity: 1 !important; font-weight: 800; }
+      .pcs-vip small { background: linear-gradient(90deg,#fbbf24,#ec4899,#a855f7); -webkit-background-clip: text; background-clip: text; color: transparent !important; opacity: 1 !important; font-weight: 900; }
+      .pcs-vip { border: 1.5px solid rgba(251,191,36,0.6) !important; box-shadow: 0 0 16px rgba(251,191,36,0.35); }
+
+      /* Pass Cursor */
+      body.pass-cursor-on, body.pass-cursor-on * { cursor: none !important; }
+      body.pass-cursor-on #igCustomCursor { display: none !important; }
+      #igPassCursor { display: none; position: fixed; left: 0; top: 0; z-index: 999999; pointer-events: none; will-change: transform; }
+      body.pass-cursor-on #igPassCursor { display: block; }
+    `;
+    document.head.appendChild(st);
+
+    // ---- Helpers: Coins, XP, Pet, Cosmetic Application ----
+    function isInfCoins() {
+      return Boolean(typeof isAdmin !== "undefined" && isAdmin && ((typeof isMaster !== "undefined" && isMaster) || typeof AUTH_ON === "undefined" || !AUTH_ON));
+    }
+    function getMyCoins() {
+      try { return Number(JSON.parse(localStorage.getItem("irfanhub_shop_v1") || "{}").coins) || 0; } catch (_) { return 0; }
+    }
+    function addCoins(delta) {
+      if (isInfCoins()) return;
+      if (typeof window.addHubCoins === "function") {
+        window.addHubCoins(delta, true);
+      } else {
+        try {
+          const sd = JSON.parse(localStorage.getItem("irfanhub_shop_v1") || "{}");
+          sd.coins = Math.max(0, (Number(sd.coins) || 50) + Number(delta || 0));
+          localStorage.setItem("irfanhub_shop_v1", JSON.stringify(sd));
+          const c1 = document.getElementById("coinCount"); if (c1 && c1.textContent !== "∞") c1.textContent = sd.coins;
+        } catch (_) {}
+      }
+    }
+    function addPlayerXp(n) {
+      try {
+        const s = JSON.parse(localStorage.getItem("irfanhub_xp_v1") || "{}");
+        s.xp = (Number(s.xp) || 0) + n;
+        localStorage.setItem("irfanhub_xp_v1", JSON.stringify(s));
+        if (typeof updateLevelChip === "function") updateLevelChip();
+      } catch (_) {}
+    }
+    function addPetXpSafe(n) {
+      try {
+        const p = JSON.parse(localStorage.getItem("irfanhub_pet_v1") || "{}");
+        p.xp = (Number(p.xp) || 0) + n;
+        localStorage.setItem("irfanhub_pet_v1", JSON.stringify(p));
+        const lvlEl = document.getElementById("petLvl");
+        if (lvlEl) lvlEl.textContent = "Lv" + (1 + Math.floor(Math.sqrt(p.xp / 30)));
+      } catch (_) {}
+    }
+    function popConfetti() {
+      const c = document.getElementById("confettiCanvas"); if (!c) return;
+      const ctx = c.getContext("2d");
+      c.width = window.innerWidth; c.height = window.innerHeight; c.style.display = "block";
+      const cols = ["#fbbf24", "#ec4899", "#38bdf8", "#34d399", "#ffffff"];
+      const pts = Array.from({ length: 75 }, () => ({
+        x: Math.random() * c.width, y: -20 - Math.random() * 120,
+        vx: (Math.random() - 0.5) * 4.5, vy: 3 + Math.random() * 5,
+        sz: 5 + Math.random() * 6, col: cols[Math.floor(Math.random() * cols.length)], r: Math.random() * 6
+      }));
+      let f = 0;
+      (function step() {
+        ctx.clearRect(0, 0, c.width, c.height);
+        for (const p of pts) {
+          p.x += p.vx; p.y += p.vy; p.r += 0.1;
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+          ctx.fillStyle = p.col; ctx.fillRect(-p.sz / 2, -p.sz / 2, p.sz, p.sz * 0.6); ctx.restore();
+        }
+        if (++f < 120) requestAnimationFrame(step); else c.style.display = "none";
+      })();
+    }
+
+    // ---- Pass Cursor Engine ----
+    const passCurEl = document.createElement("div");
+    passCurEl.id = "igPassCursor";
+    document.body.appendChild(passCurEl);
+    const isTouch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    let pHue = 0, pLastTrail = 0;
+
+    function applyPassCosmetics() {
+      // 1. Rings
+      ["avHdrIco", "avBigPreview"].forEach(id => {
+        const el = document.getElementById(id); if (!el) return;
+        el.classList.remove("av-ring-pr_diamond", "av-ring-pr_celestial");
+        if (ps.eqRing) el.classList.add("av-ring-" + ps.eqRing);
+      });
+      // 2. Title
+      if (ps.eqTitle) {
+        const hdrName = document.getElementById("avHdrName");
+        const namePv = document.getElementById("avNamePreview");
+        if (hdrName) hdrName.textContent = ps.eqTitle;
+        if (namePv) namePv.textContent = (localStorage.getItem("irfanhub_vname_v1") || "Speler") + " · " + ps.eqTitle;
+      }
+      // 3. Cursor
+      const curObj = ps.eqCursor ? PASS_CURSORS[ps.eqCursor] : null;
+      const playerOpen = document.getElementById("player")?.classList.contains("open");
+      document.body.classList.toggle("pass-cursor-on", Boolean(!isTouch && curObj && !playerOpen));
+      if (curObj) passCurEl.innerHTML = `<div style="margin:-3px 0 0 -3px;">${curObj.svg}</div>`;
+      // 4. Galaxy BG
+      if (ps.eqBg) {
+        const glow = document.querySelector(".glow"), bg = document.getElementById("userBgLayer"), dim = document.getElementById("userBgDim");
+        if (glow) glow.style.display = "none";
+        if (dim) dim.style.display = "none";
+        if (bg) {
+          bg.style.display = "block"; bg.style.filter = "none";
+          bg.style.backgroundImage = "radial-gradient(circle at 20% 25%, rgba(251,191,36,0.35), transparent 45%), radial-gradient(circle at 80% 75%, rgba(168,85,247,0.45), transparent 48%), radial-gradient(circle at 50% 50%, rgba(56,189,248,0.28), transparent 55%), linear-gradient(135deg, #090418, #030612)";
+          bg.style.backgroundColor = "#040510";
+        }
+      }
+    }
+
+    window.addEventListener("mousemove", function(e) {
+      if (!document.body.classList.contains("pass-cursor-on")) return;
+      passCurEl.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+      const curObj = ps.eqCursor ? PASS_CURSORS[ps.eqCursor] : null;
+      const now = performance.now();
+      if (curObj && now - pLastTrail > 30) {
+        pLastTrail = now;
+        const d = document.createElement("div");
+        d.className = "cur-trail-dot";
+        d.style.width = "6px"; d.style.height = "6px";
+        d.style.left = (e.clientX + 4) + "px"; d.style.top = (e.clientY + 4) + "px";
+        if (curObj.trail === "rgb") { pHue = (pHue + 30) % 360; d.style.background = `hsl(${pHue},95%,60%)`; }
+        else d.style.background = curObj.trail;
+        document.body.appendChild(d);
+        setTimeout(() => d.remove(), 450);
+      }
+    }, { passive: true });
+
+    const playerEl = document.getElementById("player");
+    if (playerEl) new MutationObserver(applyPassCosmetics).observe(playerEl, { attributes: true, attributeFilter: ["class"] });
+
+    // Chat bubble style hook
+    const chatMsgs = document.getElementById("chatMsgs");
+    if (chatMsgs) {
+      new MutationObserver(function() {
+        if (!ps.eqChat) return;
+        const cls = ps.eqChat === "pcs_vip" ? "pcs-vip" : "pcs-sky";
+        chatMsgs.querySelectorAll(".chat-msg.me").forEach(m => {
+          m.classList.remove("pcs-vip", "pcs-sky");
+          m.classList.add(cls);
+        });
+      }).observe(chatMsgs, { childList: true });
+    }
+
+    // ---- Grant Reward Logic ----
+    function grantReward(r) {
+      if (!r) return;
+      if (r.t === "coins") { addCoins(r.v); }
+      else if (r.t === "xp") { addPlayerXp(r.v); }
+      else if (r.t === "petxp") { addPetXpSafe(r.v); }
+      else if (r.t === "boost") {
+        const key = "irfanhub_2xboost_v1";
+        const cur = Math.max(Date.now(), Number(localStorage.getItem(key) || 0));
+        localStorage.setItem(key, String(cur + r.v * 60000));
+      } else if (r.t === "hat") {
+        const p = JSON.parse(localStorage.getItem("irfanhub_pet_v1") || "{}");
+        p.hat = r.v; p.ownedHats = Array.from(new Set([...(p.ownedHats || []), r.v]));
+        localStorage.setItem("irfanhub_pet_v1", JSON.stringify(p));
+        const ph = document.getElementById("petHat"); if (ph) ph.textContent = r.v;
+      } else if (r.t === "pet") {
+        const p = JSON.parse(localStorage.getItem("irfanhub_pet_v1") || "{}");
+        p.ico = r.v; p.name = "Golden Dragon";
+        localStorage.setItem("irfanhub_pet_v1", JSON.stringify(p));
+        const pi = document.getElementById("petIco"); if (pi) pi.textContent = r.v;
+        const rpg = JSON.parse(localStorage.getItem("irfanhub_pet_rpg_v1") || "{}");
+        rpg.room = Array.from(new Set([...(rpg.room || []), "cup"]));
+        localStorage.setItem("irfanhub_pet_rpg_v1", JSON.stringify(rpg));
+      } else if (r.t === "cursor") {
+        if (!ps.ownedCos.includes("cursor:" + r.v)) ps.ownedCos.push("cursor:" + r.v);
+        ps.eqCursor = r.v;
+      } else if (r.t === "ring") {
+        if (!ps.ownedCos.includes("ring:" + r.v)) ps.ownedCos.push("ring:" + r.v);
+        ps.eqRing = r.v;
+      } else if (r.t === "title") {
+        if (!ps.ownedCos.includes("title:" + r.v)) ps.ownedCos.push("title:" + r.v);
+        ps.eqTitle = r.v;
+      } else if (r.t === "chat") {
+        if (!ps.ownedCos.includes("chat:" + r.v)) ps.ownedCos.push("chat:" + r.v);
+        ps.eqChat = r.v;
+      } else if (r.t === "bg") {
+        if (!ps.ownedCos.includes("bg:pbg_galaxy")) ps.ownedCos.push("bg:pbg_galaxy");
+        ps.eqBg = true;
+      } else if (r.t === "crate") {
+        const mult = r.v || 1;
+        const bonusCoins = (Math.floor(Math.random() * 4) + 1) * 250 * mult;
+        const bonusXp = 100 * mult;
+        addCoins(bonusCoins); addPlayerXp(bonusXp);
+        if (typeof showToast === "function") showToast(`🎁 Crate geopend: +${bonusCoins.toLocaleString("nl-NL")} 🪙 & +${bonusXp} XP!`);
+      } else if (r.t === "finale_f") {
+        addCoins(r.v);
+        if (!ps.ownedCos.includes("title:🔥 Season 1 Survivor")) ps.ownedCos.push("title:🔥 Season 1 Survivor");
+        ps.eqTitle = "🔥 Season 1 Survivor";
+        popConfetti();
+      } else if (r.t === "finale_p") {
+        addCoins(r.v);
+        if (!ps.ownedCos.includes("cursor:pc_katana")) ps.ownedCos.push("cursor:pc_katana");
+        if (!ps.ownedCos.includes("title:👑 RIVALS CHAMPION")) ps.ownedCos.push("title:👑 RIVALS CHAMPION");
+        ps.eqCursor = "pc_katana";
+        ps.eqTitle = "👑 RIVALS CHAMPION";
+        popConfetti();
+      }
+      applyPassCosmetics();
+    }
+
+    // ---- Modal UI ----
+    const pm = document.createElement("div");
+    pm.className = "overlay";
+    pm.id = "passModal";
+    pm.onclick = function(e) { if (e.target === pm) pm.classList.remove("open"); };
+    pm.innerHTML = `
+      <div class="dialog" style="max-width:740px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+          <h3 style="margin:0;">🎖️ IrfanGames Season 1 Pass</h3>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="shop-bal">🪙 <span id="passCoinsVal">50</span></span>
+            <button type="button" class="admin-x" onclick="document.getElementById('passModal').classList.remove('open')">✕</button>
+          </div>
+        </div>
+
+        <div class="pass-top-card" id="passTopCard"></div>
+
+        <div class="pass-tabs" id="passSubTabs">
+          <button type="button" class="pass-tab active" data-pt="tracks">🎖️ Season Pass (25 Tiers)</button>
+          <button type="button" class="pass-tab" data-pt="quests">📋 Dagelijkse Quests</button>
+          <button type="button" class="pass-tab" data-pt="locker">🎒 Mijn Pass Spullen</button>
+        </div>
+
+        <div id="passViewTracks"></div>
+        <div id="passViewQuests" style="display:none;"></div>
+        <div id="passViewLocker" style="display:none;"></div>
+      </div>`;
+    document.body.appendChild(pm);
+
+    let passTab = "tracks";
+    pm.querySelectorAll("#passSubTabs .pass-tab").forEach(b => {
+      b.onclick = function() {
+        passTab = b.dataset.pt;
+        pm.querySelectorAll("#passSubTabs .pass-tab").forEach(x => x.classList.toggle("active", x.dataset.pt === passTab));
+        renderPassModal();
+      };
+    });
+
+    function countClaimable() {
+      const tier = getPassTier();
+      let cnt = 0;
+      for (let i = 1; i <= tier; i++) {
+        if (!ps.claimedF.includes(i)) cnt++;
+        if ((ps.vip || isInfCoins()) && !ps.claimedP.includes(i)) cnt++;
+      }
+      return cnt;
+    }
+
+    function updatePassBadges() {
+      const n = countClaimable();
+      const hb = document.getElementById("heroPassBtn");
+      if (hb) hb.innerHTML = `🎖️ Pass · Lv.${getPassTier()}` + (n > 0 ? ` <span style="background:#22c55e;color:#050914;padding:1px 6px;border-radius:999px;font-size:0.72rem;">${n}</span>` : "");
+    }
+
+    function renderPassModal() {
+      resetQuestsIfNewDay();
+      const inf = isInfCoins();
+      const hasVip = Boolean(ps.vip || inf);
+      const tier = getPassTier();
+      const curXpInTier = (ps.xp || 0) % XP_PER_TIER;
+      const pct = tier >= 25 ? 100 : Math.round((curXpInTier / XP_PER_TIER) * 100);
+      const claimable = countClaimable();
+      const cEl = document.getElementById("passCoinsVal");
+      if (cEl) cEl.textContent = inf ? "∞" : getMyCoins().toLocaleString("nl-NL");
+
+      const top = document.getElementById("passTopCard");
+      const boost2x = Date.now() < pass2xUntil;
+      top.innerHTML = `
+        <div>
+          <div style="font-weight:800;font-size:1.05rem;">
+            Tier ${tier} / 25
+            ${hasVip ? `<span class="chip ok">👑 VIP PASS ACTIEF</span>` : `<span class="chip off">🆓 Gratis Pass</span>`}
+            ${boost2x ? `<span class="chip ok">⚡ 2x Pass XP!</span>` : ""}
+          </div>
+          <div class="pass-prog-bar"><i style="width:${pct}%"></i></div>
+          <small style="color:var(--muted);">${tier >= 25 ? "MAX TIER BEREIKT! 🎉" : `${curXpInTier} / ${XP_PER_TIER} Pass XP naar Tier ${tier + 1}`}</small>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${claimable > 0 ? `<button type="button" class="btn pri" id="passClaimAllBtn">✨ Claim Alles (${claimable})</button>` : ""}
+          ${!hasVip ? `<button type="button" class="btn pri" id="passBuyVipBtn" style="background:linear-gradient(135deg,#f59e0b,#ec4899);border:none;">👑 Koop VIP Pass · 1.000.000 🪙</button>` : ""}
+          ${inf ? `<button type="button" class="btn danger sm" id="passTestResetBtn" title="Alleen Hoofdbeheer test">↺ Reset Test</button>` : ""}
+        </div>`;
+
+      document.getElementById("passClaimAllBtn")?.addEventListener("click", function() {
+        let count = 0;
+        for (let i = 1; i <= tier; i++) {
+          const tObj = PASS_TIERS[i - 1];
+          if (!ps.claimedF.includes(i)) { ps.claimedF.push(i); grantReward(tObj.f); count++; }
+          if (hasVip && !ps.claimedP.includes(i)) { ps.claimedP.push(i); grantReward(tObj.p); count++; }
+        }
+        savePass(); renderPassModal();
+        if (count && typeof showToast === "function") showToast(`🎉 ${count} Pass beloningen geclaimd!`);
+      });
+
+      document.getElementById("passBuyVipBtn")?.addEventListener("click", function() {
+        if (getMyCoins() < VIP_PRICE) {
+          if (typeof showToast === "function") showToast("Je hebt 1.000.000 🪙 nodig voor de VIP Pass!");
+          return;
+        }
+        if (!confirm("Wil je 1.000.000 🪙 betalen om de VIP Pass (Top Track) te ontgrendelen?")) return;
+        addCoins(-VIP_PRICE);
+        ps.vip = true;
+        savePass(); popConfetti(); renderPassModal();
+        if (typeof showToast === "function") showToast("👑 VIP PASS ONTGRENDELD! Claim je beloningen!");
+      });
+
+      document.getElementById("passTestResetBtn")?.addEventListener("click", function() {
+        ps = { xp: 0, vip: false, claimedF: [], claimedP: [], ownedCos: [], eqTitle: "", eqRing: "", eqCursor: "", eqChat: "", eqBg: false, qDay: todayKey(), qPlay: 0, qScratch: 0, qWheel: 0, qDone: [] };
+        savePass(); applyPassCosmetics(); renderPassModal();
+      });
+
+      // Views toggle
+      document.getElementById("passViewTracks").style.display = passTab === "tracks" ? "block" : "none";
+      document.getElementById("passViewQuests").style.display = passTab === "quests" ? "block" : "none";
+      document.getElementById("passViewLocker").style.display = passTab === "locker" ? "block" : "none";
+
+      if (passTab === "tracks") {
+        const box = document.getElementById("passViewTracks");
+        box.innerHTML = `
+          <div class="pass-scroll">
+            <div class="pass-tracks">
+              ${PASS_TIERS.map((row, idx) => {
+                const n = idx + 1;
+                const unlocked = tier >= n;
+                const fClaimed = ps.claimedF.includes(n);
+                const pClaimed = ps.claimedP.includes(n);
+                const fReady = unlocked && !fClaimed;
+                const pReady = unlocked && hasVip && !pClaimed;
+
+                const fBtn = fClaimed ? `<span style="font-size:0.72rem;color:#4ade80;font-weight:800;">✓ Geclaimd</span>`
+                  : (fReady ? `<button type="button" class="btn pri sm" style="padding:4px 10px;font-size:0.74rem;" data-cl="f:${n}">Claim!</button>`
+                  : `<span style="font-size:0.72rem;color:var(--muted);">🔒 Tier ${n}</span>`);
+
+                const pBtn = pClaimed ? `<span style="font-size:0.72rem;color:#4ade80;font-weight:800;">✓ Geclaimd</span>`
+                  : (!hasVip ? `<span style="font-size:0.72rem;color:#fbbf24;">🔒 VIP</span>`
+                  : (pReady ? `<button type="button" class="btn pri sm" style="padding:4px 10px;font-size:0.74rem;" data-cl="p:${n}">Claim!</button>`
+                  : `<span style="font-size:0.72rem;color:var(--muted);">🔒 Tier ${n}</span>`));
+
+                return `
+                  <div class="pass-col">
+                    <div class="pass-card vip ${pClaimed ? "claimed" : ""} ${pReady ? "ready" : ""}">
+                      <span class="p-tag">👑 VIP</span>
+                      <div class="p-ico">${row.p.ico}</div>
+                      <div class="p-name">${row.p.n}</div>
+                      ${pBtn}
+                    </div>
+                    <div class="pass-tier-mid ${unlocked ? "unlocked" : ""}">TIER ${n}</div>
+                    <div class="pass-card free ${fClaimed ? "claimed" : ""} ${fReady ? "ready" : ""}">
+                      <span class="p-tag">🆓 GRATIS</span>
+                      <div class="p-ico">${row.f.ico}</div>
+                      <div class="p-name">${row.f.n}</div>
+                      ${fBtn}
+                    </div>
+                  </div>`;
+              }).join("")}
+            </div>
+          </div>
+          <small style="color:var(--muted);display:block;margin-top:6px;">💡 Speel games (+20 Pass XP) &amp; voltooi Quests om sneller te levelen!</small>`;
+
+        box.querySelectorAll("[data-cl]").forEach(btn => {
+          btn.onclick = function() {
+            const [track, numStr] = btn.dataset.cl.split(":");
+            const n = Number(numStr), tObj = PASS_TIERS[n - 1];
+            if (!tObj || getPassTier() < n) return;
+            if (track === "f" && !ps.claimedF.includes(n)) {
+              ps.claimedF.push(n); grantReward(tObj.f);
+            } else if (track === "p" && hasVip && !ps.claimedP.includes(n)) {
+              ps.claimedP.push(n); grantReward(tObj.p);
+            }
+            savePass(); renderPassModal();
+            if (typeof showToast === "function") showToast(`🎉 Tier ${n} beloning geclaimd!`);
+          };
+        });
+      }
+
+      if (passTab === "quests") {
+        const QUESTS = [
+          { id: "q1", name: "🎮 Speel 3 games", cur: ps.qPlay, goal: 3, xp: 60 },
+          { id: "q2", name: "🎟️ Kras 2 krasloten", cur: ps.qScratch, goal: 2, xp: 50 },
+          { id: "q3", name: "🎡 Draai aan het Dagelijks Rad", cur: ps.qWheel, goal: 1, xp: 50 }
+        ];
+        const qBox = document.getElementById("passViewQuests");
+        qBox.innerHTML = QUESTS.map(q => {
+          const done = ps.qDone.includes(q.id);
+          const ready = !done && q.cur >= q.goal;
+          return `
+            <div class="item-row">
+              <div class="item-info">
+                <strong>${q.name} (+${q.xp} Pass XP)</strong>
+                <small>Voortgang vandaag: ${Math.min(q.cur, q.goal)} / ${q.goal}</small>
+              </div>
+              ${done ? `<span class="chip ok">✓ Voltooid</span>` : (ready ? `<button type="button" class="btn pri sm" data-qcl="${q.id}:${q.xp}">Claim +${q.xp} XP</button>` : `<span class="chip off">Bezig...</span>`)}
+            </div>`;
+        }).join("");
+        qBox.querySelectorAll("[data-qcl]").forEach(b => {
+          b.onclick = function() {
+            const [qid, xps] = b.dataset.qcl.split(":");
+            if (ps.qDone.includes(qid)) return;
+            ps.qDone.push(qid);
+            addPassXp(Number(xps));
+            renderPassModal();
+            if (typeof showToast === "function") showToast(`📋 Quest voltooid! +${xps} Pass XP!`);
+          };
+        });
+      }
+
+      if (passTab === "locker") {
+        const lBox = document.getElementById("passViewLocker");
+        if (!ps.ownedCos.length) {
+          lBox.innerHTML = `<div class="empty-note">Je hebt nog geen Pass-cosmetics ontgrendeld. Level up de Pass en claim ze!</div>`;
+        } else {
+          lBox.innerHTML = ps.ownedCos.map(sig => {
+            const [kind, val] = sig.split(":");
+            let label = sig, isEq = false;
+            if (kind === "cursor") { label = (PASS_CURSORS[val] && PASS_CURSORS[val].name) || val; isEq = ps.eqCursor === val; }
+            if (kind === "ring")   { label = val === "pr_celestial" ? "🌈 Celestial Aura Ring" : "🌟 VIP Diamond Ring"; isEq = ps.eqRing === val; }
+            if (kind === "title")  { label = "🏷️ Titel: " + val; isEq = ps.eqTitle === val; }
+            if (kind === "chat")   { label = val === "pcs_vip" ? "💬 VIP Gold & Purple Chat" : "💬 Sky Blue Chat"; isEq = ps.eqChat === val; }
+            if (kind === "bg")     { label = "🖼️ VIP Galaxy Arena Achtergrond"; isEq = Boolean(ps.eqBg); }
+            return `
+              <div class="item-row">
+                <div class="item-info"><strong>${escapeHtml(label)}</strong></div>
+                <button type="button" class="btn sm ${isEq ? "" : "pri"}" data-pcos="${escapeHtml(sig)}">${isEq ? "✓ Actief (Uit)" : "Gebruiken"}</button>
+              </div>`;
+          }).join("");
+          lBox.querySelectorAll("[data-pcos]").forEach(b => {
+            b.onclick = function() {
+              const [kind, val] = b.dataset.pcos.split(":");
+              if (kind === "cursor") ps.eqCursor = ps.eqCursor === val ? "" : val;
+              if (kind === "ring")   ps.eqRing   = ps.eqRing   === val ? "" : val;
+              if (kind === "title")  ps.eqTitle  = ps.eqTitle  === val ? "" : val;
+              if (kind === "chat")   ps.eqChat   = ps.eqChat   === val ? "" : val;
+              if (kind === "bg")     ps.eqBg     = !ps.eqBg;
+              savePass(); applyPassCosmetics(); renderPassModal();
+            };
+          });
+        }
+      }
+    }
+
+    window.openPassModal = function() {
+      renderPassModal();
+      pm.classList.add("open");
+    };
+
+    function addPassXp(amt) {
+      const mult = Date.now() < pass2xUntil ? 2 : 1;
+      const before = getPassTier();
+      ps.xp = (Number(ps.xp) || 0) + amt * mult;
+      savePass();
+      const after = getPassTier();
+      if (after > before && typeof showToast === "function") {
+        showToast(`🎖️ Season Pass Tier ${after} ontgrendeld!`);
+      }
+    }
+
+    // ---- Hooks voor Games, Krasloten & Rad ----
+    const _origRecordPass = window.recordPlay;
+    if (typeof _origRecordPass === "function") {
+      window.recordPlay = function() {
+        resetQuestsIfNewDay();
+        ps.qPlay = (ps.qPlay || 0) + 1;
+        addPassXp(20);
+        return _origRecordPass.apply(this, arguments);
+      };
+    }
+    document.addEventListener("click", function(e) {
+      if (e.target.closest("#scBuyBtn") || e.target.closest("#scAgainBtn")) {
+        resetQuestsIfNewDay();
+        ps.qScratch = (ps.qScratch || 0) + 1;
+        addPassXp(10);
+      }
+      if (e.target.closest("#spinBtn")) {
+        resetQuestsIfNewDay();
+        ps.qWheel = (ps.qWheel || 0) + 1;
+        addPassXp(15);
+      }
+    }, true);
+
+    // ---- Knop op Hero + in Rewards Sub-tabs ----
+    const heroActs = document.querySelector("#gotdHero .gotd-actions");
+    if (heroActs && !document.getElementById("heroPassBtn")) {
+      const b = document.createElement("button");
+      b.type = "button"; b.id = "heroPassBtn"; b.className = "pass-hero-btn";
+      b.onclick = window.openPassModal;
+      heroActs.appendChild(b);
+    }
+
+    // Voeg [🎖️ Pass] toe in Rewards tabs (Winkel / Rad / Krasloten / Code)
+    ["openShopModal", "openWheelModal", "openScratchModal", "openRedeemModal"].forEach(fn => {
+      const orig = window[fn];
+      if (typeof orig === "function") {
+        window[fn] = function() {
+          orig.apply(this, arguments);
+          setTimeout(function() {
+            document.querySelectorAll(".hub-subtabs").forEach(bar => {
+              if (!bar.querySelector("[data-st='pass']")) {
+                const pb = document.createElement("button");
+                pb.type = "button"; pb.className = "hub-subtab"; pb.dataset.st = "pass";
+                pb.textContent = "🎖️ Pass";
+                pb.onclick = function() {
+                  bar.closest(".overlay")?.classList.remove("open");
+                  window.openPassModal();
+                };
+                bar.appendChild(pb);
+              }
+            });
+          }, 20);
+        };
+      }
+    });
+
+    // ---- Admin Extra: ⚡ 2x Pass XP Event in Admin Abuse ----
+    let lastPass2xEv = null;
+    const abGrid = document.querySelector("#sec-adminabuse .abuse-grid");
+    if (abGrid && !document.getElementById("pass2xCard")) {
+      const card = document.createElement("div");
+      card.id = "pass2xCard"; card.className = "abuse-card";
+      card.innerHTML = `
+        <b>🎖️ 2x Season Pass XP (30 min)</b>
+        <small>Laat iedereen dubbele Pass XP verdienen voor de RIVALS Pass!</small>
+        <button type="button" class="btn pri" id="btnStartPass2x">⚡ Start 2x Pass XP!</button>`;
+      abGrid.appendChild(card);
+
+      document.getElementById("btnStartPass2x").onclick = async function() {
+        if (!isAdmin || (typeof hasPerm === "function" && !hasPerm("adminAbuse"))) return alert("Geen toestemming.");
+        const ev = { id: "p2x_" + Date.now().toString(36), until: Date.now() + 30 * 60000, by: adminName || "Irfan", t: Date.now() };
+        lastPass2xEv = ev;
+        pass2xUntil = ev.until;
+        localStorage.setItem("irfanhub_pass2x_v1", String(pass2xUntil));
+        localStorage.setItem("irfanhub_seen_p2x_v1", ev.id);
+        logAction("2x Season Pass XP Event (30m) gestart");
+        if (typeof showToast === "function") showToast("🎖️ 2x SEASON PASS XP GESTART VOOR IEDEREEN!");
+        if (CLOUD_ON) await pushCloudNow();
+      };
+    }
+
+    const _origBuildPass = window.buildPublicState;
+    window.buildPublicState = function() {
+      const stObj = _origBuildPass ? _origBuildPass.apply(this, arguments) : {};
+      if (lastPass2xEv && Date.now() < lastPass2xEv.until) stObj.pass2xEvent = lastPass2xEv;
+      return stObj;
+    };
+    const _origApplyPass = window.applyCloudState;
+    window.applyCloudState = function(d) {
+      if (_origApplyPass) _origApplyPass.apply(this, arguments);
+      if (d && d.pass2xEvent && d.pass2xEvent.id && Date.now() < d.pass2xEvent.until) {
+        if (localStorage.getItem("irfanhub_seen_p2x_v1") !== d.pass2xEvent.id) {
+          localStorage.setItem("irfanhub_seen_p2x_v1", d.pass2xEvent.id);
+          pass2xUntil = d.pass2xEvent.until;
+          localStorage.setItem("irfanhub_pass2x_v1", String(pass2xUntil));
+          if (typeof showToast === "function") showToast(`🎖️ ${d.pass2xEvent.by || "Irfan"} startte 30m 2x PASS XP!`);
+        }
+      }
+    };
+
+    resetQuestsIfNewDay();
+    applyPassCosmetics();
+    updatePassBadges();
+  } catch (err) {
+    console.error("Season Pass fout:", err);
+  }
+})();
+</script>
   </body>
   </html>
