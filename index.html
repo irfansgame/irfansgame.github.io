@@ -2244,7 +2244,7 @@
         adminLog = adminLog.slice(0, 100);
         localStorage.setItem(LOG_KEY, JSON.stringify(adminLog));
         if (AUTH_ON && isAdmin) postLogEntry(entry);
-        scheduleCloudPush();
+        if (text !== "Ingelogd" && text !== "Ingelogd via uitnodigingslink") scheduleCloudPush();
       }
   
       document.addEventListener("keydown", (e) => {
@@ -3859,9 +3859,11 @@
         return { items: customItems, banner: localStorage.getItem(BANNER_KEY) || null, bannerColor: localStorage.getItem(BANNER_COLOR_KEY) || null, accent: localStorage.getItem(ACCENT_KEY) || null, gotd: localStorage.getItem(GOTD_KEY) || null, tabs: serializeTabs(), punish: until > Date.now() ? { until, reason: localStorage.getItem(PUNISH_REASON_KEY) || "" } : null, updated: Date.now() };
       }
       function applyCloudState(d) {
-        let items = Array.isArray(d.items) ? d.items : (d.items && typeof d.items === "object" ? Object.values(d.items) : []);
-        customItems = items.filter(i => i && typeof i.id === "string" && typeof i.title === "string").map(i => ({ ...i, icon: typeof i.icon === "string" && i.icon ? i.icon : "🎮", category: typeof i.category === "string" && i.category ? i.category : "games" }));
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(customItems));
+        if (d.items !== undefined) {
+          let items = Array.isArray(d.items) ? d.items : (d.items && typeof d.items === "object" ? Object.values(d.items) : []);
+          customItems = items.filter(i => i && typeof i.id === "string" && typeof i.title === "string").map(i => ({ ...i, icon: typeof i.icon === "string" && i.icon ? i.icon : "🎮", category: typeof i.category === "string" && i.category ? i.category : "games" }));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(customItems));
+        }
         setOrRemove(BANNER_KEY, d.banner); setOrRemove(BANNER_COLOR_KEY, d.bannerColor); setOrRemove(GOTD_KEY, d.gotd); setOrRemove(ACCENT_KEY, d.accent);
         if (d.accent) { document.documentElement.style.setProperty("--acc", d.accent); document.getElementById("accentPicker").value = d.accent; }
         if (d.tabs) { tabsConfig = normalizeTabs(d.tabs); localStorage.setItem(TABS_KEY, JSON.stringify(serializeTabs())); }
@@ -3871,13 +3873,25 @@
         if (window.applyUserTheme) window.applyUserTheme();
       }
   
+      let lastCloudUpdated = 0;
       async function loadCloud() {
         if (!CLOUD_ON || cloudBusy || cloudTimer) return;
         try {
+          if (lastCloudUpdated) {
+            const uRes = await fetch(CLOUD_BASE + "/hub/public/updated.json", { cache: "no-store" });
+            if (uRes.ok) {
+              const uVal = await uRes.json();
+              if (uVal && uVal === lastCloudUpdated) return;
+            }
+          }
           const res = await fetch(CLOUD_BASE + "/hub/public.json", { cache: "no-store" }); if (!res.ok) throw new Error("HTTP " + res.status);
           const data = await res.json();
-          if (data && data.updated) { const json = JSON.stringify(data); if (json !== lastCloudJson) { lastCloudJson = json; applyCloudState(data); } setCloudStatus("☁️ Online opslag actief"); }
-          else setCloudStatus("☁️ Nog niets online. Zet je games online via Instellingen.");
+          if (data && data.updated) {
+            lastCloudUpdated = data.updated;
+            const json = JSON.stringify(data);
+            if (json !== lastCloudJson) { lastCloudJson = json; applyCloudState(data); }
+            setCloudStatus("☁️ Online opslag actief");
+          } else setCloudStatus("☁️ Nog niets online. Zet je games online via Instellingen.");
         } catch (err) { setCloudStatus("⚠️ Geen verbinding met online opslag (" + err.message + ")"); }
       }
       function scheduleCloudPush() { if (!CLOUD_ON || !isAdmin) return; clearTimeout(cloudTimer); cloudTimer = setTimeout(pushCloudNow, 500); }
@@ -3895,7 +3909,7 @@
         cloudBusy = false; if (cloudDirty) { cloudDirty = false; scheduleCloudPush(); } return ok;
       }
       async function pushCloudButton() { if (!CLOUD_ON) return alert("Online opslag staat uit."); const ok = await pushCloudNow(); alert(ok ? "Klaar! Je games staan nu online." : "Online zetten mislukt."); }
-      async function pullCloudButton() { if (!CLOUD_ON) return alert("Online opslag staat uit."); lastCloudJson = ""; await loadCloud(); }
+      async function pullCloudButton() { if (!CLOUD_ON) return alert("Online opslag staat uit."); lastCloudUpdated = 0; lastCloudJson = ""; await loadCloud(); }
   
       const savedAccent = localStorage.getItem(ACCENT_KEY);
       if (savedAccent) { document.documentElement.style.setProperty("--acc", savedAccent); document.getElementById("accentPicker").value = savedAccent; }
@@ -15725,28 +15739,22 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
     if (typeof CLOUD_ON !== "undefined" && CLOUD_ON && typeof CLOUD_BASE === "string" && typeof EventSource !== "undefined") {
       let hubEs = null, threadEs = null, noticeEs = null;
       let patchPullTimer = null;
-
-      function startHubStream() {
+function startHubStream() {
         try {
           if (hubEs) hubEs.close();
-          hubEs = new EventSource(CLOUD_BASE + "/hub/public.json");
+          hubEs = new EventSource(CLOUD_BASE + "/hub/public/updated.json");
           const onHubEvt = function(e) {
             if (!e || !e.data || e.data === "null") return;
             try {
               const payload = JSON.parse(e.data);
-              if (!payload) return;
-              if (payload.path === "/" && payload.data && typeof payload.data === "object") {
-                if (typeof cloudBusy !== "undefined" && cloudBusy) return;
-                const json = JSON.stringify(payload.data);
-                if (typeof lastCloudJson !== "undefined" && json === lastCloudJson) return;
-                if (typeof lastCloudJson !== "undefined") lastCloudJson = json;
-                if (typeof applyCloudState === "function") applyCloudState(payload.data);
-              } else if (payload.path) {
+              if (!payload || !payload.data) return;
+              const ts = Number(payload.data);
+              if (ts && ts !== lastCloudUpdated) {
                 clearTimeout(patchPullTimer);
                 patchPullTimer = setTimeout(function() {
                   if (typeof lastCloudJson !== "undefined") lastCloudJson = "";
                   if (typeof loadCloud === "function") loadCloud();
-                }, 120);
+                }, 150);
               }
             } catch (_) {}
           };
