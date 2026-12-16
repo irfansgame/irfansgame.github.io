@@ -15817,5 +15817,561 @@ function startHubStream() {
   }
 })();
 </script>
+    <!-- === ⚡ 20 EXTRA ADMIN ABUSE OPTIES === -->
+<script>
+(function(){
+  try {
+    let lastAbuse3Event = null;
+    let ab3Timers = [];
+    let ab3Cleanup = null;
+
+    const st = document.createElement("style");
+    st.textContent = `
+      .ab3-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 8px; }
+      @media (max-width: 580px) { .ab3-grid { grid-template-columns: 1fr; } }
+      .ab3-card {
+        background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+        border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px;
+      }
+      .ab3-card b { font-size: 0.92rem; }
+      .ab3-card small { color: var(--muted); font-size: 0.77rem; line-height: 1.35; }
+
+      #ab3Layer {
+        display: none; position: fixed; inset: 0; z-index: 264;
+        pointer-events: none; overflow: hidden;
+      }
+      #ab3Layer.open { display: block; }
+      #ab3Hud {
+        position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 266;
+        pointer-events: auto; width: min(500px, calc(100vw - 24px));
+        background: rgba(10, 14, 30, 0.96); border: 2px solid var(--acc);
+        border-radius: 20px; padding: 12px 16px; text-align: center;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.85);
+      }
+      .ab3-click-item {
+        position: fixed; z-index: 265; pointer-events: auto; cursor: pointer; user-select: none;
+        background: none; border: none; padding: 6px; font-size: 2.3rem;
+        filter: drop-shadow(0 4px 12px rgba(0,0,0,0.7)); transition: transform 0.1s;
+      }
+      .ab3-click-item:active { transform: scale(1.3); }
+
+      #ab3Flash {
+        display: none; position: fixed; inset: 0; z-index: 263; pointer-events: none;
+        background: #fff; opacity: 0; transition: opacity 0.08s;
+      }
+      #ab3Siren {
+        display: none; position: fixed; inset: 0; z-index: 262; pointer-events: none;
+        animation: ab3SirenAnim 0.45s steps(2, end) infinite;
+      }
+      @keyframes ab3SirenAnim {
+        0%   { box-shadow: inset 0 0 80px 18px rgba(239, 68, 68, 0.75); }
+        100% { box-shadow: inset 0 0 80px 18px rgba(59, 130, 246, 0.75); }
+      }
+      #ab3Crt {
+        display: none; position: fixed; inset: 0; z-index: 262; pointer-events: none;
+        background: repeating-linear-gradient(0deg, rgba(0,0,0,0.28) 0px, rgba(0,0,0,0.28) 2px, transparent 2px, transparent 4px);
+      }
+
+      body.ab3-rainbow .wrap { animation: ab3Hue 2.2s linear infinite !important; }
+      @keyframes ab3Hue { 0% { filter: hue-rotate(0deg) saturate(1.5); } 100% { filter: hue-rotate(360deg) saturate(1.5); } }
+
+      body.ab3-float .wrap .tile { animation: ab3FloatTile 1.6s ease-in-out infinite alternate !important; }
+      @keyframes ab3FloatTile { from { transform: translateY(0px) rotate(-2deg); } to { transform: translateY(-14px) rotate(2deg); } }
+
+      body.ab3-giant .wrap .tile { transform: scale(1.16) !important; transition: transform 0.4s !important; }
+      body.ab3-tiny .wrap { transform: scale(0.72) !important; transform-origin: top center !important; transition: transform 0.6s !important; }
+
+      body.ab3-roll .wrap { animation: ab3Roll 2.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards !important; }
+      @keyframes ab3Roll { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+      body.ab3-slowmo .wrap { filter: sepia(0.55) contrast(1.1) blur(0.6px) !important; transition: filter 0.6s !important; }
+      body.ab3-blizzard .wrap { filter: hue-rotate(175deg) brightness(1.08) !important; transition: filter 0.6s !important; }
+    `;
+    document.head.appendChild(st);
+
+    const layer = document.createElement("div"); layer.id = "ab3Layer"; document.body.appendChild(layer);
+    const flashEl = document.createElement("div"); flashEl.id = "ab3Flash"; document.body.appendChild(flashEl);
+    const sirenEl = document.createElement("div"); sirenEl.id = "ab3Siren"; document.body.appendChild(sirenEl);
+    const crtEl = document.createElement("div"); crtEl.id = "ab3Crt"; document.body.appendChild(crtEl);
+
+    function addCoinsSafe(n) {
+      if (typeof window.addHubCoins === "function") { window.addHubCoins(n); return; }
+      try {
+        const cc = document.getElementById("coinCount"); if (cc && cc.textContent === "∞") return;
+        const sk = "irfanhub_shop_v1", sd = JSON.parse(localStorage.getItem(sk) || "{}");
+        sd.coins = Math.max(0, (Number(sd.coins) || 50) + Number(n || 0));
+        localStorage.setItem(sk, JSON.stringify(sd)); if (cc) cc.textContent = sd.coins;
+      } catch (_) {}
+    }
+
+    function addXpSafe(n) {
+      try {
+        const s = JSON.parse(localStorage.getItem("irfanhub_xp_v1") || "{}");
+        s.xp = (Number(s.xp) || 0) + n;
+        localStorage.setItem("irfanhub_xp_v1", JSON.stringify(s));
+        if (typeof updateLevelChip === "function") updateLevelChip();
+      } catch (_) {}
+    }
+
+    function burstConfetti() {
+      const c = document.getElementById("confettiCanvas"); if (!c) return;
+      const ctx = c.getContext("2d");
+      c.width = window.innerWidth; c.height = window.innerHeight; c.style.display = "block";
+      const cols = ["#fbbf24", "#34d399", "#38bdf8", "#ec4899", "#ffffff"];
+      const pts = Array.from({ length: 70 }, () => ({
+        x: Math.random() * c.width, y: -20 - Math.random() * 120,
+        vx: (Math.random() - 0.5) * 4.5, vy: 3 + Math.random() * 5,
+        sz: 5 + Math.random() * 6, col: cols[Math.floor(Math.random() * cols.length)], r: Math.random() * 6
+      }));
+      let f = 0;
+      (function step() {
+        ctx.clearRect(0, 0, c.width, c.height);
+        for (const p of pts) {
+          p.x += p.vx; p.y += p.vy; p.r += 0.1;
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+          ctx.fillStyle = p.col; ctx.fillRect(-p.sz / 2, -p.sz / 2, p.sz, p.sz * 0.6); ctx.restore();
+        }
+        if (++f < 120) requestAnimationFrame(step); else c.style.display = "none";
+      })();
+    }
+
+    function beep(freq, dur, type = "sine") {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        const ac = new AC(); if (ac.state === "suspended") ac.resume().catch(() => {});
+        const o = ac.createOscillator(), g = ac.createGain(), now = ac.currentTime;
+        o.type = type; o.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + dur + 0.02);
+      } catch (_) {}
+    }
+
+    function clearAb3() {
+      ab3Timers.forEach(t => { clearInterval(t); clearTimeout(t); });
+      ab3Timers = [];
+      if (ab3Cleanup) { try { ab3Cleanup(); } catch (_) {} ab3Cleanup = null; }
+      layer.className = ""; layer.innerHTML = "";
+      flashEl.style.display = "none"; flashEl.style.opacity = "0";
+      sirenEl.style.display = "none";
+      crtEl.style.display = "none";
+      document.body.classList.remove("ab3-rainbow", "ab3-float", "ab3-giant", "ab3-tiny", "ab3-roll", "ab3-slowmo", "ab3-blizzard");
+    }
+
+    function startFallingClickEvent(title, icons, valPerClick, secDur, rewardLabel) {
+      clearAb3();
+      layer.classList.add("open");
+      let left = secDur, caught = 0;
+      layer.innerHTML = `<div id="ab3Hud"></div>`;
+      const hud = document.getElementById("ab3Hud");
+      const drawHud = () => {
+        hud.innerHTML = `<b>${title}</b><br><small style="color:#e2e8f0;">Klik erop om te vangen (${left}s) · Gevangen: <b>+${caught} ${rewardLabel}</b></small>`;
+      };
+      drawHud();
+
+      const spawn = () => {
+        if (left <= 0) return;
+        const ico = icons[Math.floor(Math.random() * icons.length)];
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "ab3-click-item"; b.textContent = ico;
+        b.style.left = (20 + Math.random() * Math.max(60, window.innerWidth - 70)) + "px";
+        let y = -50, spd = 165 + Math.random() * 170, alive = true;
+        layer.appendChild(b);
+
+        b.onclick = (e) => {
+          e.stopPropagation(); if (!alive) return; alive = false; b.remove();
+          caught += valPerClick;
+          if (rewardLabel === "⚡XP") addXpSafe(valPerClick);
+          else addCoinsSafe(valPerClick);
+          beep(740, 0.1, "triangle");
+          drawHud();
+        };
+
+        let last = performance.now();
+        (function fall(now) {
+          if (!alive) return;
+          const dt = Math.min(0.05, (now - last) / 1000); last = now;
+          y += spd * dt; b.style.top = y + "px";
+          if (y > window.innerHeight + 60) { alive = false; b.remove(); return; }
+          requestAnimationFrame(fall);
+        })(last);
+      };
+
+      ab3Timers.push(setInterval(spawn, 360));
+      spawn(); spawn();
+
+      ab3Timers.push(setInterval(() => {
+        left--; drawHud();
+        if (left <= 0) {
+          clearAb3();
+          if (typeof showToast === "function") showToast(`${title} afgelopen! +${caught} ${rewardLabel} gevangen!`);
+        }
+      }, 1000));
+    }
+
+    function startTimedClass(cls, title, msg, secs, extraEl) {
+      clearAb3();
+      layer.classList.add("open");
+      if (cls) document.body.classList.add(cls);
+      if (extraEl) extraEl.style.display = "block";
+      layer.innerHTML = `<div id="ab3Hud"><b>${title}</b><br><small style="color:#e2e8f0;" id="ab3Sub"></small></div>`;
+      let left = secs;
+      const upd = () => {
+        const el = document.getElementById("ab3Sub");
+        if (el) el.textContent = `${msg} (${left}s)`;
+      };
+      upd();
+      ab3Timers.push(setInterval(() => {
+        left--; upd();
+        if (left <= 0) clearAb3();
+      }, 1000));
+    }
+
+    const AB3_LIST = [
+      { id: "pizzarain",    coins: true,  title: "🍕 Pizza & Taco Regen",     desc: "15s klikbare pizza's & taco's (+10 🪙/stuk)" },
+      { id: "lightning",    coins: true,  title: "⚡ Bliksem Storm",          desc: "12s onweer & flitsen +50 🪙 aan het eind" },
+      { id: "blizzard",     coins: false, title: "❄️ IJsstorm",               desc: "18s ijskoude sneeuwstorm over de hub" },
+      { id: "rocketlaunch", coins: true,  title: "🚀 Raket Lancering",        desc: "3-2-1 lancering! Vliegt voorbij +75 🪙" },
+      { id: "aliens",       coins: true,  title: "🛸 Alien Invasie",          desc: "18s vliegende UFO's — klik 5x voor +120 🪙" },
+      { id: "rainbowwave",  coins: false, title: "🌈 Regenboog Golf",         desc: "15s vloeiende RGB regenboog over alles" },
+      { id: "ghosthunt",    coins: true,  title: "👻 Spookjes Jacht",         desc: "18s vliegende spoken vangen (+15 🪙/stuk)" },
+      { id: "floatcards",   coins: false, title: "🎈 Zwevende Games",         desc: "15s alle game-tegels zweven in de lucht" },
+      { id: "gianttiles",   coins: false, title: "🔍 Mega Tegels",            desc: "12s lang worden alle games extra groot" },
+      { id: "tinyworld",    coins: false, title: "🐜 Mini Wereld",            desc: "12s lang krimpt de hele homepage!" },
+      { id: "barrelroll",   coins: false, title: "🌀 360° Barrel Roll",       desc: "Draait de website een hele ronde rond!" },
+      { id: "fireworks",    coins: false, title: "🎆 Vuurwerk Show",          desc: "15s kleurrijk vuurwerk met knallen" },
+      { id: "diamondrush",  coins: true,  title: "💎 Diamant Clicker Rush",   desc: "10s snel op de 💎 klikken (tot +100 🪙)" },
+      { id: "mysterybox",   coins: true,  title: "🎁 Mystery Schatkist",      desc: "Open de schatkist voor 25–250 🪙!" },
+      { id: "slowmo",       coins: false, title: "🐢 Slow-Motion Filter",     desc: "12s dromerig retro slow-mo filter" },
+      { id: "retrocrt",     coins: false, title: "📺 Retro Arcade TV",        desc: "18s echte arcade-scanlines + 8-bit geluid" },
+      { id: "siren",        coins: false, title: "🚨 Politie Sirene Licht",   desc: "12s rood-blauwe zwaailichten aan de rand" },
+      { id: "bombdefuse",   coins: true,  title: "💣 Bom Ontmantelen",        desc: "12s snel de rode draad knippen voor +100 🪙" },
+      { id: "targets",      coins: true,  title: "🎯 Doelwit Schieten",       desc: "18s raak verschijnende 🎯 (+15 🪙/raak)" },
+      { id: "crownshower",  coins: true,  title: "👑 Koningskroon Regen",     desc: "15s gouden kronen (+10 ⚡XP/stuk) +50 🪙!" }
+    ];
+
+    function runAb3Event(ev) {
+      if (!ev || !ev.type) return;
+      const by = escapeHtml(ev.by || "Irfan");
+      const id = ev.type;
+
+      if (id === "stop3") { clearAb3(); if (typeof showToast === "function") showToast("🛑 Extra chaos gestopt."); return; }
+      if (id === "pizzarain") return startFallingClickEvent(`🍕 PIZZA & TACO REGEN (${by})`, ["🍕", "🌮", "🍔"], 10, 15, "🪙");
+      if (id === "ghosthunt") return startFallingClickEvent(`👻 SPOOKJES JACHT (${by})`, ["👻", "🎃", "💀"], 15, 18, "🪙");
+      if (id === "crownshower") { addCoinsSafe(50); return startFallingClickEvent(`👑 KONINGSKROON REGEN (${by})`, ["👑", "⭐", "✨"], 10, 15, "⚡XP"); }
+
+      if (id === "rainbowwave") return startTimedClass("ab3-rainbow", `🌈 REGENBOOG GOLF (${by})`, "Alles kleurt mee!", 15);
+      if (id === "floatcards")  return startTimedClass("ab3-float", `🎈 ZWEVENDE GAMES (${by})`, "Zwaartekracht staat laag!", 15);
+      if (id === "gianttiles")  return startTimedClass("ab3-giant", `🔍 MEGA TEGELS (${by})`, "Alles is extra groot!", 12);
+      if (id === "tinyworld")   return startTimedClass("ab3-tiny", `🐜 MINI WERELD (${by})`, "De website is gekrompen!", 12);
+      if (id === "slowmo")      return startTimedClass("ab3-slowmo", `🐢 SLOW-MOTION (${by})`, "Alles gaat in slow-motion...", 12);
+      if (id === "siren")       return startTimedClass(null, `🚨 SIRENE PARTY (${by})`, "Wie heeft de politie gebeld?!", 12, sirenEl);
+      if (id === "retrocrt")    { beep(440, 0.12, "square"); setTimeout(() => beep(660, 0.15, "square"), 130); return startTimedClass(null, `📺 RETRO ARCADE TV (${by})`, "Terug naar de 80s!", 18, crtEl); }
+
+      if (id === "barrelroll") {
+        clearAb3(); layer.classList.add("open"); document.body.classList.add("ab3-roll");
+        layer.innerHTML = `<div id="ab3Hud"><b>🌀 DO A BARREL ROLL! (${by})</b></div>`;
+        beep(520, 0.25, "triangle");
+        ab3Timers.push(setTimeout(clearAb3, 3000));
+        return;
+      }
+
+      if (id === "blizzard") {
+        clearAb3(); layer.classList.add("open"); document.body.classList.add("ab3-blizzard");
+        layer.innerHTML = `<div id="ab3Hud"><b>❄️ SNEEUWSTORM! (${by})</b><br><small id="ab3Blz">Brrrr! Stopt over 18s</small></div>`;
+        const c = document.createElement("canvas");
+        c.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;";
+        c.width = window.innerWidth; c.height = window.innerHeight; layer.appendChild(c);
+        const ctx = c.getContext("2d");
+        const fl = Array.from({ length: 120 }, () => ({ x: Math.random() * c.width, y: Math.random() * c.height, r: 2 + Math.random() * 3.5, vx: 90 + Math.random() * 90, vy: 130 + Math.random() * 140 }));
+        let run = true, left = 18;
+        ab3Cleanup = () => { run = false; };
+        let last = performance.now();
+        (function tick(now) {
+          if (!run) return;
+          const dt = Math.min(0.05, (now - last) / 1000); last = now;
+          ctx.clearRect(0, 0, c.width, c.height); ctx.fillStyle = "rgba(224,242,254,0.85)";
+          for (const f of fl) {
+            f.x += f.vx * dt; f.y += f.vy * dt;
+            if (f.x > c.width) f.x = -10; if (f.y > c.height) { f.y = -10; f.x = Math.random() * c.width; }
+            ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+          }
+          requestAnimationFrame(tick);
+        })(last);
+        ab3Timers.push(setInterval(() => { left--; const el = document.getElementById("ab3Blz"); if (el) el.textContent = `Brrrr! Stopt over ${left}s`; if (left <= 0) clearAb3(); }, 1000));
+        return;
+      }
+
+      if (id === "lightning") {
+        clearAb3(); layer.classList.add("open"); flashEl.style.display = "block";
+        let left = 12;
+        layer.innerHTML = `<div id="ab3Hud"><b>⚡ BLIKSEM STORM! (${by})</b><br><small id="ab3Ltg">Schuil binnen! Over ${left}s krijg je +50 🪙</small></div>`;
+        const strike = () => {
+          flashEl.style.opacity = "0.85"; beep(95, 0.35, "sawtooth");
+          setTimeout(() => { flashEl.style.opacity = "0"; }, 90);
+          setTimeout(() => { flashEl.style.opacity = "0.5"; setTimeout(() => { flashEl.style.opacity = "0"; }, 70); }, 160);
+        };
+        strike();
+        ab3Timers.push(setInterval(strike, 2200));
+        ab3Timers.push(setInterval(() => {
+          left--; const el = document.getElementById("ab3Ltg"); if (el) el.textContent = `Schuil binnen! Over ${left}s krijg je +50 🪙`;
+          if (left <= 0) { clearAb3(); addCoinsSafe(50); if (typeof showToast === "function") showToast("⚡ Storm voorbij! +50 🪙!"); }
+        }, 1000));
+        return;
+      }
+
+      if (id === "rocketlaunch") {
+        clearAb3(); layer.classList.add("open");
+        layer.innerHTML = `<div id="ab3Hud"><b>🚀 RAKET LANCERING (${by})</b><br><small id="ab3Rkt">Aftellen...</small></div>`;
+        let n = 3;
+        const say = () => { const e = document.getElementById("ab3Rkt"); if (e) e.textContent = n > 0 ? `Lancering over ${n}...` : "🔥 LIFT-OFF!! +75 🪙!"; };
+        say(); beep(440, 0.12);
+        ab3Timers.push(setInterval(() => {
+          n--; say();
+          if (n > 0) beep(440 + (3 - n) * 110, 0.12);
+          if (n === 0) {
+            beep(880, 0.35, "sawtooth");
+            const r = document.createElement("div");
+            r.textContent = "🚀"; r.style.cssText = "position:fixed;left:50%;bottom:-80px;transform:translateX(-50%) rotate(-45deg);font-size:5rem;z-index:265;transition:bottom 1.6s ease-in;";
+            layer.appendChild(r);
+            requestAnimationFrame(() => { r.style.bottom = "120vh"; });
+            addCoinsSafe(75); burstConfetti();
+            ab3Timers.push(setTimeout(clearAb3, 2400));
+          }
+        }, 1000));
+        return;
+      }
+
+      if (id === "aliens") {
+        clearAb3(); layer.classList.add("open");
+        let left = 18, hits = 0, won = false;
+        layer.innerHTML = `<div id="ab3Hud"><b>🛸 ALIEN INVASIE (${by})</b><br><small id="ab3Ali">Klik op 5 UFO's (${hits}/5) in ${left}s voor +120 🪙!</small></div>`;
+        const spawnUfo = () => {
+          if (won || left <= 0) return;
+          const u = document.createElement("button"); u.type = "button"; u.className = "ab3-click-item"; u.textContent = "🛸";
+          let x = -60, y = 90 + Math.random() * Math.max(120, window.innerHeight - 200), spd = 210 + Math.random() * 140, alive = true;
+          u.style.top = y + "px"; layer.appendChild(u);
+          u.onclick = (e) => {
+            e.stopPropagation(); if (!alive || won) return; alive = false; u.remove();
+            hits++; beep(680, 0.1, "triangle");
+            const el = document.getElementById("ab3Ali"); if (el) el.textContent = `Klik op 5 UFO's (${hits}/5) in ${left}s voor +120 🪙!`;
+            if (hits >= 5) { won = true; clearAb3(); addCoinsSafe(120); burstConfetti(); if (typeof showToast === "function") showToast("🛸 ALIEN INVASIE GESTOPT! +120 🪙!"); }
+          };
+          let last = performance.now();
+          (function fly(now) {
+            if (!alive || won) return;
+            const dt = Math.min(0.05, (now - last) / 1000); last = now;
+            x += spd * dt; u.style.left = x + "px";
+            if (x > window.innerWidth + 60) { alive = false; u.remove(); return; }
+            requestAnimationFrame(fly);
+          })(last);
+        };
+        ab3Timers.push(setInterval(spawnUfo, 900)); spawnUfo();
+        ab3Timers.push(setInterval(() => {
+          if (won) return; left--;
+          const el = document.getElementById("ab3Ali"); if (el) el.textContent = `Klik op 5 UFO's (${hits}/5) in ${left}s voor +120 🪙!`;
+          if (left <= 0) { clearAb3(); if (typeof showToast === "function") showToast("🛸 De UFO's zijn weggevlogen!"); }
+        }, 1000));
+        return;
+      }
+
+      if (id === "fireworks") {
+        clearAb3(); layer.classList.add("open");
+        layer.innerHTML = `<div id="ab3Hud"><b>🎆 VUURWERK SHOW (${by})</b><br><small id="ab3Fw">Geniet van de show! (15s)</small></div>`;
+        const c = document.createElement("canvas"); c.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;";
+        c.width = window.innerWidth; c.height = window.innerHeight; layer.appendChild(c);
+        const ctx = c.getContext("2d"), cols = ["#f43f5e", "#fbbf24", "#22c55e", "#38bdf8", "#a855f7", "#fff"];
+        let parts = [], run = true, left = 15;
+        ab3Cleanup = () => { run = false; };
+        const boom = () => {
+          const cx = 80 + Math.random() * Math.max(100, c.width - 160), cy = 80 + Math.random() * Math.max(100, c.height * 0.55);
+          const col = cols[Math.floor(Math.random() * cols.length)];
+          beep(180 + Math.random() * 200, 0.14, "triangle");
+          for (let i = 0; i < 36; i++) {
+            const a = (Math.PI * 2 * i) / 36, s = 80 + Math.random() * 190;
+            parts.push({ x: cx, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, col });
+          }
+        };
+        boom(); ab3Timers.push(setInterval(boom, 650));
+        let last = performance.now();
+        (function tick(now) {
+          if (!run) return;
+          const dt = Math.min(0.05, (now - last) / 1000); last = now;
+          ctx.clearRect(0, 0, c.width, c.height);
+          parts = parts.filter(p => {
+            p.vy += 180 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 0.9;
+            if (p.life <= 0) return false;
+            ctx.globalAlpha = p.life; ctx.fillStyle = p.col;
+            ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2); ctx.fill();
+            return true;
+          });
+          ctx.globalAlpha = 1; requestAnimationFrame(tick);
+        })(last);
+        ab3Timers.push(setInterval(() => { left--; const e = document.getElementById("ab3Fw"); if (e) e.textContent = `Geniet van de show! (${left}s)`; if (left <= 0) clearAb3(); }, 1000));
+        return;
+      }
+
+      if (id === "diamondrush") {
+        clearAb3(); layer.classList.add("open");
+        let left = 10, clicks = 0;
+        layer.innerHTML = `
+          <div id="ab3Hud" style="top:50%;transform:translate(-50%,-50%);border-color:#38bdf8;">
+            <b style="color:#7dd3fc;">💎 DIAMANT RUSH (${by})</b>
+            <p style="font-size:0.88rem;color:#e2e8f0;margin:6px 0 12px;">Klik zo snel mogelijk op de diamant (+5 🪙 per klik, max 20x)!</p>
+            <button type="button" id="ab3DiaBtn" style="font-size:4rem;background:none;border:none;cursor:pointer;transition:transform 0.08s;">💎</button>
+            <div id="ab3DiaStat" style="font-weight:800;color:#4ade80;margin-top:8px;">0 / 20 kliks · ${left}s</div>
+          </div>`;
+        const btn = document.getElementById("ab3DiaBtn");
+        btn.onclick = () => {
+          if (clicks >= 20 || left <= 0) return;
+          clicks++; addCoinsSafe(5); beep(700 + clicks * 25, 0.08, "triangle");
+          btn.style.transform = "scale(1.22)"; setTimeout(() => { btn.style.transform = "scale(1)"; }, 80);
+          document.getElementById("ab3DiaStat").textContent = `${clicks} / 20 kliks (+${clicks * 5} 🪙) · ${left}s`;
+          if (clicks >= 20) { burstConfetti(); clearAb3(); if (typeof showToast === "function") showToast("💎 MAX DIAMANT RUSH! +100 🪙!"); }
+        };
+        ab3Timers.push(setInterval(() => {
+          left--; const stEl = document.getElementById("ab3DiaStat");
+          if (stEl) stEl.textContent = `${clicks} / 20 kliks (+${clicks * 5} 🪙) · ${left}s`;
+          if (left <= 0) { clearAb3(); if (typeof showToast === "function") showToast(`💎 Diamant Rush klaar: +${clicks * 5} 🪙!`); }
+        }, 1000));
+        return;
+      }
+
+      if (id === "mysterybox") {
+        clearAb3(); layer.classList.add("open");
+        let opened = false;
+        layer.innerHTML = `
+          <div id="ab3Hud" style="top:50%;transform:translate(-50%,-50%);border-color:#fbbf24;">
+            <b style="color:#fde68a;">🎁 MYSTERY SCHATKIST (${by})</b>
+            <p style="font-size:0.9rem;color:#e2e8f0;margin:8px 0 14px;">Klik op de schatkist voor een willekeurige beloning!</p>
+            <button type="button" class="btn pri" id="ab3BoxBtn" style="font-size:1.2rem;padding:12px 24px;">🎁 Open Schatkist!</button>
+          </div>`;
+        document.getElementById("ab3BoxBtn").onclick = () => {
+          if (opened) return; opened = true;
+          const opts = [25, 50, 75, 100, 150, 250];
+          const win = opts[Math.floor(Math.random() * opts.length)];
+          addCoinsSafe(win); burstConfetti(); beep(880, 0.25, "triangle");
+          clearAb3();
+          if (typeof showToast === "function") showToast(`🎁 Schatkist geopend: +${win} 🪙!`);
+        };
+        ab3Timers.push(setTimeout(clearAb3, 18000));
+        return;
+      }
+
+      if (id === "bombdefuse") {
+        clearAb3(); layer.classList.add("open");
+        let left = 12, done = false;
+        layer.innerHTML = `
+          <div id="ab3Hud" style="top:50%;transform:translate(-50%,-50%);border-color:#ef4444;background:#140608;">
+            <div style="font-size:3rem;">💣</div>
+            <b style="color:#f87171;">TIKKENDE BOM! (${by})</b>
+            <p style="font-size:0.9rem;color:#e2e8f0;margin:6px 0 14px;">Ontmantel de bom voordat hij ontploft voor +100 🪙!</p>
+            <button type="button" class="btn pri" id="ab3BombBtn" style="width:100%;background:#ef4444;padding:12px;">✂️ KNIP RODE DRAAD (${left}s)</button>
+          </div>`;
+        document.getElementById("ab3BombBtn").onclick = () => {
+          if (done) return; done = true;
+          addCoinsSafe(100); burstConfetti(); beep(820, 0.2, "triangle"); clearAb3();
+          if (typeof showToast === "function") showToast("💣 Bom ontmanteld! +100 🪙!");
+        };
+        ab3Timers.push(setInterval(() => {
+          if (done) return; left--; beep(950, 0.04, "square");
+          const b = document.getElementById("ab3BombBtn"); if (b) b.textContent = `✂️ KNIP RODE DRAAD (${left}s)`;
+          if (left <= 0) { clearAb3(); beep(80, 0.45, "sawtooth"); if (typeof showToast === "function") showToast("💥 BOEM! Te laat!"); }
+        }, 1000));
+        return;
+      }
+
+      if (id === "targets") {
+        clearAb3(); layer.classList.add("open");
+        let left = 18, score = 0;
+        layer.innerHTML = `<div id="ab3Hud"><b>🎯 DOELWIT SCHIETEN (${by})</b><br><small id="ab3Tgt">Klik op de 🎯 doelen! (${left}s) · Verdiend: 0 🪙</small></div>`;
+        const spawnTgt = () => {
+          if (left <= 0) return;
+          const t = document.createElement("button"); t.type = "button"; t.className = "ab3-click-item"; t.textContent = "🎯";
+          t.style.left = (30 + Math.random() * Math.max(80, window.innerWidth - 100)) + "px";
+          t.style.top = (100 + Math.random() * Math.max(100, window.innerHeight - 190)) + "px";
+          layer.appendChild(t);
+          let alive = true;
+          t.onclick = (e) => {
+            e.stopPropagation(); if (!alive) return; alive = false; t.remove();
+            score += 15; addCoinsSafe(15); beep(780, 0.09, "triangle");
+            const el = document.getElementById("ab3Tgt"); if (el) el.textContent = `Klik op de 🎯 doelen! (${left}s) · Verdiend: +${score} 🪙`;
+          };
+          ab3Timers.push(setTimeout(() => { if (alive) { alive = false; t.remove(); } }, 1700));
+        };
+        ab3Timers.push(setInterval(spawnTgt, 750)); spawnTgt();
+        ab3Timers.push(setInterval(() => {
+          left--; const el = document.getElementById("ab3Tgt"); if (el) el.textContent = `Klik op de 🎯 doelen! (${left}s) · Verdiend: +${score} 🪙`;
+          if (left <= 0) { clearAb3(); if (typeof showToast === "function") showToast(`🎯 Schietbaan klaar: +${score} 🪙!`); }
+        }, 1000));
+      }
+    }
+
+    const secAb = document.getElementById("sec-adminabuse");
+    if (secAb && !document.getElementById("ab3Box")) {
+      const card = document.createElement("div");
+      card.id = "ab3Box"; card.className = "box-card";
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <h4 style="margin:0;">🔥 20 Extra Admin Abuse Opties (Direct Starten!)</h4>
+          <button type="button" class="btn danger sm" id="ab3StopAllBtn">🛑 Stop Alle 20</button>
+        </div>
+        <p class="admin-note" style="margin-bottom:8px;">Klik op een knop om het event meteen bij alle bezoekers op de website te starten!</p>
+        <div class="ab3-grid">
+          ${AB3_LIST.map(ev => `
+            <div class="ab3-card">
+              <b>${ev.title}</b>
+              <small>${ev.desc}</small>
+              <button type="button" class="btn pri sm" data-ab3="${ev.id}">⚡ Start!</button>
+            </div>`).join("")}
+        </div>`;
+      secAb.appendChild(card);
+
+      card.querySelectorAll("[data-ab3]").forEach(btn => {
+        btn.onclick = () => window.fireAbuse3(btn.dataset.ab3);
+      });
+      document.getElementById("ab3StopAllBtn").onclick = () => window.fireAbuse3("stop3");
+    }
+
+    window.fireAbuse3 = async function(type) {
+      if (typeof isAdmin === "undefined" || !isAdmin) return openAuthModal();
+      if (typeof window.hasPerm === "function" && !window.hasPerm("adminAbuse")) {
+        return alert("❌ Je hebt geen rechten voor Admin Abuse.");
+      }
+      const meta = AB3_LIST.find(x => x.id === type);
+      if (meta && meta.coins && typeof window.hasPerm === "function" && !window.hasPerm("giveCoins")) {
+        return alert("❌ Je hebt geen rechten om Coin-events te starten.");
+      }
+      const ev = {
+        id: "ab3_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        type, by: (typeof adminName !== "undefined" && adminName) || "Irfan", t: Date.now()
+      };
+      lastAbuse3Event = ev;
+      localStorage.setItem("irfanhub_seen_ab3_v1", ev.id);
+      runAb3Event(ev);
+      if (typeof logAction === "function") logAction(`Admin Abuse (20-Pack): ${meta ? meta.title : type}`);
+      if (typeof CLOUD_ON !== "undefined" && CLOUD_ON && typeof pushCloudNow === "function") await pushCloudNow();
+    };
+
+    const _prevBuildAb3 = window.buildPublicState;
+    window.buildPublicState = function() {
+      const stObj = _prevBuildAb3 ? _prevBuildAb3.apply(this, arguments) : {};
+      if (lastAbuse3Event && (Date.now() - lastAbuse3Event.t < 90000)) stObj.abuse3Event = lastAbuse3Event;
+      return stObj;
+    };
+
+    const _prevApplyAb3 = window.applyCloudState;
+    window.applyCloudState = function(d) {
+      if (_prevApplyAb3) _prevApplyAb3.apply(this, arguments);
+      const ev = d && d.abuse3Event;
+      if (ev && ev.id && (Date.now() - ev.t < 90000) && localStorage.getItem("irfanhub_seen_ab3_v1") !== ev.id) {
+        localStorage.setItem("irfanhub_seen_ab3_v1", ev.id);
+        runAb3Event(ev);
+      }
+    };
+  } catch (err) {
+    console.error("Admin Abuse 20-Pack fout:", err);
+  }
+})();
+</script>
   </body>
   </html>
