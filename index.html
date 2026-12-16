@@ -15913,5 +15913,897 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
   }
 })();
 </script>
+    <!-- === 🎨 10 LIVE WALLPAPERS + #33-#40 + 15 NIEUWE ADMIN ABUSE EVENTS === -->
+<script>
+(function(){
+  try {
+    const WP_KEY = "irfanhub_live_wp_v1";
+    const MEGA_SEEN_KEY = "irfanhub_seen_mega_v1";
+    const QUOTE_KEY = "irfanhub_gotd_quote_v1";
+    const SEASON_KEY = "irfanhub_season_data_v1";
+    const MY_EPOCH_KEY = "irfanhub_my_pass_epoch_v1";
+
+    let activeWp = localStorage.getItem(WP_KEY) || "none";
+    let gotdQuote = localStorage.getItem(QUOTE_KEY) || "";
+    let seasonData = readJson(SEASON_KEY, { season: 1, epoch: 0, legends: [] });
+    if (!seasonData || typeof seasonData !== "object") seasonData = { season: 1, epoch: 0, legends: [] };
+    if (!Array.isArray(seasonData.legends)) seasonData.legends = [];
+    let lastMegaEvent = null;
+
+    // ---- CSS ----
+    const st = document.createElement("style");
+    st.textContent = `
+      #liveWpCanvas {
+        display: none; position: fixed; inset: 0; width: 100%; height: 100%;
+        z-index: 0; pointer-events: none;
+      }
+      .gotd-quote-pill {
+        display: inline-block; margin: -12px 0 18px; padding: 6px 14px; border-radius: 999px;
+        background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.2);
+        color: #e0f2fe; font-size: 0.9rem; font-weight: 700; backdrop-filter: blur(8px);
+      }
+
+      /* Role Badges in Chat (#39) */
+      .chat-role-bdg {
+        display: inline-block; padding: 1px 6px; border-radius: 6px; font-size: 0.65rem;
+        font-weight: 900; margin-right: 4px; vertical-align: middle; letter-spacing: 0.04em;
+      }
+      .role-host { background: linear-gradient(135deg,#f59e0b,#ef4444); color: #fff; }
+      .role-mod  { background: #3b82f6; color: #fff; }
+      .role-vip  { background: linear-gradient(135deg,#a855f7,#ec4899); color: #fff; }
+      .role-pro  { background: #10b981; color: #fff; }
+
+      /* Chaos CSS (#34, #35, + 15 events) */
+      body.mega-giant .grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)) !important; gap: 28px !important; }
+      body.mega-tiny  .grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)) !important; gap: 10px !important; }
+      body.mega-rainbow-txt * { animation: megaHue 1.4s linear infinite !important; }
+      @keyframes megaHue { 0%{filter:hue-rotate(0deg)} 100%{filter:hue-rotate(360deg)} }
+      body.mega-roll .wrap { transform: rotate(360deg); transition: transform 1.6s cubic-bezier(0.2, 0.9, 0.2, 1); }
+      body.mega-ice::after {
+        content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 248;
+        box-shadow: inset 0 0 90px 25px rgba(56, 189, 248, 0.55), inset 0 0 24px #e0f2fe;
+      }
+
+      #megaFullOverlay {
+        display: none; position: fixed; inset: 0; z-index: 278;
+        background: #020612; align-items: center; justify-content: center; padding: 20px;
+      }
+      #megaFullOverlay.open { display: flex; }
+      #megaFloatLayer {
+        display: none; position: fixed; inset: 0; z-index: 258; pointer-events: none; overflow: hidden;
+      }
+      #megaDarkSpotlight {
+        display: none; position: fixed; inset: 0; z-index: 254; pointer-events: none;
+        background: radial-gradient(circle 140px at var(--mx, 50%) var(--my, 50%), transparent 0%, rgba(0,0,0,0.96) 100%);
+      }
+      #vipSpotBanner {
+        display: none; position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 262;
+        background: linear-gradient(135deg, rgba(251,191,36,0.96), rgba(236,72,153,0.96));
+        border: 2px solid #fff; border-radius: 999px; padding: 10px 24px; color: #fff;
+        font-weight: 900; font-size: 1.02rem; box-shadow: 0 12px 40px rgba(0,0,0,0.75);
+        text-align: center; pointer-events: none;
+      }
+      .mega-catch-btn {
+        position: fixed; z-index: 264; pointer-events: auto; cursor: pointer;
+        padding: 12px 20px; border-radius: 999px; border: 2px solid #fff;
+        background: linear-gradient(135deg, #fbbf24, #ef4444); color: #fff;
+        font-weight: 900; font-size: 1rem; box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+        transition: left 0.14s ease-out, top 0.14s ease-out;
+      }
+    `;
+    document.head.appendChild(st);
+
+    function giveCoins(n) {
+      if (typeof window.addHubCoins === "function") { window.addHubCoins(n, true); return; }
+      try {
+        const cc = document.getElementById("coinCount");
+        if (cc && cc.textContent === "∞") return;
+        const sd = JSON.parse(localStorage.getItem("irfanhub_shop_v1") || "{}");
+        sd.coins = Math.max(0, (Number(sd.coins) || 50) + Number(n || 0));
+        localStorage.setItem("irfanhub_shop_v1", JSON.stringify(sd));
+        if (cc) cc.textContent = sd.coins;
+      } catch (_) {}
+    }
+    function giveXp(n) {
+      try {
+        const s = JSON.parse(localStorage.getItem("irfanhub_xp_v1") || "{}");
+        s.xp = (Number(s.xp) || 0) + n;
+        localStorage.setItem("irfanhub_xp_v1", JSON.stringify(s));
+        if (typeof updateLevelChip === "function") updateLevelChip();
+      } catch (_) {}
+    }
+    function burstConfetti() {
+      const c = document.getElementById("confettiCanvas"); if (!c) return;
+      const ctx = c.getContext("2d");
+      c.width = window.innerWidth; c.height = window.innerHeight; c.style.display = "block";
+      const cols = ["#fbbf24", "#34d399", "#38bdf8", "#ec4899", "#ef4444", "#ffffff"];
+      const pts = Array.from({ length: 85 }, () => ({
+        x: Math.random() * c.width, y: -20 - Math.random() * 140,
+        vx: (Math.random() - 0.5) * 5, vy: 3 + Math.random() * 5,
+        sz: 6 + Math.random() * 6, col: cols[Math.floor(Math.random() * cols.length)], r: Math.random() * 6
+      }));
+      let f = 0;
+      (function step() {
+        ctx.clearRect(0, 0, c.width, c.height);
+        for (const p of pts) {
+          p.x += p.vx; p.y += p.vy; p.r += 0.1;
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+          ctx.fillStyle = p.col; ctx.fillRect(-p.sz / 2, -p.sz / 2, p.sz, p.sz * 0.6); ctx.restore();
+        }
+        if (++f < 130) requestAnimationFrame(step); else c.style.display = "none";
+      })();
+    }
+    function playSfx(kind) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        const ac = new AC(); if (ac.state === "suspended") ac.resume().catch(() => {});
+        const now = ac.currentTime;
+        if (kind === "horn") {
+          [240, 300, 360].forEach(f => {
+            const o = ac.createOscillator(), g = ac.createGain();
+            o.type = "sawtooth"; o.frequency.setValueAtTime(f, now);
+            g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+            o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.7);
+          });
+        } else if (kind === "thunder") {
+          const o = ac.createOscillator(), g = ac.createGain();
+          o.type = "sawtooth"; o.frequency.setValueAtTime(110, now); o.frequency.exponentialRampToValueAtTime(32, now + 0.8);
+          g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+          o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.9);
+        } else {
+          const o = ac.createOscillator(), g = ac.createGain();
+          o.type = "triangle"; o.frequency.setValueAtTime(660, now); o.frequency.exponentialRampToValueAtTime(990, now + 0.15);
+          g.gain.setValueAtTime(0.1, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+          o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.2);
+        }
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // #27 + 10 LIVE ANIMATED WALLPAPERS
+    // =========================================================================
+    const LIVE_WPS = [
+      { id: "none",      name: "❌ Geen Live Wallpaper" },
+      { id: "matrix",    name: "💚 Matrix Falling Code" },
+      { id: "bubbles",   name: "🫧 Neon Bubbles" },
+      { id: "fireflies", name: "✨ Glowing Fireflies" },
+      { id: "cybergrid", name: "🌆 Synthwave 3D Grid" },
+      { id: "aurora",    name: "🌌 Northern Lights" },
+      { id: "rain",      name: "🌧️ Neon Cyber Rain" },
+      { id: "particles", name: "🕸️ Constellation Web" },
+      { id: "galaxy",    name: "🪐 Spiral Galaxy" },
+      { id: "lava",      name: "🌋 Rising Lava Sparks" },
+      { id: "fireworks", name: "🎆 Ambient Fireworks" }
+    ];
+
+    let wpCanvas = document.getElementById("liveWpCanvas");
+    if (!wpCanvas) {
+      wpCanvas = document.createElement("canvas");
+      wpCanvas.id = "liveWpCanvas";
+      document.body.insertBefore(wpCanvas, document.body.firstChild);
+    }
+    let wpRaf = null, wpState = null;
+
+    function stopLiveWallpaper() {
+      if (wpRaf) { cancelAnimationFrame(wpRaf); wpRaf = null; }
+      wpCanvas.style.display = "none";
+      wpState = null;
+    }
+
+    function startLiveWallpaper(id) {
+      stopLiveWallpaper();
+      if (!id || id === "none" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      const glow = document.querySelector(".glow"), bgL = document.getElementById("userBgLayer"), dimL = document.getElementById("userBgDim"), stC = document.getElementById("userStars");
+      if (glow) glow.style.display = "none";
+      if (bgL) bgL.style.display = "none";
+      if (dimL) dimL.style.display = "none";
+      if (stC) stC.style.display = "none";
+
+      wpCanvas.style.display = "block";
+      const ctx = wpCanvas.getContext("2d");
+      let w = wpCanvas.width = window.innerWidth, h = wpCanvas.height = window.innerHeight;
+      const onResize = () => { if (activeWp === id) { w = wpCanvas.width = window.innerWidth; h = wpCanvas.height = window.innerHeight; } };
+      window.addEventListener("resize", onResize, { passive: true });
+
+      // State per wallpaper
+      if (id === "matrix") {
+        const cols = Math.ceil(w / 18), drops = Array(cols).fill(1);
+        wpState = { cols, drops, t: 0 };
+      } else if (id === "bubbles") {
+        const cols = ["#38bdf8", "#ec4899", "#a855f7", "#22c55e", "#fbbf24"];
+        wpState = Array.from({ length: 34 }, () => ({
+          x: Math.random() * w, y: Math.random() * h, r: 10 + Math.random() * 28,
+          vy: 0.4 + Math.random() * 1.1, vx: (Math.random() - 0.5) * 0.5,
+          c: cols[Math.floor(Math.random() * cols.length)]
+        }));
+      } else if (id === "fireflies") {
+        wpState = Array.from({ length: 55 }, () => ({
+          x: Math.random() * w, y: Math.random() * h, a: Math.random() * 6.28,
+          vx: (Math.random() - 0.5) * 0.6, vy: (Math.random() - 0.5) * 0.6, r: 1.5 + Math.random() * 2.5
+        }));
+      } else if (id === "cybergrid") {
+        wpState = { offset: 0 };
+      } else if (id === "aurora") {
+        wpState = { t: 0 };
+      } else if (id === "rain") {
+        wpState = Array.from({ length: 90 }, () => ({
+          x: Math.random() * w, y: Math.random() * h, l: 12 + Math.random() * 22, s: 7 + Math.random() * 8
+        }));
+      } else if (id === "particles") {
+        wpState = Array.from({ length: 55 }, () => ({
+          x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - 0.5) * 0.9, vy: (Math.random() - 0.5) * 0.9
+        }));
+      } else if (id === "galaxy") {
+        wpState = { ang: 0, stars: Array.from({ length: 140 }, () => ({ r: 15 + Math.random() * Math.max(w, h) * 0.5, a: Math.random() * 6.28, s: 1 + Math.random() * 2, c: Math.random() > 0.5 ? "#a855f7" : "#38bdf8" })) };
+      } else if (id === "lava") {
+        wpState = Array.from({ length: 65 }, () => ({
+          x: Math.random() * w, y: h + Math.random() * 80, vy: 1 + Math.random() * 2.4, r: 1.5 + Math.random() * 3.5, c: Math.random() > 0.4 ? "#f97316" : "#ef4444"
+        }));
+      } else if (id === "fireworks") {
+        wpState = { pts: [], tick: 0 };
+      }
+
+      function frame() {
+        if (activeWp !== id) return;
+        if (!document.hidden) {
+          if (id === "matrix") {
+            ctx.fillStyle = "rgba(0, 8, 3, 0.14)"; ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = "#22c55e"; ctx.font = "15px monospace";
+            for (let i = 0; i < wpState.drops.length; i++) {
+              const ch = String.fromCharCode(0x30A0 + Math.floor(Math.random() * 96));
+              ctx.fillText(ch, i * 18, wpState.drops[i] * 18);
+              if (wpState.drops[i] * 18 > h && Math.random() > 0.975) wpState.drops[i] = 0;
+              wpState.drops[i] += 0.65;
+            }
+          } else if (id === "bubbles") {
+            ctx.fillStyle = "#040610"; ctx.fillRect(0, 0, w, h);
+            for (const b of wpState) {
+              b.y -= b.vy; b.x += b.vx;
+              if (b.y < -40) { b.y = h + 40; b.x = Math.random() * w; }
+              ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+              ctx.strokeStyle = b.c; ctx.lineWidth = 1.6; ctx.stroke();
+              ctx.fillStyle = b.c + "22"; ctx.fill();
+            }
+          } else if (id === "fireflies") {
+            ctx.fillStyle = "#03070b"; ctx.fillRect(0, 0, w, h);
+            for (const f of wpState) {
+              f.x += f.vx; f.y += f.vy; f.a += 0.04;
+              if (f.x < 0 || f.x > w) f.vx *= -1; if (f.y < 0 || f.y > h) f.vy *= -1;
+              const al = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(f.a));
+              ctx.fillStyle = `rgba(250, 204, 21, ${al})`;
+              ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+            }
+          } else if (id === "cybergrid") {
+            ctx.fillStyle = "#070312"; ctx.fillRect(0, 0, w, h);
+            const hy = h * 0.48;
+            const g = ctx.createLinearGradient(0, hy, 0, h);
+            g.addColorStop(0, "rgba(236,72,153,0.22)"); g.addColorStop(1, "rgba(56,189,248,0.06)");
+            ctx.fillStyle = g; ctx.fillRect(0, hy, w, h - hy);
+            ctx.strokeStyle = "rgba(236, 72, 153, 0.45)"; ctx.lineWidth = 1.2;
+            for (let x = -w; x <= w * 2; x += 90) {
+              ctx.beginPath(); ctx.moveTo(w / 2, hy); ctx.lineTo(x, h); ctx.stroke();
+            }
+            wpState.offset = (wpState.offset + 1.5) % 45;
+            for (let i = 0; i < 12; i++) {
+              const p = ((i * 45 + wpState.offset) / 540);
+              const y = hy + Math.pow(p, 2) * (h - hy);
+              ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+          } else if (id === "aurora") {
+            ctx.fillStyle = "#03050d"; ctx.fillRect(0, 0, w, h);
+            wpState.t += 0.015;
+            [["rgba(34,197,94,0.18)", 0.28], ["rgba(56,189,248,0.16)", 0.42], ["rgba(168,85,247,0.16)", 0.56]].forEach(([col, yf], idx) => {
+              ctx.fillStyle = col;
+              ctx.beginPath(); ctx.moveTo(0, h);
+              for (let x = 0; x <= w; x += 40) {
+                const y = h * yf + Math.sin(x * 0.004 + wpState.t + idx) * 65;
+                ctx.lineTo(x, y);
+              }
+              ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+            });
+          } else if (id === "rain") {
+            ctx.fillStyle = "rgba(4, 7, 16, 0.35)"; ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.55)"; ctx.lineWidth = 1.4;
+            for (const r of wpState) {
+              ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - 3, r.y + r.l); ctx.stroke();
+              r.y += r.s; r.x -= 1.2;
+              if (r.y > h) { r.y = -20; r.x = Math.random() * (w + 80); }
+            }
+          } else if (id === "particles") {
+            ctx.fillStyle = "#050712"; ctx.fillRect(0, 0, w, h);
+            for (let i = 0; i < wpState.length; i++) {
+              const a = wpState[i];
+              a.x += a.vx; a.y += a.vy;
+              if (a.x < 0 || a.x > w) a.vx *= -1; if (a.y < 0 || a.y > h) a.vy *= -1;
+              ctx.fillStyle = "#93c5fd"; ctx.beginPath(); ctx.arc(a.x, a.y, 2, 0, Math.PI * 2); ctx.fill();
+              for (let j = i + 1; j < wpState.length; j++) {
+                const b = wpState[j], dist = Math.hypot(a.x - b.x, a.y - b.y);
+                if (dist < 120) {
+                  ctx.strokeStyle = `rgba(56,189,248,${1 - dist / 120})`;
+                  ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+                }
+              }
+            }
+          } else if (id === "galaxy") {
+            ctx.fillStyle = "rgba(4, 3, 12, 0.25)"; ctx.fillRect(0, 0, w, h);
+            wpState.ang += 0.0025;
+            const cx = w / 2, cy = h / 2;
+            for (const s of wpState.stars) {
+              const a = s.a + wpState.ang * (200 / (s.r + 60));
+              const x = cx + Math.cos(a) * s.r, y = cy + Math.sin(a) * s.r * 0.65;
+              ctx.fillStyle = s.c; ctx.beginPath(); ctx.arc(x, y, s.s, 0, Math.PI * 2); ctx.fill();
+            }
+          } else if (id === "lava") {
+            ctx.fillStyle = "rgba(15, 4, 2, 0.3)"; ctx.fillRect(0, 0, w, h);
+            for (const s of wpState) {
+              s.y -= s.vy; s.x += Math.sin(s.y * 0.03) * 0.6;
+              if (s.y < -20) { s.y = h + 20; s.x = Math.random() * w; }
+              ctx.fillStyle = s.c; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+            }
+          } else if (id === "fireworks") {
+            ctx.fillStyle = "rgba(3, 5, 14, 0.2)"; ctx.fillRect(0, 0, w, h);
+            wpState.tick++;
+            if (wpState.tick % 42 === 0) {
+              const fx = w * (0.15 + Math.random() * 0.7), fy = h * (0.15 + Math.random() * 0.45);
+              const cols = ["#f43f5e", "#fbbf24", "#38bdf8", "#a855f7", "#34d399"];
+              const col = cols[Math.floor(Math.random() * cols.length)];
+              for (let k = 0; k < 28; k++) {
+                const a = (Math.PI * 2 * k) / 28, sp = 1 + Math.random() * 3.5;
+                wpState.pts.push({ x: fx, y: fy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 55, c: col });
+              }
+            }
+            wpState.pts = wpState.pts.filter(p => {
+              p.x += p.vx; p.y += p.vy; p.vy += 0.04; p.life--;
+              ctx.fillStyle = p.c; ctx.globalAlpha = Math.max(0, p.life / 55);
+              ctx.fillRect(p.x, p.y, 3, 3); ctx.globalAlpha = 1;
+              return p.life > 0;
+            });
+          }
+        }
+        wpRaf = requestAnimationFrame(frame);
+      }
+      wpRaf = requestAnimationFrame(frame);
+    }
+
+    // Voeg Live Wallpapers kiezer toe in #themeModal
+    const thDlg = document.querySelector("#themeModal .dialog");
+    const thPre = document.getElementById("thPresets");
+    if (thDlg && thPre && !document.getElementById("liveWpPicker")) {
+      const box = document.createElement("div");
+      box.className = "field";
+      box.innerHTML = `<label>🎞️ Live Geanimeerde Wallpapers (10 stuks)</label><div class="th-grid" id="liveWpPicker"></div>`;
+      thPre.parentElement.insertAdjacentElement("afterend", box);
+    }
+
+    function renderLiveWpGrid() {
+      const box = document.getElementById("liveWpPicker"); if (!box) return;
+      box.innerHTML = LIVE_WPS.map(wp =>
+        `<button type="button" class="th-btn ${activeWp === wp.id ? "active" : ""}" data-lwp="${wp.id}">${wp.name}</button>`
+      ).join("");
+      box.querySelectorAll("[data-lwp]").forEach(b => {
+        b.onclick = function() {
+          activeWp = b.dataset.lwp;
+          localStorage.setItem(WP_KEY, activeWp);
+          if (activeWp === "none") {
+            stopLiveWallpaper();
+            if (window.applyUserTheme) window.applyUserTheme();
+          } else {
+            startLiveWallpaper(activeWp);
+          }
+          renderLiveWpGrid();
+        };
+      });
+    }
+
+    const _origOpenTheme = window.openThemeModal;
+    if (typeof _origOpenTheme === "function") {
+      window.openThemeModal = function() {
+        _origOpenTheme.apply(this, arguments);
+        renderLiveWpGrid();
+      };
+    }
+    const _origApplyUserTh = window.applyUserTheme;
+    if (typeof _origApplyUserTh === "function") {
+      window.applyUserTheme = function() {
+        _origApplyUserTh.apply(this, arguments);
+        if (activeWp && activeWp !== "none") startLiveWallpaper(activeWp);
+      };
+    }
+    document.getElementById("thPresets")?.addEventListener("click", () => { activeWp = "none"; localStorage.setItem(WP_KEY, "none"); stopLiveWallpaper(); renderLiveWpGrid(); }, true);
+    document.getElementById("thResetBtn")?.addEventListener("click", () => { activeWp = "none"; localStorage.removeItem(WP_KEY); stopLiveWallpaper(); renderLiveWpGrid(); }, true);
+
+    if (activeWp && activeWp !== "none") startLiveWallpaper(activeWp);
+
+    // =========================================================================
+    // #39 ROLE BADGES IN LOBBY CHAT ([HOST], [MOD], [VIP], [PRO])
+    // =========================================================================
+    const chatMsgs = document.getElementById("chatMsgs");
+    function applyChatRoleBadges() {
+      if (!chatMsgs) return;
+      const myPass = readJson("irfanhub_season_pass_v1", {});
+      const myXp = readJson("irfanhub_xp_v1", {});
+      const myLvl = 1 + Math.floor(Math.sqrt((Number(myXp.xp) || 0) / 100));
+
+      chatMsgs.querySelectorAll(".chat-msg").forEach(el => {
+        const sm = el.querySelector("small");
+        if (!sm || sm.dataset.roleTagged) return;
+        sm.dataset.roleTagged = "1";
+        const txt = sm.textContent || "";
+        let bdg = "";
+        if (txt.includes("👑 Irfan") || (el.classList.contains("me") && typeof isMaster !== "undefined" && isMaster)) {
+          bdg = `<span class="chat-role-bdg role-host">HOST</span>`;
+        } else if (txt.startsWith("👑 ") || (el.classList.contains("me") && typeof isAdmin !== "undefined" && isAdmin)) {
+          bdg = `<span class="chat-role-bdg role-mod">MOD</span>`;
+        } else if (el.classList.contains("me") && myPass && myPass.vip) {
+          bdg = `<span class="chat-role-bdg role-vip">VIP</span>`;
+        } else if (el.classList.contains("me") && myLvl >= 5) {
+          bdg = `<span class="chat-role-bdg role-pro">PRO</span>`;
+        }
+        if (bdg) sm.insertAdjacentHTML("afterbegin", bdg);
+      });
+    }
+    if (chatMsgs) new MutationObserver(applyChatRoleBadges).observe(chatMsgs, { childList: true });
+
+    // =========================================================================
+    // #38 GAME OF THE DAY CUSTOM QUOTE + #40 SEASON LEGENDS IN HALL OF FAME
+    // =========================================================================
+    function renderGotdQuote() {
+      const left = document.querySelector("#gotdHero .gotd-left");
+      const title = document.getElementById("heroTitle");
+      if (!left || !title) return;
+      let qEl = document.getElementById("gotdQuoteEl");
+      if (!gotdQuote) { if (qEl) qEl.remove(); return; }
+      if (!qEl) {
+        qEl = document.createElement("div");
+        qEl.id = "gotdQuoteEl"; qEl.className = "gotd-quote-pill";
+        title.insertAdjacentElement("afterend", qEl);
+      }
+      qEl.textContent = "💬 " + gotdQuote;
+    }
+    renderGotdQuote();
+
+    const _origOpenHofLeg = window.openHallOfFame;
+    if (typeof _origOpenHofLeg === "function") {
+      window.openHallOfFame = function() {
+        _origOpenHofLeg.apply(this, arguments);
+        const body = document.getElementById("hofBody");
+        if (!body || !seasonData.legends.length) return;
+        let legHtml = `<h4 style="margin:14px 0 8px;">🏆 Vorige Seizoen Legends</h4>`;
+        legHtml += seasonData.legends.slice(0, 5).map(s => `
+          <div class="box-card" style="margin-bottom:8px;padding:10px 12px;">
+            <b style="color:#fde68a;">Seizoen ${s.season} Kampioenen</b>
+            <div style="font-size:0.84rem;color:#e2e8f0;margin-top:4px;">
+              ${(s.top || []).map((p, i) => `${i === 0 ? "🥇" : (i === 1 ? "🥈" : "🥉")} ${escapeHtml(p.name)} (${p.xp} XP)`).join(" · ")}
+            </div>
+          </div>`).join("");
+        body.insertAdjacentHTML("beforeend", legHtml);
+      };
+    }
+
+    function syncSeasonUI() {
+      const h3 = document.querySelector("#passModal h3");
+      if (h3) h3.textContent = `🎖️ IrfanGames Season ${seasonData.season || 1} Pass`;
+      const myEpoch = Number(localStorage.getItem(MY_EPOCH_KEY) || 0);
+      if (seasonData.epoch && seasonData.epoch > myEpoch) {
+        localStorage.setItem(MY_EPOCH_KEY, String(seasonData.epoch));
+        try {
+          const ps = JSON.parse(localStorage.getItem("irfanhub_season_pass_v1") || "null");
+          if (ps) {
+            ps.xp = 0; ps.vip = false; ps.claimedF = []; ps.claimedP = [];
+            localStorage.setItem("irfanhub_season_pass_v1", JSON.stringify(ps));
+          }
+        } catch (_) {}
+        if (myEpoch > 0 && typeof showToast === "function") {
+          showToast(`🏆 SEIZOEN ${seasonData.season} IS BEGONNEN! Pass is gereset!`);
+        }
+      }
+    }
+    syncSeasonUI();
+
+    // =========================================================================
+    // #33-#37 + 15 NIEUWE ADMIN ABUSE EVENTS (RUNNER)
+    // =========================================================================
+    const fullOv = document.createElement("div"); fullOv.id = "megaFullOverlay"; document.body.appendChild(fullOv);
+    const floatLay = document.createElement("div"); floatLay.id = "megaFloatLayer"; document.body.appendChild(floatLay);
+    const spotDark = document.createElement("div"); spotDark.id = "megaDarkSpotlight"; document.body.appendChild(spotDark);
+    const vipBan = document.createElement("div"); vipBan.id = "vipSpotBanner"; document.body.appendChild(vipBan);
+
+    let megaTimers = [], rainbowTrailOn = false, darkModeOn = false, lastTrail = 0, trailHue = 0;
+
+    window.addEventListener("mousemove", function(e) {
+      if (darkModeOn) {
+        spotDark.style.setProperty("--mx", e.clientX + "px");
+        spotDark.style.setProperty("--my", e.clientY + "px");
+      }
+      if (rainbowTrailOn && performance.now() - lastTrail > 25) {
+        lastTrail = performance.now();
+        trailHue = (trailHue + 28) % 360;
+        const d = document.createElement("div");
+        d.style.cssText = `position:fixed;left:${e.clientX}px;top:${e.clientY}px;width:10px;height:10px;border-radius:50%;pointer-events:none;z-index:263;background:hsl(${trailHue},95%,60%);box-shadow:0 0 10px hsl(${trailHue},95%,60%);transform:translate(-50%,-50%);transition:opacity 0.45s,transform 0.45s;`;
+        document.body.appendChild(d);
+        requestAnimationFrame(() => { d.style.opacity = "0"; d.style.transform = "translate(-50%,-50%) scale(0.2)"; });
+        setTimeout(() => d.remove(), 460);
+      }
+    }, { passive: true });
+
+    function stopAllMegaEvents() {
+      megaTimers.forEach(t => { clearInterval(t); clearTimeout(t); });
+      megaTimers = [];
+      rainbowTrailOn = false;
+      darkModeOn = false;
+      document.body.classList.remove("mega-giant", "mega-tiny", "mega-rainbow-txt", "mega-roll", "mega-ice");
+      fullOv.classList.remove("open"); fullOv.innerHTML = "";
+      floatLay.style.display = "none"; floatLay.innerHTML = "";
+      spotDark.style.display = "none";
+      vipBan.style.display = "none";
+    }
+
+    function runMegaEvent(ev) {
+      if (!ev || !ev.type) return;
+      const by = ev.by || "Irfan";
+
+      if (ev.type === "stopall") { stopAllMegaEvents(); return; }
+
+      if (ev.type === "fakeupdate") {
+        stopAllMegaEvents();
+        fullOv.classList.add("open");
+        let p = 82;
+        fullOv.innerHTML = `<div style="text-align:center;max-width:420px;">
+          <div style="width:54px;height:54px;border:5px solid rgba(255,255,255,0.15);border-top-color:#38bdf8;border-radius:50%;margin:0 auto 18px;animation:loader-spin 1s linear infinite;"></div>
+          <h2 style="justify-content:center;">IrfanGames Hub Bijwerken...</h2>
+          <p id="muPct" style="color:#93c5fd;font-size:1.2rem;font-weight:800;">${p}% voltooid</p>
+          <small style="color:var(--muted);">Sluit je browser niet af...</small>
+        </div>`;
+        megaTimers.push(setInterval(() => {
+          p = Math.min(99, p + 4);
+          const el = document.getElementById("muPct"); if (el) el.textContent = p + "% voltooid";
+        }, 700));
+        megaTimers.push(setTimeout(() => {
+          stopAllMegaEvents(); giveCoins(100); burstConfetti(); playSfx("win");
+          if (typeof showToast === "function") showToast("🎉 GEPRANKT! Nep-update grap +100 🪙!");
+        }, 5500));
+      } else if (ev.type === "fakeban") {
+        stopAllMegaEvents();
+        fullOv.classList.add("open");
+        fullOv.innerHTML = `<div class="dialog" style="max-width:420px;text-align:center;border:2px solid #ef4444;">
+          <div style="font-size:3rem;">🚫</div>
+          <h3 style="color:#f87171;">JE BENT GEBANNED!</h3>
+          <p style="color:#e2e8f0;">Reden: Te goed in games (door ${escapeHtml(by)})</p>
+          <small style="color:var(--muted);">Grapje controleren...</small>
+        </div>`;
+        playSfx("thunder");
+        megaTimers.push(setTimeout(() => {
+          stopAllMegaEvents(); giveCoins(100); burstConfetti(); playSfx("win");
+          if (typeof showToast === "function") showToast("😂 GEPRANKT! Je bent niet gebanned +100 🪙!");
+        }, 4500));
+      } else if (ev.type === "giant") {
+        document.body.classList.remove("mega-tiny"); document.body.classList.add("mega-giant");
+        if (typeof showToast === "function") showToast(`🔍 REUZEN TEGELS door ${by} (15s)!`);
+        megaTimers.push(setTimeout(() => document.body.classList.remove("mega-giant"), 15000));
+      } else if (ev.type === "tiny") {
+        document.body.classList.remove("mega-giant"); document.body.classList.add("mega-tiny");
+        if (typeof showToast === "function") showToast(`🔬 MINI TEGELS door ${by} (15s)!`);
+        megaTimers.push(setTimeout(() => document.body.classList.remove("mega-tiny"), 15000));
+      } else if (ev.type === "rbtrail") {
+        rainbowTrailOn = true;
+        if (typeof showToast === "function") showToast(`🌈 REGENBOOG MUIS VOOR IEDEREEN door ${by} (25s)!`);
+        megaTimers.push(setTimeout(() => { rainbowTrailOn = false; }, 25000));
+      } else if (ev.type === "bomb") {
+        stopAllMegaEvents();
+        floatLay.style.display = "block";
+        let sec = 12, done = false;
+        const d = ev.data || { q: "Wat is 12 x 12?", opts: ["124", "144", "132", "156"], cor: 1 };
+        floatLay.innerHTML = `<div class="ab2-hud" style="border-color:#ef4444;pointer-events:auto;">
+          <b style="color:#f87171;font-size:1.1rem;">💣 ONTMANTEL DE BOM! (${sec}s)</b>
+          <p style="margin:6px 0 10px;color:#fff;">${escapeHtml(d.q)} — Win <b>+200 🪙</b>!</p>
+          <div id="bombBtns" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            ${d.opts.map((o, i) => `<button type="button" class="btn" data-bi="${i}">${escapeHtml(o)}</button>`).join("")}
+          </div>
+        </div>`;
+        floatLay.querySelectorAll("[data-bi]").forEach(b => {
+          b.onclick = () => {
+            if (done) return; done = true;
+            if (Number(b.dataset.bi) === Number(d.cor)) {
+              giveCoins(200); burstConfetti(); playSfx("win");
+              if (typeof showToast === "function") showToast("💣✅ BOM ONTMANTELD! +200 🪙!");
+            } else {
+              playSfx("thunder");
+              if (typeof showToast === "function") showToast("💥 BOEM! Verkeerde draad geknipt!");
+            }
+            stopAllMegaEvents();
+          };
+        });
+        megaTimers.push(setInterval(() => {
+          sec--;
+          const h = floatLay.querySelector("b"); if (h) h.textContent = `💣 ONTMANTEL DE BOM! (${sec}s)`;
+          if (sec <= 0 && !done) { playSfx("thunder"); stopAllMegaEvents(); if (typeof showToast === "function") showToast("💥 BOEM! Tijd was om!"); }
+        }, 1000));
+      } else if (ev.type === "vipspot") {
+        const target = String(ev.msg || "Speler").trim();
+        vipBan.textContent = `🌟 VIP VAN HET UUR: ${target}!! (+150 🪙) 🌟`;
+        vipBan.style.display = "block";
+        burstConfetti();
+        const myNm = (localStorage.getItem("irfanhub_vname_v1") || "").trim().toLowerCase();
+        if (myNm && myNm === target.toLowerCase()) { giveCoins(150); if (typeof showToast === "function") showToast("🌟 JIJ BENT DE VIP! +150 🪙!"); }
+        megaTimers.push(setTimeout(() => { vipBan.style.display = "none"; }, 30000));
+      } else if (ev.type === "ufo") {
+        floatLay.style.display = "block";
+        floatLay.innerHTML = `<div id="ufoShip" style="position:fixed;top:80px;left:-90px;font-size:3.5rem;transition:left 5s linear;">🛸</div>`;
+        setTimeout(() => { const u = document.getElementById("ufoShip"); if (u) u.style.left = (window.innerWidth + 100) + "px"; }, 50);
+        giveCoins(75); burstConfetti();
+        if (typeof showToast === "function") showToast(`🛸 ALIEN DROPPING door ${by}! +75 🪙!`);
+        megaTimers.push(setTimeout(stopAllMegaEvents, 5500));
+      } else if (ev.type === "rbtext") {
+        document.body.classList.add("mega-rainbow-txt");
+        if (typeof showToast === "function") showToast(`🌈 REGENBOOG TEKST CHAOS (15s)!`);
+        megaTimers.push(setTimeout(() => document.body.classList.remove("mega-rainbow-txt"), 15000));
+      } else if (ev.type === "roll") {
+        document.body.classList.add("mega-roll");
+        if (typeof showToast === "function") showToast(`💃 BARREL ROLL!!`);
+        megaTimers.push(setTimeout(() => document.body.classList.remove("mega-roll"), 2000));
+      } else if (ev.type === "thunder") {
+        playSfx("thunder");
+        floatLay.style.display = "block";
+        floatLay.style.background = "rgba(255,255,255,0.8)";
+        setTimeout(() => { floatLay.style.background = "transparent"; }, 140);
+        setTimeout(() => { floatLay.style.background = "rgba(255,255,255,0.7)"; playSfx("thunder"); }, 350);
+        setTimeout(() => { floatLay.style.background = "transparent"; floatLay.style.display = "none"; }, 550);
+      } else if (ev.type === "giantemos") {
+        floatLay.style.display = "block";
+        const ems = ["😎", "🔥", "👑", "🎮", "🚀", "💎", "🦊", "⚡"];
+        for (let i = 0; i < 18; i++) {
+          const s = document.createElement("div");
+          s.textContent = ems[i % ems.length];
+          s.style.cssText = `position:fixed;left:${Math.random()*90}vw;top:${Math.random()*85}vh;font-size:${2.5+Math.random()*2.5}rem;animation:petBob 1.5s infinite alternate;`;
+          floatLay.appendChild(s);
+        }
+        megaTimers.push(setTimeout(stopAllMegaEvents, 12000));
+      } else if (ev.type === "horn") {
+        playSfx("horn"); burstConfetti();
+        if (typeof showToast === "function") showToast(`🎺📢 ${by} HEEFT HET WOORD!`);
+      } else if (ev.type === "magnet") {
+        floatLay.style.display = "block";
+        let mx = window.innerWidth / 2, my = window.innerHeight / 2, earned = 0;
+        const onMM = (e) => { mx = e.clientX; my = e.clientY; };
+        window.addEventListener("mousemove", onMM);
+        const coins = Array.from({ length: 16 }, () => {
+          const c = document.createElement("div"); c.textContent = "🪙";
+          c.style.cssText = "position:fixed;font-size:2rem;pointer-events:none;";
+          floatLay.appendChild(c);
+          return { el: c, x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight, got: false };
+        });
+        const mTick = setInterval(() => {
+          let leftCnt = 0;
+          coins.forEach(c => {
+            if (c.got) return; leftCnt++;
+            c.x += (mx - c.x) * 0.08; c.y += (my - c.y) * 0.08;
+            c.el.style.left = c.x + "px"; c.el.style.top = c.y + "px";
+            if (Math.hypot(mx - c.x, my - c.y) < 30) { c.got = true; c.el.remove(); earned += 5; giveCoins(5); }
+          });
+          if (!leftCnt) { clearInterval(mTick); window.removeEventListener("mousemove", onMM); stopAllMegaEvents(); if (typeof showToast === "function") showToast(`🧲 +${earned} Magneet Coins verzameld!`); }
+        }, 30);
+        megaTimers.push(mTick, setTimeout(() => { window.removeEventListener("mousemove", onMM); stopAllMegaEvents(); }, 14000));
+      } else if (ev.type === "ice") {
+        document.body.classList.add("mega-ice");
+        if (typeof showToast === "function") showToast(`🥶 IJS-VORST OVER HET SCHERM (12s)!`);
+        megaTimers.push(setTimeout(() => document.body.classList.remove("mega-ice"), 12000));
+      } else if (ev.type === "shuffleav") {
+        const ico = document.getElementById("avHdrIco");
+        const orig = ico ? ico.textContent : "😎";
+        if (ico) ico.textContent = ["🤡", "🐸", "👽", "🦖", "🎃", "🐙"][Math.floor(Math.random() * 6)];
+        if (typeof showToast === "function") showToast(`🎭 IEDEREENS AVATAR GEHUSSELD (12s)!`);
+        megaTimers.push(setTimeout(() => { if (ico) ico.textContent = orig; }, 12000));
+      } else if (ev.type === "catchbtn") {
+        floatLay.style.display = "block";
+        const btn = document.createElement("button");
+        btn.type = "button"; btn.className = "mega-catch-btn"; btn.textContent = "🎁 PAK MIJ! (+250 🪙)";
+        btn.style.left = "45vw"; btn.style.top = "45vh";
+        floatLay.appendChild(btn);
+        let dodges = 0;
+        btn.onmouseenter = () => {
+          if (dodges++ < 7) {
+            btn.style.left = (10 + Math.random() * 72) + "vw";
+            btn.style.top = (15 + Math.random() * 70) + "vh";
+          }
+        };
+        btn.onpointerdown = (e) => {
+          e.stopPropagation(); giveCoins(250); burstConfetti(); playSfx("win");
+          stopAllMegaEvents();
+          if (typeof showToast === "function") showToast("🏃🎉 JE HEBT HEM GEPAAKT! +250 🪙!");
+        };
+        megaTimers.push(setTimeout(stopAllMegaEvents, 15000));
+      } else if (ev.type === "flashlight") {
+        darkModeOn = true; spotDark.style.display = "block";
+        if (typeof showToast === "function") showToast(`🔦 ZAKLAMP MODUS! Beweeg je muis (12s)!`);
+        megaTimers.push(setTimeout(() => { darkModeOn = false; spotDark.style.display = "none"; }, 12000));
+      } else if (ev.type === "xpburst") {
+        giveXp(50);
+        try {
+          const p = JSON.parse(localStorage.getItem("irfanhub_pet_v1") || "{}");
+          p.xp = (Number(p.xp) || 0) + 50; localStorage.setItem("irfanhub_pet_v1", JSON.stringify(p));
+        } catch (_) {}
+        burstConfetti(); playSfx("win");
+        if (typeof showToast === "function") showToast(`🎰 GRATIS +50 XP & +50 PET XP van ${by}!`);
+      } else if (ev.type === "teaser") {
+        burstConfetti(); playSfx("horn");
+        if (typeof showToast === "function") showToast(`🔮 GEHEIME NIEUWE GAME KOMT ERAAN!! 🔥`);
+      } else if (ev.type === "megafinale") {
+        document.body.classList.add("abuse-disco", "mega-rainbow-txt");
+        rainbowTrailOn = true; giveCoins(150); burstConfetti(); playSfx("horn");
+        if (typeof showToast === "function") showToast(`🎉💥 MEGA FINALE door ${by}! +150 🪙 & CHAOS!!`);
+        megaTimers.push(setTimeout(() => {
+          document.body.classList.remove("abuse-disco", "mega-rainbow-txt");
+          rainbowTrailOn = false;
+        }, 18000));
+      }
+    }
+
+    // ---- Broadcast Helper (Turbo FastLive + Cloud State) ----
+    async function broadcastMegaEvent(type, msg, data) {
+      if (!isAdmin || (typeof hasPerm === "function" && !hasPerm("adminAbuse"))) return alert("Geen toestemming.");
+      const ev = { id: "mg_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type, msg: msg || "", data: data || null, by: adminName || "Irfan", t: Date.now() };
+      lastMegaEvent = ev;
+      localStorage.setItem(MEGA_SEEN_KEY, ev.id);
+      runMegaEvent(ev);
+      logAction(`Admin Event uitgevoerd: ${type}`);
+      if (CLOUD_ON && typeof dbFetch === "function") {
+        const patch = { megaEvent: ev, updated: Date.now() };
+        try {
+          await Promise.all([
+            dbFetch("/hub/public/fastLive", { method: "PUT", body: { id: "fl_" + Date.now().toString(36), patch, t: Date.now() } }),
+            dbFetch("/hub/public", { method: "PATCH", body: patch })
+          ]);
+        } catch (_) {}
+      }
+    }
+
+    // ---- Voeg #38 Quote Editor toe in Beheer -> Stijl ----
+    const secStijl = document.getElementById("sec-stijl");
+    if (secStijl && !document.getElementById("gotdQuoteCard")) {
+      const qc = document.createElement("div");
+      qc.id = "gotdQuoteCard"; qc.className = "box-card";
+      qc.innerHTML = `
+        <h4>💬 Game van de Dag Quote (#38)</h4>
+        <p class="admin-note">Laat een leuke tekst zien onder de Game van de Dag voor alle bezoekers!</p>
+        <div class="inline-row">
+          <input type="text" id="gotdQuoteIn" maxlength="70" value="${escapeHtml(gotdQuote)}" placeholder="Bijv. Irfan's tip: Versla level 5!">
+          <button type="button" class="btn pri" id="gotdQuoteSave">Opslaan</button>
+          <button type="button" class="btn danger" id="gotdQuoteClr">✕</button>
+        </div>`;
+      secStijl.appendChild(qc);
+      document.getElementById("gotdQuoteSave").onclick = async () => {
+        if (!isAdmin) return;
+        gotdQuote = document.getElementById("gotdQuoteIn").value.trim();
+        localStorage.setItem(QUOTE_KEY, gotdQuote);
+        renderGotdQuote();
+        if (CLOUD_ON) await pushCloudNow();
+        if (typeof showToast === "function") showToast("💬 Quote opgeslagen voor iedereen!");
+      };
+      document.getElementById("gotdQuoteClr").onclick = async () => {
+        if (!isAdmin) return;
+        gotdQuote = ""; document.getElementById("gotdQuoteIn").value = "";
+        localStorage.removeItem(QUOTE_KEY);
+        renderGotdQuote();
+        if (CLOUD_ON) await pushCloudNow();
+      };
+    }
+
+    // ---- Voeg #33-#37, #40 + 15 Extra Events toe in ⚡ Admin Abuse ----
+    const secAb = document.getElementById("sec-adminabuse");
+    if (secAb && !document.getElementById("megaEventsCard")) {
+      const card = document.createElement("div");
+      card.id = "megaEventsCard"; card.className = "box-card";
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <h4 style="margin:0;">🎆 Extra 20+ Admin Abuse &amp; Prank Events</h4>
+          <button type="button" class="btn danger sm" id="stopMegaBtn">🛑 Stop Alle Effecten</button>
+        </div>
+
+        <div class="chaos-grid" style="margin-bottom:12px;">
+          <div class="chaos-card"><b>🔄 Fake Update 99% (#33)</b><small>Nep-update scherm 5s → +100 🪙!</small><button type="button" class="btn pri" data-mg="fakeupdate">Start</button></div>
+          <div class="chaos-card"><b>📺 Fake "Je bent Gebanned!"</b><small>Grappige nep-ban → +100 🪙!</small><button type="button" class="btn danger" data-mg="fakeban">Start</button></div>
+          <div class="chaos-card"><b>🔍 Reuzen / Mini Tegels (#34)</b><small>Maakt alle games gigantisch of piepklein (15s)</small><div class="inline-row"><button type="button" class="btn" data-mg="giant">🔍 Reus</button><button type="button" class="btn" data-mg="tiny">🔬 Mini</button></div></div>
+          <div class="chaos-card"><b>🌈 Regenboog Muis (#35)</b><small>Iedereen krijgt een regenboog-spoor (25s)</small><button type="button" class="btn pri" data-mg="rbtrail">Start</button></div>
+          <div class="chaos-card"><b>💣 Speed Bom Quiz (#36)</b><small>12s om de bom te ontmantelen → +200 🪙!</small><button type="button" class="btn pri" id="mgBombBtn">💣 Drop Bom</button></div>
+          <div class="chaos-card"><b>🌟 VIP Spotlight (#37)</b><small>Zet 1 speler in de spotlight + +150 🪙</small><div class="inline-row"><input type="text" id="vipSpotIn" placeholder="Naam..." style="min-width:80px;"><button type="button" class="btn pri" id="mgVipBtn">🌟</button></div></div>
+
+          <div class="chaos-card"><b>🛸 Alien UFO Bezoek</b><small>UFO vliegt voorbij &amp; dropt +75 🪙</small><button type="button" class="btn" data-mg="ufo">Start</button></div>
+          <div class="chaos-card"><b>🌈 Regenboog Tekst</b><small>Alle tekst krijgt 15s regenboogkleuren</small><button type="button" class="btn" data-mg="rbtext">Start</button></div>
+          <div class="chaos-card"><b>💃 360° Barrel Roll</b><small>Draait de hele homepage 1x rond!</small><button type="button" class="btn" data-mg="roll">Start</button></div>
+          <div class="chaos-card"><b>⚡ Onweer &amp; Bliksem</b><small>Flitst &amp; knalt voor een epische entree</small><button type="button" class="btn" data-mg="thunder">Start</button></div>
+          <div class="chaos-card"><b>🎈 Reuzen Emojis</b><small>18 zwevende grote emojis (12s)</small><button type="button" class="btn" data-mg="giantemos">Start</button></div>
+          <div class="chaos-card"><b>🎺 Airhorn Blast</b><small>Luid feest-geluid + confetti</small><button type="button" class="btn" data-mg="horn">Start</button></div>
+          <div class="chaos-card"><b>🧲 Magneet Coins</b><small>Munten vliegen naar je muis toe!</small><button type="button" class="btn pri" data-mg="magnet">Start</button></div>
+          <div class="chaos-card"><b>🥶 IJs-Scherm</b><small>Bevriest de randen van het scherm (12s)</small><button type="button" class="btn" data-mg="ice">Start</button></div>
+          <div class="chaos-card"><b>🎭 Avatar Husselen</b><small>Iedereens profiel-icoon wordt 12s gek!</small><button type="button" class="btn" data-mg="shuffleav">Start</button></div>
+          <div class="chaos-card"><b>🏃 "Pak Mij!" (+250 🪙)</b><small>Knop rent weg — wie hem pakt wint +250 🪙!</small><button type="button" class="btn pri" data-mg="catchbtn">Start</button></div>
+          <div class="chaos-card"><b>🔦 Zaklamp Donker</b><small>Alleen licht rondom de muis (12s)</small><button type="button" class="btn" data-mg="flashlight">Start</button></div>
+          <div class="chaos-card"><b>🎰 Gratis +50 XP &amp; Pet XP</b><small>Geeft iedereen 50 XP + 50 Pet XP</small><button type="button" class="btn" data-mg="xpburst">Start</button></div>
+          <div class="chaos-card"><b>🔮 Geheime Game Teaser</b><small>Hype melding + vuurwerk</small><button type="button" class="btn" data-mg="teaser">Start</button></div>
+          <div class="chaos-card" style="border-color:#fbbf24;"><b>🎉 MEGA FINALE COMBO</b><small>Disco + Regenboog + Confetti + 150 🪙!</small><button type="button" class="btn pri" data-mg="megafinale" style="background:linear-gradient(135deg,#f59e0b,#ec4899);border:none;">💥 START FINALE!</button></div>
+        </div>
+
+        <div class="box-card" style="margin:0;border-color:rgba(251,191,36,0.45);">
+          <h4>🏆 Nieuw Seizoen Starten (#40 · Alleen Hoofdbeheer)</h4>
+          <p class="admin-note" id="seasonAdmTxt">Huidig Seizoen: <b>Seizoen ${seasonData.season || 1}</b>. Slaat Top 3 op in Hall of Fame en start nieuw Pass-seizoen!</p>
+          <button type="button" class="btn danger" id="btnNextSeason">🏆 Sluit Seizoen &amp; Start Nieuw Seizoen</button>
+        </div>`;
+      secAb.appendChild(card);
+
+      card.querySelectorAll("[data-mg]").forEach(b => {
+        b.onclick = () => broadcastMegaEvent(b.dataset.mg);
+      });
+      document.getElementById("stopMegaBtn").onclick = () => broadcastMegaEvent("stopall");
+      document.getElementById("mgVipBtn").onclick = () => {
+        const nm = document.getElementById("vipSpotIn").value.trim();
+        if (!nm) return alert("Vul een spelersnaam in!");
+        broadcastMegaEvent("vipspot", nm);
+      };
+      document.getElementById("mgBombBtn").onclick = () => {
+        const quizzes = [
+          { q: "Wat is 12 x 12?", opts: ["124", "144", "132", "156"], cor: 1 },
+          { q: "Hoeveel seconden zitten er in 3 minuten?", opts: ["120", "150", "180", "200"], cor: 2 },
+          { q: "Welk getal komt na 2, 4, 8, 16?", opts: ["24", "30", "32", "64"], cor: 2 },
+          { q: "Wat is 7 x 8?", opts: ["54", "56", "58", "64"], cor: 1 }
+        ];
+        const q = quizzes[Math.floor(Math.random() * quizzes.length)];
+        broadcastMegaEvent("bomb", "", q);
+      };
+
+      document.getElementById("btnNextSeason").onclick = async () => {
+        if (!isMaster) return alert("Alleen Hoofdbeheer kan een nieuw seizoen starten.");
+        if (!confirm(`Seizoen ${seasonData.season} afsluiten en Seizoen ${seasonData.season + 1} starten voor iedereen?`)) return;
+        const hof = readJson("irfanhub_hof_v1", []).sort((a, b) => (b.xp || 0) - (a.xp || 0)).slice(0, 3);
+        seasonData.legends.unshift({ season: seasonData.season, top: hof, t: Date.now() });
+        seasonData.legends = seasonData.legends.slice(0, 10);
+        seasonData.season = (seasonData.season || 1) + 1;
+        seasonData.epoch = Date.now();
+        localStorage.setItem(SEASON_KEY, JSON.stringify(seasonData));
+        syncSeasonUI();
+        document.getElementById("seasonAdmTxt").innerHTML = `Huidig Seizoen: <b>Seizoen ${seasonData.season}</b>.`;
+        logAction(`Seizoen ${seasonData.season} gestart!`);
+        if (CLOUD_ON) await pushCloudNow();
+      };
+    }
+
+    // ---- Cloud Hooks ----
+    const _origBuildMega = window.buildPublicState;
+    window.buildPublicState = function() {
+      const stObj = _origBuildMega ? _origBuildMega.apply(this, arguments) : {};
+      if (gotdQuote) stObj.gotdQuote = gotdQuote;
+      if (seasonData && seasonData.season > 1 || (seasonData.legends && seasonData.legends.length)) stObj.seasonData = seasonData;
+      if (lastMegaEvent && (Date.now() - lastMegaEvent.t < 90000)) stObj.megaEvent = lastMegaEvent;
+      return stObj;
+    };
+
+    const _origApplyMega = window.applyCloudState;
+    window.applyCloudState = function(d) {
+      if (_origApplyMega) _origApplyMega.apply(this, arguments);
+      if (!d) return;
+      if (d.gotdQuote !== undefined) {
+        gotdQuote = d.gotdQuote || "";
+        if (gotdQuote) localStorage.setItem(QUOTE_KEY, gotdQuote);
+        else localStorage.removeItem(QUOTE_KEY);
+        renderGotdQuote();
+      } else if (d.updated && !d.gotdQuote && d.items) {
+        gotdQuote = ""; localStorage.removeItem(QUOTE_KEY); renderGotdQuote();
+      }
+      if (d.seasonData && typeof d.seasonData === "object") {
+        seasonData = d.seasonData;
+        localStorage.setItem(SEASON_KEY, JSON.stringify(seasonData));
+        syncSeasonUI();
+      }
+      const ev = d.megaEvent;
+      if (ev && ev.id && (Date.now() - ev.t < 90000) && localStorage.getItem(MEGA_SEEN_KEY) !== ev.id) {
+        localStorage.setItem(MEGA_SEEN_KEY, ev.id);
+        runMegaEvent(ev);
+      }
+    };
+  } catch (err) {
+    console.error("Mega Update Pack fout:", err);
+  }
+})();
+</script>
   </body>
   </html>
