@@ -15443,5 +15443,371 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
   }
 })();
 </script>
+    <!-- === #26 INSTANT REALTIME SYNC (<1s) + #12 PLAYER COIN GIFTING (💸) === -->
+<script>
+(function(){
+  try {
+    const CLAIMED_GIFTS_KEY = "irfanhub_claimed_gifts_v1";
+    const GIFT_COOLDOWN_MS = 8000;
+    let lastGiftSentAt = 0;
+
+    function isInfCoins() {
+      return Boolean(typeof isAdmin !== "undefined" && isAdmin && ((typeof isMaster !== "undefined" && isMaster) || typeof AUTH_ON === "undefined" || !AUTH_ON));
+    }
+    function getMyCoins() {
+      try { return Number(JSON.parse(localStorage.getItem("irfanhub_shop_v1") || "{}").coins) || 0; } catch (_) { return 0; }
+    }
+    function changeCoins(delta) {
+      if (isInfCoins()) return;
+      if (typeof window.addHubCoins === "function") {
+        window.addHubCoins(delta, true);
+      } else {
+        try {
+          const sd = JSON.parse(localStorage.getItem("irfanhub_shop_v1") || "{}");
+          sd.coins = Math.max(0, (Number(sd.coins) || 50) + Number(delta || 0));
+          localStorage.setItem("irfanhub_shop_v1", JSON.stringify(sd));
+          const c1 = document.getElementById("coinCount"); if (c1 && c1.textContent !== "∞") c1.textContent = sd.coins;
+        } catch (_) {}
+      }
+    }
+    function popGiftConfetti() {
+      const c = document.getElementById("confettiCanvas"); if (!c) return;
+      const ctx = c.getContext("2d");
+      c.width = window.innerWidth; c.height = window.innerHeight; c.style.display = "block";
+      const cols = ["#fbbf24", "#34d399", "#38bdf8", "#ec4899", "#ffffff"];
+      const pts = Array.from({ length: 60 }, () => ({
+        x: Math.random() * c.width, y: -20 - Math.random() * 100,
+        vx: (Math.random() - 0.5) * 4, vy: 3 + Math.random() * 4.5,
+        sz: 5 + Math.random() * 5, col: cols[Math.floor(Math.random() * cols.length)], r: Math.random() * 6
+      }));
+      let f = 0;
+      (function step() {
+        ctx.clearRect(0, 0, c.width, c.height);
+        for (const p of pts) {
+          p.x += p.vx; p.y += p.vy; p.r += 0.1;
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+          ctx.fillStyle = p.col; ctx.fillRect(-p.sz / 2, -p.sz / 2, p.sz, p.sz * 0.6); ctx.restore();
+        }
+        if (++f < 100) requestAnimationFrame(step); else c.style.display = "none";
+      })();
+    }
+
+    // =========================================================================
+    // #12 PLAYER-TO-PLAYER COIN GIFTING (💸)
+    // =========================================================================
+    const gm = document.createElement("div");
+    gm.className = "overlay";
+    gm.id = "giftCoinsModal";
+    gm.style.zIndex = "121";
+    gm.onclick = function(e) { if (e.target === gm) gm.classList.remove("open"); };
+    gm.innerHTML = `
+      <div class="dialog" style="max-width:460px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+          <h3 style="margin:0;">💸 Coins Sturen naar Vriend</h3>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="shop-bal">🪙 <span id="gcBalVal">50</span></span>
+            <button type="button" class="admin-x" onclick="document.getElementById('giftCoinsModal').classList.remove('open')">✕</button>
+          </div>
+        </div>
+
+        <div class="box-card" style="margin-bottom:12px;">
+          <small style="color:var(--muted);display:block;margin-bottom:4px;">Jouw Speler-ID (geef dit aan je vriend zodat hij/zij jou coins kan sturen):</small>
+          <div class="inline-row">
+            <input type="text" id="gcMyIdBox" readonly style="font-family:monospace;font-weight:800;color:#6ee7b7;">
+            <button type="button" class="btn sm pri" id="gcCopyMyIdBtn">📋 Kopieer ID</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Kies vriend uit lijst (of plak ID hieronder)</label>
+          <select id="gcFriendPick" class="mini-select" style="width:100%;margin-bottom:8px;"></select>
+          <input type="text" id="gcTargetIdIn" placeholder="Plak vriend's Speler-ID..." autocomplete="off">
+        </div>
+
+        <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label>Aantal Coins (🪙)</label>
+            <input type="number" id="gcAmtIn" value="100" min="10" max="1000000" step="1">
+          </div>
+          <div>
+            <label>Berichtje (optioneel)</label>
+            <input type="text" id="gcMsgIn" maxlength="40" placeholder="Bijv. Alsjeblieft!">
+          </div>
+        </div>
+
+        <div class="inline-row" style="margin-bottom:12px;">
+          <button type="button" class="btn sm" onclick="document.getElementById('gcAmtIn').value='50'">50 🪙</button>
+          <button type="button" class="btn sm" onclick="document.getElementById('gcAmtIn').value='100'">100 🪙</button>
+          <button type="button" class="btn sm" onclick="document.getElementById('gcAmtIn').value='500'">500 🪙</button>
+          <button type="button" class="btn sm" onclick="document.getElementById('gcAmtIn').value='1000'">1.000 🪙</button>
+          <button type="button" class="btn sm" onclick="document.getElementById('gcAmtIn').value='5000'">5.000 🪙</button>
+        </div>
+
+        <button type="button" class="btn pri" id="gcSendBtn" style="width:100%;padding:12px;font-size:1rem;">💸 Verstuur Coins!</button>
+        <div id="gcStatusTxt" style="margin-top:10px;font-size:0.86rem;font-weight:700;min-height:20px;text-align:center;"></div>
+      </div>
+    `;
+    document.body.appendChild(gm);
+
+    document.getElementById("gcCopyMyIdBtn").onclick = function() {
+      const id = (typeof visitorId !== "undefined") ? visitorId : "";
+      if (!id) return;
+      navigator.clipboard.writeText(id).then(
+        () => { if (typeof showToast === "function") showToast("📋 Jouw Speler-ID gekopieerd: " + id); },
+        () => prompt("Kopieer jouw Speler-ID:", id)
+      );
+    };
+
+    function populateGiftFriends() {
+      const sel = document.getElementById("gcFriendPick");
+      if (!sel) return;
+      const seen = new Set();
+      const opts = [`<option value="">-- Kies een speler (of plak ID hieronder) --</option>`];
+      const hof = readJson("irfanhub_hof_v1", []);
+      hof.forEach(p => {
+        if (!p || !p.vid || p.vid === visitorId || seen.has(p.vid)) return;
+        seen.add(p.vid);
+        opts.push(`<option value="${escapeHtml(p.vid)}">${escapeHtml(p.ico || "😎")} ${escapeHtml(p.name || "Speler")} (#${escapeHtml(p.vid.slice(0, 5))})</option>`);
+      });
+      sel.innerHTML = opts.join("");
+      sel.onchange = function() {
+        if (sel.value) document.getElementById("gcTargetIdIn").value = sel.value;
+      };
+    }
+
+    window.openGiftCoinsModal = function(prefillVid) {
+      document.getElementById("gcBalVal").textContent = isInfCoins() ? "∞" : getMyCoins().toLocaleString("nl-NL");
+      document.getElementById("gcMyIdBox").value = (typeof visitorId !== "undefined") ? visitorId : "";
+      document.getElementById("gcStatusTxt").textContent = "";
+      populateGiftFriends();
+      if (typeof prefillVid === "string" && prefillVid) {
+        document.getElementById("gcTargetIdIn").value = prefillVid;
+      }
+      gm.classList.add("open");
+    };
+
+    document.getElementById("gcSendBtn").onclick = async function() {
+      const status = document.getElementById("gcStatusTxt");
+      const targetVid = (document.getElementById("gcTargetIdIn").value || "").trim();
+      const amt = Math.floor(Number(document.getElementById("gcAmtIn").value) || 0);
+      const note = (document.getElementById("gcMsgIn").value || "").trim().replace(/\|/g, " ").slice(0, 40);
+
+      if (!CLOUD_ON || typeof pubFetch !== "function") {
+        status.style.color = "#f87171"; status.textContent = "Online verbinding ontbreekt."; return;
+      }
+      if (!targetVid || targetVid.length < 8 || targetVid === "lobby" || targetVid === "adminshop") {
+        status.style.color = "#f87171"; status.textContent = "Vul een geldige Speler-ID van je vriend in!"; return;
+      }
+      if (typeof visitorId !== "undefined" && targetVid === visitorId) {
+        status.style.color = "#f87171"; status.textContent = "Je kunt geen coins naar jezelf sturen!"; return;
+      }
+      if (amt < 10 || amt > 1000000) {
+        status.style.color = "#f87171"; status.textContent = "Kies tussen 10 en 1.000.000 🪙 per keer."; return;
+      }
+      if (!isInfCoins() && getMyCoins() < amt) {
+        status.style.color = "#f87171"; status.textContent = "Je hebt niet genoeg Hub Coins!"; return;
+      }
+      if (Date.now() - lastGiftSentAt < GIFT_COOLDOWN_MS) {
+        status.style.color = "#fbbf24"; status.textContent = "Even wachten voor het volgende cadeau..."; return;
+      }
+
+      lastGiftSentAt = Date.now();
+      const senderName = (isAdmin ? ("👑 " + adminName) : (localStorage.getItem("irfanhub_vname_v1") || "Vriend")).replace(/\|/g, " ").slice(0, 24);
+      const giftId = "gf_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      const payloadText = `COINGIFT|${giftId}|${amt}|${senderName}|${note}`.slice(0, 290);
+
+      changeCoins(-amt);
+      document.getElementById("gcBalVal").textContent = isInfCoins() ? "∞" : getMyCoins().toLocaleString("nl-NL");
+      status.style.color = "#93c5fd"; status.textContent = "Versturen...";
+
+      try {
+        const res = await pubFetch("/thread/" + encodeURIComponent(targetVid), {
+          method: "POST",
+          body: { t: Date.now(), from: "u", name: senderName, text: payloadText, vid: visitorId }
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        status.style.color = "#34d399";
+        status.textContent = `✅ +${amt.toLocaleString("nl-NL")} 🪙 succesvol verstuurd!`;
+        document.getElementById("gcMsgIn").value = "";
+        if (typeof showToast === "function") showToast(`💸 +${amt.toLocaleString("nl-NL")} 🪙 verstuurd naar vriend!`);
+      } catch (err) {
+        changeCoins(amt); // Teruggeven bij fout
+        document.getElementById("gcBalVal").textContent = isInfCoins() ? "∞" : getMyCoins().toLocaleString("nl-NL");
+        status.style.color = "#f87171";
+        status.textContent = "❌ Versturen mislukt (" + err.message + ").";
+      }
+    };
+
+    // Claim inkomende COINGIFT berichten
+    function processCoinGifts(msgs) {
+      if (!Array.isArray(msgs) || !msgs.length) return;
+      let claimed = [];
+      try { claimed = JSON.parse(localStorage.getItem(CLAIMED_GIFTS_KEY) || "[]"); } catch (_) {}
+      if (!Array.isArray(claimed)) claimed = [];
+
+      let changed = false;
+      msgs.forEach(m => {
+        if (!m || typeof m.text !== "string" || !m.text.startsWith("COINGIFT|")) return;
+        if (typeof visitorId !== "undefined" && m.vid === visitorId) return; // Geen eigen gift claimen
+        if (typeof m.t === "number" && (Date.now() - m.t > 7 * 86400000)) return; // Max 7 dagen oud
+
+        const parts = m.text.split("|");
+        const giftId = parts[1];
+        const amt = Math.floor(Number(parts[2]) || 0);
+        const fromName = parts[3] || m.name || "Vriend";
+        const note = parts[4] || "";
+
+        if (!giftId || amt <= 0 || amt > 1000000 || claimed.includes(giftId)) return;
+        claimed.push(giftId);
+        changed = true;
+
+        changeCoins(amt);
+        popGiftConfetti();
+        const msgTxt = `💸 ${fromName} stuurde je +${amt.toLocaleString("nl-NL")} 🪙!` + (note ? ` ("${note}")` : "");
+        if (typeof showToast === "function") showToast(msgTxt);
+      });
+
+      if (changed) {
+        try { localStorage.setItem(CLAIMED_GIFTS_KEY, JSON.stringify(claimed.slice(-80))); } catch (_) {}
+      }
+    }
+
+    // Verberg COINGIFT systeemregels uit normale chat
+    const _origRenderThreadGift = window.renderThread;
+    if (typeof _origRenderThreadGift === "function") {
+      window.renderThread = function(elId, msgs, me) {
+        processCoinGifts(msgs);
+        const clean = (msgs || []).filter(m => !m || typeof m.text !== "string" || !m.text.startsWith("COINGIFT|"));
+        return _origRenderThreadGift.call(this, elId, clean, me);
+      };
+    }
+
+    // Voeg [💸 Stuur Coins] toe in Rewards tabs & Hall of Fame
+    ["openShopModal", "openWheelModal", "openScratchModal", "openRedeemModal", "openPassModal"].forEach(fn => {
+      const orig = window[fn];
+      if (typeof orig === "function") {
+        window[fn] = function() {
+          orig.apply(this, arguments);
+          setTimeout(function() {
+            document.querySelectorAll(".hub-subtabs").forEach(bar => {
+              if (!bar.querySelector("[data-st='giftcoins']")) {
+                const gb = document.createElement("button");
+                gb.type = "button"; gb.className = "hub-subtab"; gb.dataset.st = "giftcoins";
+                gb.textContent = "💸 Stuur";
+                gb.onclick = function() {
+                  bar.closest(".overlay")?.classList.remove("open");
+                  window.openGiftCoinsModal();
+                };
+                bar.appendChild(gb);
+              }
+            });
+          }, 25);
+        };
+      }
+    });
+
+    // Ook een knop in #shopModal en #avatarModal (voor wie geen Idea 1 heeft)
+    const shopDlgAct = document.querySelector("#shopModal .dialog-actions");
+    if (shopDlgAct && !document.getElementById("shopGiftOpenBtn")) {
+      const b = document.createElement("button");
+      b.type = "button"; b.id = "shopGiftOpenBtn"; b.className = "btn";
+      b.textContent = "💸 Stuur Coins";
+      b.onclick = function() {
+        document.getElementById("shopModal")?.classList.remove("open");
+        window.openGiftCoinsModal();
+      };
+      shopDlgAct.insertBefore(b, shopDlgAct.firstChild);
+    }
+
+    // =========================================================================
+    // #26 INSTANT REALTIME FIREBASE STREAM (<1 SECONDE!)
+    // =========================================================================
+    if (typeof CLOUD_ON !== "undefined" && CLOUD_ON && typeof CLOUD_BASE === "string" && typeof EventSource !== "undefined") {
+      let hubEs = null, threadEs = null, noticeEs = null;
+      let patchPullTimer = null;
+
+      function startHubStream() {
+        try {
+          if (hubEs) hubEs.close();
+          hubEs = new EventSource(CLOUD_BASE + "/hub/public.json");
+          const onHubEvt = function(e) {
+            if (!e || !e.data || e.data === "null") return;
+            try {
+              const payload = JSON.parse(e.data);
+              if (!payload) return;
+              if (payload.path === "/" && payload.data && typeof payload.data === "object") {
+                if (typeof cloudBusy !== "undefined" && cloudBusy) return;
+                const json = JSON.stringify(payload.data);
+                if (typeof lastCloudJson !== "undefined" && json === lastCloudJson) return;
+                if (typeof lastCloudJson !== "undefined") lastCloudJson = json;
+                if (typeof applyCloudState === "function") applyCloudState(payload.data);
+              } else if (payload.path) {
+                clearTimeout(patchPullTimer);
+                patchPullTimer = setTimeout(function() {
+                  if (typeof lastCloudJson !== "undefined") lastCloudJson = "";
+                  if (typeof loadCloud === "function") loadCloud();
+                }, 120);
+              }
+            } catch (_) {}
+          };
+          hubEs.addEventListener("put", onHubEvt);
+          hubEs.addEventListener("patch", onHubEvt);
+          hubEs.onerror = function() {
+            if (hubEs && hubEs.readyState === EventSource.CLOSED) {
+              setTimeout(startHubStream, 4000);
+            }
+          };
+        } catch (_) {}
+      }
+
+      function startPersonalThreadStream() {
+        if (typeof visitorId === "undefined" || !visitorId) return;
+        try {
+          if (threadEs) threadEs.close();
+          threadEs = new EventSource(CLOUD_BASE + "/thread/" + encodeURIComponent(visitorId) + ".json");
+          const onThreadEvt = function(e) {
+            if (!e || !e.data || e.data === "null") return;
+            try {
+              const payload = JSON.parse(e.data);
+              if (!payload || !payload.data) return;
+              const arr = payload.path === "/"
+                ? Object.values(payload.data)
+                : [payload.data];
+              processCoinGifts(arr);
+              if (!isAdmin && typeof window.fetchThread === "function") {
+                // Trigger ook SHOP_GRANT / admin chat check direct!
+                setTimeout(window.fetchThread, 100);
+              }
+            } catch (_) {}
+          };
+          threadEs.addEventListener("put", onThreadEvt);
+          threadEs.addEventListener("patch", onThreadEvt);
+          threadEs.onerror = function() {
+            if (threadEs && threadEs.readyState === EventSource.CLOSED) {
+              setTimeout(startPersonalThreadStream, 4000);
+            }
+          };
+        } catch (_) {}
+      }
+
+      function startNoticeStream() {
+        try {
+          if (noticeEs) noticeEs.close();
+          noticeEs = new EventSource(CLOUD_BASE + "/notice.json");
+          noticeEs.addEventListener("put", function() {
+            if (typeof visitorTick === "function") visitorTick(true);
+          });
+        } catch (_) {}
+      }
+
+      startHubStream();
+      startPersonalThreadStream();
+      startNoticeStream();
+    }
+  } catch (err) {
+    console.error("Realtime & Coin Gifting fout:", err);
+  }
+})();
+</script>
   </body>
   </html>
