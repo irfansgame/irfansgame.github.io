@@ -9057,7 +9057,7 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
 
           let meteors = [];
           const spawner = setInterval(() => {
-            if (!alive) return;
+           if (!alive || document.hidden) return;
             const m = document.createElement("div");
             m.className = "ab2-meteor";
             m.textContent = Math.random() > 0.4 ? "☄️" : "⚡";
@@ -9248,7 +9248,7 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
             ab2Ov.appendChild(b);
 
             let popped = false;
-            b.onclick = (e) => {
+            b.onpointerdown = (e) => {
               e.stopPropagation();
               if (popped) return;
               popped = true; b.remove();
