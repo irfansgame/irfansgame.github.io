@@ -8031,28 +8031,24 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
               ban.textContent = `🪙 VANG DE MUNTEN! Klik op vallende munten & diamanten (${left}s) · Gevangen: +${totalCaught} 🪙`;
             };
             updateBan();
-
+  
             function spawnOne() {
-              if (left <= 0 || document.hidden) return;
-              if (catchLayer.querySelectorAll(".fall-coin").length >= 16) return;
+              if (left <= 0) return;
               const isDia = Math.random() < 0.22;
               const val = isDia ? 15 : 5;
               const b = document.createElement("button");
               b.type = "button";
               b.className = "fall-coin";
               b.textContent = isDia ? "💎" : "🪙";
-              const startX = Math.round(20 + Math.random() * Math.max(60, window.innerWidth - 80));
-              b.style.left = "0px";
-              b.style.top = "0px";
+              const startX = 20 + Math.random() * Math.max(60, window.innerWidth - 70);
+              b.style.left = startX + "px";
               let y = -50;
-              b.style.transform = `translate3d(${startX}px, ${y}px, 0)`;
-              const spd = 155 + Math.random() * 170;
+              const spd = 170 + Math.random() * 190;
               catchLayer.appendChild(b);
-
+  
               let alive = true;
-              b.onpointerdown = (e) => {
+              b.onclick = (e) => {
                 e.stopPropagation();
-                e.preventDefault();
                 if (!alive) return;
                 alive = false;
                 totalCaught += val;
@@ -8068,22 +8064,22 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
                 setTimeout(() => pop.remove(), 750);
                 b.remove();
               };
-
+  
               let last = performance.now();
               function fall(now) {
-                if (!alive || catchLayer.style.display === "none") return;
+                if (!alive) return;
                 const dt = Math.min(0.05, (now - last) / 1000); last = now;
                 y += spd * dt;
-                b.style.transform = `translate3d(${startX}px, ${y}px, 0)`;
+                b.style.top = y + "px";
                 if (y > window.innerHeight + 60) { alive = false; b.remove(); return; }
                 requestAnimationFrame(fall);
               }
               requestAnimationFrame(fall);
             }
-
-            catchSpawnTimer = setInterval(spawnOne, 360);
+  
+            catchSpawnTimer = setInterval(spawnOne, 320);
             spawnOne(); spawnOne();
-
+  
             catchTimer = setInterval(() => {
               left--;
               updateBan();
@@ -8095,6 +8091,8 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
               }
             }, 1000);
           }
+  
+          let hackTimer = null;
           function startFakeHackEvent(by) {
             clearInterval(hackTimer);
             const box = document.getElementById("hackBox");
@@ -15808,108 +15806,6 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
     }
   } catch (err) {
     console.error("Realtime & Coin Gifting fout:", err);
-  }
-})();
-</script>
-    <!-- === ⚡ TURBO INSTANT SYNC (<0.5s VOOR ADMIN ABUSE & SHOUTOUTS) === -->
-<script>
-(function(){
-  try {
-    if (typeof CLOUD_ON === "undefined" || !CLOUD_ON || typeof CLOUD_BASE !== "string") return;
-
-    const LIVE_FIELDS = ["abuseEvent", "chaosEvent", "abuse2Event", "tacoEvent", "liveEvent", "pass2xEvent", "countdown", "adminLuckBoost"];
-    const FAST_SEEN_KEY = "irfanhub_fast_seen_v1";
-    let lastHeavyHash = "";
-    let lastFullCloud = null;
-
-    function computeHeavyHash(obj) {
-      if (!obj || typeof obj !== "object") return "";
-      const copy = {};
-      Object.keys(obj).forEach(function(k) {
-        if (!LIVE_FIELDS.includes(k) && k !== "updated" && k !== "fastLive") copy[k] = obj[k];
-      });
-      try { return JSON.stringify(copy); } catch (_) { return ""; }
-    }
-
-    const _origApplyTurbo = window.applyCloudState;
-    window.applyCloudState = function(d) {
-      if (d && Array.isArray(d.items)) {
-        lastFullCloud = d;
-        const h = computeHeavyHash(d);
-        if (h) lastHeavyHash = h;
-      }
-      if (_origApplyTurbo) _origApplyTurbo.apply(this, arguments);
-    };
-
-    // Maak pushCloudNow razendsnel als alleen een live event/countdown/boost verandert
-    const _origPushTurbo = window.pushCloudNow;
-    window.pushCloudNow = async function() {
-      if (!CLOUD_ON || !isAdmin) return false;
-      const fullState = (typeof buildPublicState === "function") ? buildPublicState() : {};
-      const curHeavy = computeHeavyHash(fullState);
-
-      // Als games/tabs/stijl NIET veranderd zijn en we wel al een hash hebben -> stuur alleen 200 bytes!
-      if (lastHeavyHash && curHeavy && curHeavy === lastHeavyHash && typeof dbFetch === "function") {
-        const patch = { updated: Date.now() };
-        LIVE_FIELDS.forEach(function(k) {
-          if (fullState[k] !== undefined) patch[k] = fullState[k];
-        });
-        const fastPacket = { id: "fl_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), patch: patch, t: Date.now() };
-        try { localStorage.setItem(FAST_SEEN_KEY, fastPacket.id); } catch (_) {}
-        try {
-          if (typeof setCloudStatus === "function") setCloudStatus("⚡ Direct versturen...");
-          const [r1, r2] = await Promise.all([
-            dbFetch("/hub/public/fastLive", { method: "PUT", body: fastPacket }),
-            dbFetch("/hub/public", { method: "PATCH", body: patch })
-          ]);
-          if (r1.ok && r2.ok) {
-            if (typeof setCloudStatus === "function") {
-              setCloudStatus("⚡ Direct verstuurd om " + new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }));
-            }
-            return true;
-          }
-        } catch (_) {}
-      }
-
-      if (curHeavy) lastHeavyHash = curHeavy;
-      return _origPushTurbo ? _origPushTurbo.apply(this, arguments) : false;
-    };
-
-    // Luister direct op de piepkleine /hub/public/fastLive.json stream (< 0.5s!)
-    if (typeof EventSource !== "undefined") {
-      let fastEs = null;
-      function startFastLiveStream() {
-        try {
-          if (fastEs) fastEs.close();
-          fastEs = new EventSource(CLOUD_BASE + "/hub/public/fastLive.json");
-          const onFast = function(e) {
-            if (!e || !e.data || e.data === "null") return;
-            try {
-              const evt = JSON.parse(e.data);
-              const pkt = evt && evt.path === "/" ? evt.data : null;
-              if (!pkt || !pkt.id || !pkt.patch) return;
-              if (Date.now() - (pkt.t || 0) > 90000) return;
-              if (localStorage.getItem(FAST_SEEN_KEY) === pkt.id) return;
-              localStorage.setItem(FAST_SEEN_KEY, pkt.id);
-
-              const merged = Object.assign(
-                {},
-                lastFullCloud || { items: customItems, tabs: serializeTabs(), updated: Date.now() },
-                pkt.patch
-              );
-              if (typeof applyCloudState === "function") applyCloudState(merged);
-            } catch (_) {}
-          };
-          fastEs.addEventListener("put", onFast);
-          fastEs.onerror = function() {
-            if (fastEs && fastEs.readyState === EventSource.CLOSED) setTimeout(startFastLiveStream, 3000);
-          };
-        } catch (_) {}
-      }
-      startFastLiveStream();
-    }
-  } catch (err) {
-    console.error("Turbo Sync fout:", err);
   }
 })();
 </script>
