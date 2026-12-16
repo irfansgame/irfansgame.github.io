@@ -16373,5 +16373,303 @@ function startHubStream() {
   }
 })();
 </script>
+    <!-- === 🚧 SITE STATUS / FULL-SCREEN ONDERHOUD (ALLEEN ADMIN KAN ERIN) === -->
+<script>
+(function(){
+  try {
+    const SL_KEY = "irfanhub_sitelock_v1";
+    let siteLock = readJson(SL_KEY, { on: false, title: "🔧 Site werkt even niet", msg: "Ik ben ermee bezig! Er zit een bug in de site, probeer het zo nog eens.", allowLoginBtn: true });
+    if (!siteLock || typeof siteLock !== "object") siteLock = { on: false, title: "🔧 Site werkt even niet", msg: "", allowLoginBtn: true };
+    let previewLock = false;
+
+    const st = document.createElement("style");
+    st.textContent = `
+      #authModal { z-index: 295 !important; }
+      #igMaintTakeover {
+        display: none; position: fixed; inset: 0; z-index: 202;
+        background:
+          radial-gradient(circle at 20% 20%, rgba(239, 68, 68, 0.22), transparent 45%),
+          radial-gradient(circle at 80% 80%, rgba(245, 158, 11, 0.2), transparent 48%),
+          #04060e;
+        align-items: center; justify-content: center; padding: 24px; text-align: center;
+        backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      }
+      #igMaintTakeover.open { display: flex; }
+      .ig-maint-card {
+        width: min(560px, 100%);
+        background: linear-gradient(180deg, rgba(20, 24, 44, 0.96), rgba(9, 11, 22, 0.98));
+        border: 2px solid rgba(245, 158, 11, 0.55);
+        border-radius: 28px; padding: 34px 28px;
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.9), 0 0 60px rgba(245, 158, 11, 0.18);
+      }
+      .ig-maint-ico {
+        font-size: 3.6rem; margin-bottom: 10px; display: inline-block;
+        animation: igMaintPulse 2.2s ease-in-out infinite; cursor: pointer; user-select: none;
+      }
+      @keyframes igMaintPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+      .ig-maint-title {
+        font-family: 'Outfit', system-ui, sans-serif; font-size: clamp(1.6rem, 4vw, 2.2rem);
+        font-weight: 900; color: #fde68a; margin-bottom: 12px; line-height: 1.15;
+      }
+      .ig-maint-msg {
+        font-size: 1.05rem; line-height: 1.6; color: #e2e8f0;
+        white-space: pre-wrap; margin-bottom: 22px;
+        background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 16px; padding: 14px 16px;
+      }
+      .ig-maint-badge {
+        display: inline-block; padding: 5px 14px; border-radius: 999px; font-size: 0.78rem;
+        font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+        background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(245, 158, 11, 0.45);
+        color: #fbbf24; margin-bottom: 14px;
+      }
+      #igMaintAdminPill {
+        display: none; position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 155;
+        background: rgba(15, 23, 42, 0.95); border: 2px solid #f59e0b; border-radius: 999px;
+        padding: 8px 14px; color: #fde68a; font-weight: 800; font-size: 0.84rem;
+        align-items: center; gap: 10px; box-shadow: 0 12px 32px rgba(0,0,0,0.75);
+        white-space: nowrap; max-width: calc(100vw - 24px);
+      }
+      #igMaintAdminPill.show { display: flex; }
+      .ss-presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    `;
+    document.head.appendChild(st);
+
+    // 1. Full-Screen Takeover Overlay
+    const ov = document.createElement("div");
+    ov.id = "igMaintTakeover";
+    ov.innerHTML = `<div class="ig-maint-card" id="igMaintCard"></div>`;
+    document.body.appendChild(ov);
+
+    // 2. Kleine zwevende Admin-balk als site gesloten is
+    const admPill = document.createElement("div");
+    admPill.id = "igMaintAdminPill";
+    admPill.innerHTML = `
+      <span>🚧 Site is GESLOTEN (Alleen jij kunt erin)</span>
+      <button type="button" class="btn sm" id="pillEditMaint">✏️ Tekst</button>
+      <button type="button" class="btn pri sm" id="pillOpenSite">🟢 Open Site</button>`;
+    document.body.appendChild(admPill);
+
+    document.getElementById("pillEditMaint").onclick = () => openPanel("sitestatus");
+    document.getElementById("pillOpenSite").onclick = () => window.setSiteLockState(false);
+
+    function renderSiteLock() {
+      const locked = Boolean(siteLock && siteLock.on);
+      const adminNow = Boolean(typeof isAdmin !== "undefined" && isAdmin);
+      const showTakeover = (locked && !adminNow) || previewLock;
+
+      admPill.classList.toggle("show", Boolean(locked && adminNow && !previewLock));
+      ov.classList.toggle("open", showTakeover);
+
+      if (showTakeover) {
+        if (!adminNow && typeof closePlayer === "function" && document.getElementById("player")?.classList.contains("open")) {
+          closePlayer();
+        }
+        const card = document.getElementById("igMaintCard");
+        const title = (siteLock.title || "🔧 Site werkt even niet").trim();
+        const msg = (siteLock.msg || "We werken aan de website. Probeer het zo nog eens!").trim();
+        card.innerHTML = `
+          <div class="ig-maint-ico" id="maintAdminSecret" title="Admin? Dubbelklik om in te loggen">🚧</div><br>
+          <span class="ig-maint-badge">Tijdelijk Gesloten</span>
+          <div class="ig-maint-title">${escapeHtml(title)}</div>
+          <div class="ig-maint-msg">${escapeHtml(msg)}</div>
+          <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+            ${previewLock ? `<button type="button" class="btn pri" id="ssExitPreviewBtn">✕ Sluit Preview (Terug naar Admin)</button>` : ""}
+            ${!adminNow && siteLock.allowLoginBtn !== false ? `<button type="button" class="btn" id="ssAdminLoginBtn" style="opacity:0.75;font-size:0.82rem;">🔒 Admin Inloggen</button>` : ""}
+          </div>`;
+
+        document.getElementById("maintAdminSecret").ondblclick = () => { if (!adminNow && typeof openAuthModal === "function") openAuthModal(); };
+        document.getElementById("ssAdminLoginBtn")?.addEventListener("click", () => { if (typeof openAuthModal === "function") openAuthModal(); });
+        document.getElementById("ssExitPreviewBtn")?.addEventListener("click", () => { previewLock = false; renderSiteLock(); });
+      }
+    }
+
+    // 3. Voeg "🚧 Site Status" tab toe in Beheer
+    const sideNav = document.querySelector(".admin-side");
+    const adminBody = document.querySelector(".admin-body");
+    const sideApps = document.getElementById("side-apps");
+
+    if (sideNav && adminBody && !document.getElementById("side-sitestatus")) {
+      const sb = document.createElement("button");
+      sb.type = "button";
+      sb.className = "side-btn";
+      sb.id = "side-sitestatus";
+      sb.textContent = "🚧 Site Status";
+      sb.onclick = () => openPanel("sitestatus");
+      if (sideApps) sideNav.insertBefore(sb, sideApps);
+      else sideNav.insertBefore(sb, document.querySelector(".side-bottom"));
+
+      const sec = document.createElement("div");
+      sec.id = "sec-sitestatus";
+      sec.style.display = "none";
+      sec.innerHTML = `
+        <div class="box-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+            <h4 style="margin:0;">🚧 Site Sluiten / Onderhouds-Scherm</h4>
+            <span id="ssStatusChip"></span>
+          </div>
+          <p class="admin-note">Als je dit aanzet, wordt ieders scherm direct overgenomen met jouw tekst. <b>Alleen jij (Admin)</b> kunt nog op de website!</p>
+
+          <label class="sw" style="margin-bottom:14px;padding:10px 12px;border-radius:12px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.35);width:100%;">
+            <input type="checkbox" class="toggle" id="ssLockToggle">
+            <span><b>🚧 Site sluiten voor bezoekers</b> (Alleen Admin kan erin)</span>
+          </label>
+
+          <span class="sub-label">Snelle tekst kiezen (of typ zelf hieronder):</span>
+          <div class="ss-presets">
+            <button type="button" class="btn sm" data-sst="🔧 Site werkt even niet" data-ssm="Ik ben er nu mee bezig! Kom over een paar minuten terug.">🛠️ Ik ben ermee bezig</button>
+            <button type="button" class="btn sm" data-sst="🐛 Bug wordt opgelost!" data-ssm="De site heeft even een bug. Ik ben het aan het maken, nog even geduld!">🐛 Site is bugged</button>
+            <button type="button" class="btn sm" data-sst="🚀 Grote Update Bezig!" data-ssm="Ik voeg nieuwe games en updates toe! Tot zo!">🚀 Update bezig</button>
+            <button type="button" class="btn sm" data-sst="⏸️ Even Pauze" data-ssm="De hub is tijdelijk gesloten. Straks weer open!">⏸️ Even pauze</button>
+          </div>
+
+          <div class="field">
+            <label for="ssTitleIn">Titel bovenaan het scherm</label>
+            <input type="text" id="ssTitleIn" maxlength="80" placeholder="Bijv. 🔧 Site werkt even niet">
+          </div>
+
+          <div class="field">
+            <label for="ssMsgIn">Jouw eigen tekst (zien bezoekers op hun hele scherm)</label>
+            <textarea id="ssMsgIn" maxlength="500" placeholder="Typ in je eigen woorden wat er aan de hand is..." style="min-height:110px;"></textarea>
+          </div>
+
+          <label class="sw" style="margin-bottom:14px;">
+            <input type="checkbox" class="toggle" id="ssAllowLoginChk">
+            🔒 Toon "Admin Inloggen" knop op het scherm (handig als je op een ander apparaat wilt inloggen)
+          </label>
+
+          <div class="inline-row">
+            <button type="button" class="btn pri" id="ssSaveBtn">💾 Opslaan voor Iedereen</button>
+            <button type="button" class="btn" id="ssPreviewBtn">👁️ Bekijk Scherm</button>
+            <button type="button" class="btn danger" id="ssQuickOpenBtn">🟢 Site Openen</button>
+          </div>
+        </div>`;
+      adminBody.appendChild(sec);
+
+      SECTION_INFO.sitestatus = ["🚧 Site Status", "Sluit de site met je eigen bericht — alleen jij als Admin kunt er dan nog in"];
+
+      sec.querySelectorAll("[data-sst]").forEach(b => {
+        b.onclick = () => {
+          document.getElementById("ssTitleIn").value = b.dataset.sst;
+          document.getElementById("ssMsgIn").value = b.dataset.ssm;
+        };
+      });
+
+      document.getElementById("ssSaveBtn").onclick = () => window.saveSiteLockForm();
+      document.getElementById("ssQuickOpenBtn").onclick = () => window.setSiteLockState(false);
+      document.getElementById("ssPreviewBtn").onclick = () => {
+        siteLock.title = document.getElementById("ssTitleIn").value.trim() || "🔧 Site werkt even niet";
+        siteLock.msg = document.getElementById("ssMsgIn").value.trim() || "Ik ben ermee bezig!";
+        previewLock = true;
+        renderSiteLock();
+      };
+    }
+
+    function renderSiteStatusTab() {
+      const tgl = document.getElementById("ssLockToggle");
+      const ti = document.getElementById("ssTitleIn");
+      const mi = document.getElementById("ssMsgIn");
+      const lg = document.getElementById("ssAllowLoginChk");
+      const chip = document.getElementById("ssStatusChip");
+      if (tgl) tgl.checked = Boolean(siteLock.on);
+      if (ti) ti.value = siteLock.title || "🔧 Site werkt even niet";
+      if (mi) mi.value = siteLock.msg || "";
+      if (lg) lg.checked = siteLock.allowLoginBtn !== false;
+      if (chip) {
+        chip.innerHTML = siteLock.on
+          ? `<span class="chip off">🚧 Gesloten voor bezoekers</span>`
+          : `<span class="chip ok">🟢 Open voor iedereen</span>`;
+      }
+      const sb = document.getElementById("side-sitestatus");
+      if (sb) sb.textContent = siteLock.on ? "🚧 Site Status (AAN)" : "🚧 Site Status";
+    }
+
+    window.saveSiteLockForm = async function() {
+      if (typeof isAdmin === "undefined" || !isAdmin) return;
+      siteLock = {
+        on: Boolean(document.getElementById("ssLockToggle")?.checked),
+        title: (document.getElementById("ssTitleIn")?.value || "").trim() || "🔧 Site werkt even niet",
+        msg: (document.getElementById("ssMsgIn")?.value || "").trim() || "Ik ben ermee bezig! Probeer het zo nog eens.",
+        allowLoginBtn: Boolean(document.getElementById("ssAllowLoginChk")?.checked),
+        t: Date.now()
+      };
+      localStorage.setItem(SL_KEY, JSON.stringify(siteLock));
+      renderSiteStatusTab();
+      renderSiteLock();
+      if (typeof logAction === "function") logAction(siteLock.on ? `Site gesloten: ${siteLock.title}` : "Site weer geopend voor bezoekers");
+      if (typeof CLOUD_ON !== "undefined" && CLOUD_ON && typeof pushCloudNow === "function") await pushCloudNow();
+      if (typeof showToast === "function") showToast(siteLock.on ? "🚧 Site is nu GESLOTEN voor bezoekers!" : "🟢 Site is weer OPEN voor iedereen!");
+    };
+
+    window.setSiteLockState = async function(on) {
+      if (typeof isAdmin === "undefined" || !isAdmin) return;
+      siteLock.on = Boolean(on);
+      siteLock.t = Date.now();
+      localStorage.setItem(SL_KEY, JSON.stringify(siteLock));
+      renderSiteStatusTab();
+      renderSiteLock();
+      if (typeof logAction === "function") logAction(on ? "Site gesloten voor bezoekers" : "Site weer geopend voor bezoekers");
+      if (typeof CLOUD_ON !== "undefined" && CLOUD_ON && typeof pushCloudNow === "function") await pushCloudNow();
+      if (typeof showToast === "function") showToast(on ? "🚧 Site gesloten!" : "🟢 Site weer geopend!");
+    };
+
+    // 4. Hook openPanel
+    const _prevOpenSS = window.openPanel;
+    window.openPanel = function(section) {
+      if (typeof isAdmin === "undefined" || !isAdmin) return openAuthModal();
+      if (section === "sitestatus") {
+        document.getElementById("adminPanelModal").classList.add("open");
+        document.getElementById("panelHeading").textContent = SECTION_INFO.sitestatus[0];
+        document.getElementById("panelSub").textContent = SECTION_INFO.sitestatus[1];
+        document.querySelectorAll(".admin-body > div[id^='sec-']").forEach(el => {
+          el.style.display = el.id === "sec-sitestatus" ? "block" : "none";
+        });
+        document.querySelectorAll(".admin-side .side-btn[id^='side-']").forEach(el => {
+          el.classList.toggle("active", el.id === "side-sitestatus");
+        });
+        renderSiteStatusTab();
+        const body = document.querySelector(".admin-body");
+        if (body) body.scrollTop = 0;
+        return;
+      }
+      const ss = document.getElementById("sec-sitestatus");
+      const ssb = document.getElementById("side-sitestatus");
+      if (ss) ss.style.display = "none";
+      if (ssb) ssb.classList.remove("active");
+      return _prevOpenSS.apply(this, arguments);
+    };
+
+    // 5. Cloud Sync (direct binnen <1s bij iedereen)
+    const _prevBuildSS = window.buildPublicState;
+    window.buildPublicState = function() {
+      const stObj = _prevBuildSS ? _prevBuildSS.apply(this, arguments) : {};
+      stObj.siteLock = siteLock;
+      return stObj;
+    };
+
+    const _prevApplySS = window.applyCloudState;
+    window.applyCloudState = function(d) {
+      if (_prevApplySS) _prevApplySS.apply(this, arguments);
+      if (!d) return;
+      if (d.siteLock && typeof d.siteLock === "object") {
+        siteLock = d.siteLock;
+        localStorage.setItem(SL_KEY, JSON.stringify(siteLock));
+      } else if (d.updated && !d.siteLock) {
+        siteLock.on = false;
+        localStorage.setItem(SL_KEY, JSON.stringify(siteLock));
+      }
+      renderSiteLock();
+      if (document.getElementById("sec-sitestatus")?.style.display === "block") renderSiteStatusTab();
+    };
+
+    // Update direct zodra jij inlogt of uitlogt als Admin
+    new MutationObserver(renderSiteLock).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    renderSiteStatusTab();
+    renderSiteLock();
+  } catch (err) {
+    console.error("Site Status fout:", err);
+  }
+})();
+</script>
   </body>
   </html>
