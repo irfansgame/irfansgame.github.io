@@ -17489,5 +17489,376 @@ function startHubStream() {
   }
 })();
 </script>
+    <!-- === 🎨 10 FULL-WEBSITE DESIGN THEMES (BEHEER -> STIJL, LIVE VOOR IEDEREEN) === -->
+<script>
+(function(){
+  try {
+    const DESIGN_KEY = "irfanhub_global_design_v1";
+
+    const SITE_DESIGNS = [
+      { id: "default",       name: "🌌 Standaard Aurora",    desc: "Originele IrfanGames Hub stijl",           acc: "",        prev: "linear-gradient(135deg,#090c1b,#1f6fe5)" },
+      { id: "cyberpunk",     name: "⚡ Cyberpunk 2077",      desc: "Neon cyaan & roze, scherpe hoeken",        acc: "#22d3ee", prev: "linear-gradient(135deg,#090218,#ec4899,#22d3ee)" },
+      { id: "arcade",        name: "👾 Retro 8-Bit Arcade",  desc: "Pixel hoeken, arcade-randen & scanlines",  acc: "#facc15", prev: "linear-gradient(135deg,#0a0e29,#2563eb,#facc15)" },
+      { id: "liquid",        name: "💎 Liquid Glass",        desc: "Extra rond, matglas & zilveren glans",     acc: "#38bdf8", prev: "linear-gradient(135deg,#0f172a,#38bdf8,#e2e8f0)" },
+      { id: "inferno",       name: "🔥 Inferno Vulkaan",     desc: "Gloeiende lava-randen & vuurgloed",        acc: "#f97316", prev: "linear-gradient(135deg,#1c0503,#ef4444,#f97316)" },
+      { id: "arctic",        name: "❄️ Arctic Frost",        desc: "IJskoude kristal-stijl & frosty blauw",    acc: "#7dd3fc", prev: "linear-gradient(135deg,#041527,#0284c7,#bae6fd)" },
+      { id: "matrix",        name: "🌿 Matrix Hacker",       desc: "Zwart terminal-raster & neon groen",       acc: "#22c55e", prev: "linear-gradient(135deg,#010803,#15803d,#4ade80)" },
+      { id: "royal",         name: "👑 Royal Gold VIP",      desc: "Luxe zwart fluweel & 24K gouden gloed",    acc: "#fbbf24", prev: "linear-gradient(135deg,#120b04,#b45309,#fde047)" },
+      { id: "sakura",        name: "🌸 Sakura Anime",        desc: "Dromerig neon roze & paarse bloesem",      acc: "#f472b6", prev: "linear-gradient(135deg,#1a0618,#a855f7,#f472b6)" },
+      { id: "minimal_light", name: "🤍 Clean Light Mode",    desc: "Strakke lichte gamestore (wit & modern)",  acc: "#2563eb", prev: "linear-gradient(135deg,#f8fafc,#cbd5e1,#2563eb)" }
+    ];
+
+    let activeDesign = localStorage.getItem(DESIGN_KEY) || "default";
+
+    const st = document.createElement("style");
+    st.textContent = `
+      .sd-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 8px; }
+      @media (max-width: 560px) { .sd-grid { grid-template-columns: 1fr; } }
+      .sd-card {
+        display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 14px;
+        background: rgba(255,255,255,0.04); border: 1.5px solid var(--border);
+        color: #fff; text-align: left; cursor: pointer; transition: transform 0.14s, border-color 0.14s, background 0.14s;
+      }
+      .sd-card:hover { transform: translateY(-2px); border-color: var(--acc); background: rgba(255,255,255,0.08); }
+      .sd-card.active { border-color: #22c55e; background: rgba(34, 197, 94, 0.12); box-shadow: 0 0 18px rgba(34,197,94,0.22); }
+      .sd-swatch {
+        width: 42px; height: 42px; border-radius: 11px; flex-shrink: 0;
+        border: 1.5px solid rgba(255,255,255,0.28);
+      }
+      .sd-card b { display: block; font-size: 0.9rem; }
+      .sd-card small { display: block; color: var(--muted); font-size: 0.74rem; line-height: 1.25; }
+
+      /* === 1. CYBERPUNK 2077 === */
+      body.sd-cyberpunk { background: #060111 !important; }
+      body.sd-cyberpunk .glow {
+        background:
+          linear-gradient(90deg, rgba(34,211,238,0.06) 1px, transparent 1px) 0 0 / 42px 42px,
+          linear-gradient(0deg, rgba(236,72,153,0.06) 1px, transparent 1px) 0 0 / 42px 42px,
+          radial-gradient(circle at 15% 15%, rgba(236,72,153,0.34), transparent 45%),
+          radial-gradient(circle at 85% 85%, rgba(34,211,238,0.28), transparent 45%) !important;
+      }
+      body.sd-cyberpunk .gotd-hero {
+        border-radius: 8px 28px 8px 28px !important;
+        border: 2px solid #22d3ee !important;
+        box-shadow: 0 0 36px rgba(34,211,238,0.28), -6px 6px 0 #ec4899 !important;
+      }
+      body.sd-cyberpunk .thumb {
+        border-radius: 6px 18px 6px 18px !important;
+        border: 1.5px solid rgba(34,211,238,0.5) !important;
+      }
+      body.sd-cyberpunk .tile:hover .thumb {
+        box-shadow: 0 0 0 2px #22d3ee, 5px 5px 0 #ec4899, 0 0 26px rgba(34,211,238,0.6) !important;
+      }
+      body.sd-cyberpunk header.top { border-color: rgba(34,211,238,0.45) !important; border-radius: 12px !important; }
+
+      /* === 2. RETRO 8-BIT ARCADE === */
+      body.sd-arcade { background: #070b22 !important; }
+      body.sd-arcade .wrap * { font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important; }
+      body.sd-arcade .glow {
+        background:
+          repeating-linear-gradient(0deg, rgba(0,0,0,0.25) 0px, rgba(0,0,0,0.25) 2px, transparent 2px, transparent 4px),
+          radial-gradient(circle at 50% 0%, rgba(250,204,21,0.18), transparent 55%),
+          #070b22 !important;
+      }
+      body.sd-arcade header.top,
+      body.sd-arcade .gotd-hero,
+      body.sd-arcade .thumb,
+      body.sd-arcade .btn,
+      body.sd-arcade .gotd-play,
+      body.sd-arcade .pill-nav,
+      body.sd-arcade .pill-btn {
+        border-radius: 4px !important;
+      }
+      body.sd-arcade .gotd-hero {
+        border: 3px solid #facc15 !important;
+        box-shadow: 6px 6px 0 #2563eb !important;
+      }
+      body.sd-arcade .thumb {
+        border: 2px solid rgba(250,204,21,0.45) !important;
+        box-shadow: 4px 4px 0 #1d4ed8 !important;
+      }
+      body.sd-arcade .tile:hover .thumb {
+        box-shadow: 0 0 0 2px #facc15, 6px 6px 0 #ef4444 !important;
+      }
+
+      /* === 3. LIQUID GLASS === */
+      body.sd-liquid { background: #060b16 !important; }
+      body.sd-liquid .glow {
+        background:
+          radial-gradient(circle at 15% 20%, rgba(56,189,248,0.34), transparent 46%),
+          radial-gradient(circle at 85% 75%, rgba(168,85,247,0.26), transparent 48%),
+          linear-gradient(160deg, #071024, #03060f) !important;
+      }
+      body.sd-liquid header.top,
+      body.sd-liquid .gotd-hero {
+        background: linear-gradient(135deg, rgba(255,255,255,0.14), rgba(255,255,255,0.04)) !important;
+        border: 1px solid rgba(255,255,255,0.32) !important;
+        backdrop-filter: blur(24px) saturate(1.8) !important;
+        box-shadow: 0 24px 60px -18px rgba(0,0,0,0.75), inset 0 1.5px 0 rgba(255,255,255,0.42) !important;
+      }
+      body.sd-liquid .tile {
+        background: rgba(255,255,255,0.07) !important;
+        border: 1px solid rgba(255,255,255,0.22) !important;
+        border-radius: 28px !important;
+        padding: 10px !important;
+        backdrop-filter: blur(14px) !important;
+      }
+      body.sd-liquid .thumb { border-radius: 22px !important; }
+
+      /* === 4. INFERNO VULKAAN === */
+      body.sd-inferno { background: #0e0302 !important; }
+      body.sd-inferno .glow {
+        background:
+          radial-gradient(circle at 20% 85%, rgba(239,68,68,0.42), transparent 50%),
+          radial-gradient(circle at 85% 15%, rgba(249,115,22,0.32), transparent 48%),
+          #0e0302 !important;
+      }
+      body.sd-inferno .gotd-hero {
+        border: 1.5px solid rgba(249,115,22,0.55) !important;
+        box-shadow: 0 0 46px rgba(239,68,68,0.28) !important;
+      }
+      body.sd-inferno .thumb { border-color: rgba(249,115,22,0.4) !important; }
+      body.sd-inferno .tile:hover .thumb {
+        box-shadow: 0 0 0 2.5px #f97316, 0 0 32px rgba(239,68,68,0.7) !important;
+      }
+
+      /* === 5. ARCTIC FROST === */
+      body.sd-arctic { background: #030d1a !important; }
+      body.sd-arctic .glow {
+        background:
+          radial-gradient(circle at 25% 15%, rgba(125,211,252,0.32), transparent 48%),
+          radial-gradient(circle at 80% 80%, rgba(56,189,248,0.24), transparent 48%),
+          linear-gradient(180deg, #041427, #020812) !important;
+      }
+      body.sd-arctic .gotd-hero {
+        border: 1.5px solid rgba(186,230,253,0.45) !important;
+        box-shadow: 0 0 42px rgba(56,189,248,0.25) !important;
+      }
+      body.sd-arctic .thumb { border-color: rgba(186,230,253,0.38) !important; }
+      body.sd-arctic .tile:hover .thumb {
+        box-shadow: 0 0 0 2.5px #7dd3fc, 0 0 28px rgba(186,230,253,0.6) !important;
+      }
+
+      /* === 6. MATRIX HACKER === */
+      body.sd-matrix { background: #010803 !important; }
+      body.sd-matrix .wrap * { font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important; }
+      body.sd-matrix .glow {
+        background:
+          linear-gradient(90deg, rgba(34,197,94,0.08) 1px, transparent 1px) 0 0 / 28px 28px,
+          linear-gradient(0deg, rgba(34,197,94,0.08) 1px, transparent 1px) 0 0 / 28px 28px,
+          radial-gradient(circle at 50% 10%, rgba(34,197,94,0.22), transparent 55%),
+          #010803 !important;
+      }
+      body.sd-matrix header.top,
+      body.sd-matrix .gotd-hero {
+        background: rgba(2,18,7,0.88) !important;
+        border: 1px solid rgba(34,197,94,0.5) !important;
+        border-radius: 12px !important;
+        box-shadow: 0 0 26px rgba(34,197,94,0.2) !important;
+      }
+      body.sd-matrix .thumb {
+        border-radius: 12px !important;
+        border: 1.5px solid rgba(34,197,94,0.45) !important;
+      }
+      body.sd-matrix .gotd-title {
+        background: linear-gradient(180deg, #bbf7d0, #22c55e) !important;
+        -webkit-background-clip: text !important; background-clip: text !important;
+      }
+      body.sd-matrix .strip { color: #86efac !important; }
+
+      /* === 7. ROYAL GOLD VIP === */
+      body.sd-royal { background: #090603 !important; }
+      body.sd-royal .glow {
+        background:
+          radial-gradient(circle at 20% 20%, rgba(251,191,36,0.28), transparent 48%),
+          radial-gradient(circle at 80% 80%, rgba(168,85,247,0.18), transparent 48%),
+          linear-gradient(145deg, #110b04, #050406) !important;
+      }
+      body.sd-royal header.top,
+      body.sd-royal .gotd-hero {
+        border: 1.5px solid rgba(251,191,36,0.55) !important;
+        box-shadow: 0 18px 50px rgba(0,0,0,0.8), 0 0 34px rgba(251,191,36,0.18) !important;
+      }
+      body.sd-royal .gotd-title {
+        background: linear-gradient(180deg, #fef08a 10%, #f59e0b 100%) !important;
+        -webkit-background-clip: text !important; background-clip: text !important;
+      }
+      body.sd-royal .thumb { border-color: rgba(251,191,36,0.45) !important; }
+      body.sd-royal .tile:hover .thumb {
+        box-shadow: 0 0 0 2.5px #fbbf24, 0 0 28px rgba(251,191,36,0.55) !important;
+      }
+
+      /* === 8. SAKURA ANIME === */
+      body.sd-sakura { background: #130414 !important; }
+      body.sd-sakura .glow {
+        background:
+          radial-gradient(circle at 20% 20%, rgba(244,114,182,0.36), transparent 46%),
+          radial-gradient(circle at 80% 75%, rgba(192,132,252,0.3), transparent 48%),
+          linear-gradient(145deg, #18061a, #0a0414) !important;
+      }
+      body.sd-sakura .gotd-hero {
+        border: 1.5px solid rgba(244,114,182,0.5) !important;
+        border-radius: 38px !important;
+        box-shadow: 0 0 40px rgba(244,114,182,0.25) !important;
+      }
+      body.sd-sakura .thumb {
+        border-radius: 28px !important;
+        border-color: rgba(244,114,182,0.45) !important;
+      }
+      body.sd-sakura .tile:hover .thumb {
+        box-shadow: 0 0 0 2.5px #f472b6, 0 0 26px rgba(244,114,182,0.6) !important;
+      }
+
+      /* === 9. CLEAN LIGHT MODE === */
+      body.sd-minimal_light { background: #eef2f7 !important; color: #0f172a !important; }
+      body.sd-minimal_light .glow {
+        background:
+          radial-gradient(circle at 15% 10%, rgba(37,99,235,0.14), transparent 46%),
+          radial-gradient(circle at 85% 80%, rgba(56,189,248,0.12), transparent 46%),
+          #eef2f7 !important;
+      }
+      body.sd-minimal_light header.top {
+        background: rgba(255,255,255,0.84) !important;
+        border: 1px solid rgba(15,23,42,0.1) !important;
+        box-shadow: 0 10px 30px rgba(15,23,42,0.08) !important;
+      }
+      body.sd-minimal_light .pill-nav { background: rgba(15,23,42,0.06) !important; border-color: rgba(15,23,42,0.08) !important; }
+      body.sd-minimal_light .pill-btn { color: #334155 !important; }
+      body.sd-minimal_light .pill-btn.active { background: #0f172a !important; color: #fff !important; }
+      body.sd-minimal_light .hdr-clean-btn,
+      body.sd-minimal_light #notifBtn,
+      body.sd-minimal_light #coinBtn,
+      body.sd-minimal_light #avatarBtn {
+        background: rgba(15,23,42,0.07) !important; color: #0f172a !important; border-color: rgba(15,23,42,0.12) !important;
+      }
+      body.sd-minimal_light .gotd-hero {
+        background: linear-gradient(135deg, #ffffff, #e0ecff) !important;
+        border: 1px solid rgba(15,23,42,0.1) !important;
+        box-shadow: 0 18px 44px rgba(15,23,42,0.1) !important;
+      }
+      body.sd-minimal_light .gotd-hero::before { opacity: 0.14 !important; }
+      body.sd-minimal_light .gotd-hero::after { display: none !important; }
+      body.sd-minimal_light .gotd-title {
+        background: linear-gradient(180deg, #0f172a, #1e3a8a) !important;
+        -webkit-background-clip: text !important; background-clip: text !important;
+      }
+      body.sd-minimal_light .gotd-label { background: rgba(37,99,235,0.12) !important; color: #1d4ed8 !important; border-color: rgba(37,99,235,0.25) !important; }
+      body.sd-minimal_light .gotd-play { background: #0f172a !important; color: #fff !important; }
+      body.sd-minimal_light .gotd-fav { background: rgba(15,23,42,0.08) !important; color: #0f172a !important; border-color: rgba(15,23,42,0.12) !important; }
+      body.sd-minimal_light .section-block h2 { color: #0f172a !important; }
+      body.sd-minimal_light .section-block h2 small { background: rgba(15,23,42,0.08) !important; color: #475569 !important; border-color: rgba(15,23,42,0.1) !important; }
+      body.sd-minimal_light .strip { color: #0f172a !important; }
+      body.sd-minimal_light .thumb { border-color: rgba(15,23,42,0.12) !important; box-shadow: 0 10px 24px rgba(15,23,42,0.12) !important; }
+      body.sd-minimal_light .site-footer { color: #475569 !important; border-color: rgba(15,23,42,0.1) !important; }
+      body.sd-minimal_light .empty-note { color: #64748b !important; }
+    `;
+    document.head.appendChild(st);
+
+    const ALL_SD_CLASSES = SITE_DESIGNS.filter(x => x.id !== "default").map(x => "sd-" + x.id);
+
+    function applyGlobalSiteDesign(id) {
+      activeDesign = SITE_DESIGNS.some(x => x.id === id) ? id : "default";
+      document.body.classList.remove(...ALL_SD_CLASSES);
+      if (activeDesign !== "default") {
+        document.body.classList.add("sd-" + activeDesign);
+      }
+      const meta = SITE_DESIGNS.find(x => x.id === activeDesign);
+      if (meta && meta.acc) {
+        document.documentElement.style.setProperty("--acc", meta.acc);
+      } else {
+        document.documentElement.style.setProperty("--acc", localStorage.getItem("irfanhub_accent_v1") || "#1f6fe5");
+      }
+      renderDesignCards();
+    }
+
+    function renderDesignCards() {
+      const box = document.getElementById("igSiteDesignGrid");
+      if (!box) return;
+      box.innerHTML = SITE_DESIGNS.map(d => `
+        <button type="button" class="sd-card ${activeDesign === d.id ? "active" : ""}" data-sd="${d.id}">
+          <span class="sd-swatch" style="background:${d.prev};"></span>
+          <span style="min-width:0;">
+            <b>${d.name}</b>
+            <small>${d.desc}</small>
+          </span>
+        </button>
+      `).join("");
+
+      box.querySelectorAll("[data-sd]").forEach(btn => {
+        btn.onclick = () => window.pickGlobalSiteDesign(btn.dataset.sd);
+      });
+    }
+
+    window.pickGlobalSiteDesign = async function(id) {
+      if (typeof isAdmin === "undefined" || !isAdmin) return;
+      if (typeof window.hasPerm === "function" && !window.hasPerm("design")) {
+        return alert("❌ Je hebt geen rechten om het website-design aan te passen.");
+      }
+      applyGlobalSiteDesign(id);
+      if (activeDesign === "default") localStorage.removeItem(DESIGN_KEY);
+      else localStorage.setItem(DESIGN_KEY, activeDesign);
+
+      const meta = SITE_DESIGNS.find(x => x.id === activeDesign);
+      if (typeof logAction === "function") logAction(`Website Design gewijzigd naar: ${meta ? meta.name : activeDesign}`);
+      if (typeof CLOUD_ON !== "undefined" && CLOUD_ON && typeof pushCloudNow === "function") await pushCloudNow();
+      if (typeof showToast === "function") showToast(`🎨 Website Design "${meta ? meta.name : activeDesign}" staat nu live voor iedereen!`);
+    };
+
+    function injectDesignCardInStijl() {
+      const sec = document.getElementById("sec-stijl");
+      if (!sec || document.getElementById("igSiteDesignCard")) return;
+      const card = document.createElement("div");
+      card.id = "igSiteDesignCard";
+      card.className = "box-card";
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <h4 style="margin:0;">🎨 Hele Website Design (10 Opties)</h4>
+          <button type="button" class="btn danger sm" id="sdResetBtn">↺ Standaard</button>
+        </div>
+        <p class="admin-note">Klik op één van de 10 designs om de <b>hele website</b> meteen te veranderen voor alle bezoekers!</p>
+        <div class="sd-grid" id="igSiteDesignGrid"></div>
+      `;
+      sec.insertBefore(card, sec.firstChild);
+      document.getElementById("sdResetBtn").onclick = () => window.pickGlobalSiteDesign("default");
+      renderDesignCards();
+    }
+
+    const _origOpenPanelSD = window.openPanel;
+    window.openPanel = function(section) {
+      const res = _origOpenPanelSD.apply(this, arguments);
+      if (section === "stijl") {
+        injectDesignCardInStijl();
+        renderDesignCards();
+      }
+      return res;
+    };
+
+    const _origBuildSD = window.buildPublicState;
+    window.buildPublicState = function() {
+      const stObj = _origBuildSD ? _origBuildSD.apply(this, arguments) : {};
+      if (activeDesign && activeDesign !== "default") stObj.globalSiteDesign = activeDesign;
+      return stObj;
+    };
+
+    const _origApplySD = window.applyCloudState;
+    window.applyCloudState = function(d) {
+      if (_origApplySD) _origApplySD.apply(this, arguments);
+      if (!d) return;
+      if (typeof d.globalSiteDesign === "string" && d.globalSiteDesign) {
+        localStorage.setItem(DESIGN_KEY, d.globalSiteDesign);
+        applyGlobalSiteDesign(d.globalSiteDesign);
+      } else if (d.updated && !d.globalSiteDesign) {
+        localStorage.removeItem(DESIGN_KEY);
+        applyGlobalSiteDesign("default");
+      }
+    };
+
+    injectDesignCardInStijl();
+    applyGlobalSiteDesign(activeDesign);
+  } catch (err) {
+    console.error("Site Design Switcher fout:", err);
+  }
+})();
+</script>
   </body>
   </html>
