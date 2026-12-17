@@ -16671,10 +16671,13 @@ function startHubStream() {
   }
 })();
 </script>
-    <!-- === 🖼️ SMART AUTO-PICTURE GAME ADDER (HTML + URLS) === -->
+    <!-- === 🖼️ SMART AUTO-PICTURE GAME ADDER v2 (GAMES ONLY: HTML + URLS) === -->
 <script>
 (function(){
   try {
+    if (window.__igAutoPicV2Loaded) return;
+    window.__igAutoPicV2Loaded = true;
+
     const st = document.createElement("style");
     st.textContent = `
       .ig-pic-row {
@@ -16694,14 +16697,13 @@ function startHubStream() {
       .ig-pic-opt img { width: 100%; height: 100%; object-fit: cover; display: block; }
       .ig-pic-opt span {
         position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 4px;
-        background: rgba(0,0,0,0.72); color: #cbd5e1; font-size: 9px; font-weight: 700;
+        background: rgba(0,0,0,0.78); color: #e2e8f0; font-size: 9px; font-weight: 700;
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
       }
       .ig-pic-status { font-size: 0.78rem; color: #93c5fd; }
     `;
     document.head.appendChild(st);
 
-    // Bekende game-afkortingen automatisch uitbreiden voor betere zoekresultaten
     const SHORTCUTS = {
       "fnaf": "Five Nights at Freddy's",
       "fnaf1": "Five Nights at Freddy's",
@@ -16717,7 +16719,7 @@ function startHubStream() {
       "fnf": "Friday Night Funkin",
       "gd": "Geometry Dash",
       "mc": "Minecraft",
-      "gta": "Grand Theft Auto",
+      "gta": "Grand Theft Auto V",
       "gta 5": "Grand Theft Auto V",
       "gta v": "Grand Theft Auto V",
       "gta 4": "Grand Theft Auto IV",
@@ -16738,8 +16740,8 @@ function startHubStream() {
       "amongus": "Among Us",
       "poppy": "Poppy Playtime",
       "buckshot": "Buckshot Roulette",
-      "slope": "Slope game",
-      "granny": "Granny game",
+      "slope": "Slope",
+      "granny": "Granny",
       "papas": "Papa's Pizzeria"
     };
 
@@ -16760,10 +16762,25 @@ function startHubStream() {
       return s;
     }
 
-    // Bron 1: iTunes / App Store JSONP (CORS-vrij, scherpe vierkante 512x512 icons)
-    function searchItunesJsonp(query) {
+    function nameMatchScore(title, query) {
+      const t = String(title || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ");
+      const q = String(query || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").trim();
+      if (!t || !q) return 0;
+      if (t.trim() === q) return 50;
+      if (t.trim().startsWith(q)) return 35;
+      if (t.includes(q)) return 25;
+      const words = q.split(/\s+/).filter(w => w.length >= 2);
+      if (!words.length) return 0;
+      let hits = 0;
+      words.forEach(w => { if (t.includes(w)) hits++; });
+      if (hits === 0) return -10;
+      return Math.round((hits / words.length) * 18);
+    }
+
+    // Bron 1: App Store ALLEEN GAMES (genreId=6014) via JSONP
+    function searchItunesGames(query) {
       return new Promise((resolve) => {
-        const cb = "igItunesCb_" + Date.now() + "_" + Math.floor(Math.random() * 99999);
+        const cb = "igItunesGameCb_" + Date.now() + "_" + Math.floor(Math.random() * 99999);
         const sc = document.createElement("script");
         let done = false;
         const finish = (arr) => {
@@ -16777,55 +16794,72 @@ function startHubStream() {
         window[cb] = (data) => {
           clearTimeout(timer);
           const rows = (data && Array.isArray(data.results)) ? data.results : [];
-          const out = rows.map(r => {
-            const rawUrl = r.artworkUrl512 || r.artworkUrl100 || r.artworkUrl60 || "";
-            const hdUrl = rawUrl.replace(/\/\d+x\d+bb\./, "/512x512bb.");
-            return hdUrl ? { url: hdUrl, label: r.trackName || "App Icon", src: "app" } : null;
-          }).filter(Boolean);
+          const out = rows
+            .filter(r => {
+              const isGame = r.primaryGenreId === 6014 ||
+                r.primaryGenreName === "Games" ||
+                (Array.isArray(r.genres) && r.genres.includes("Games"));
+              if (!isGame) return false;
+              return nameMatchScore(r.trackName, query) > 0;
+            })
+            .map(r => {
+              const rawUrl = r.artworkUrl512 || r.artworkUrl100 || r.artworkUrl60 || "";
+              const hdUrl = rawUrl.replace(/\/\d+x\d+bb\./, "/512x512bb.");
+              return hdUrl ? {
+                url: hdUrl,
+                label: r.trackName || query,
+                score: nameMatchScore(r.trackName, query) + 6
+              } : null;
+            })
+            .filter(Boolean);
           finish(out);
         };
         sc.onerror = () => { clearTimeout(timer); finish([]); };
-        sc.src = "https://itunes.apple.com/search?term=" + encodeURIComponent(query) + "&entity=software&limit=6&callback=" + cb;
+        sc.src = "https://itunes.apple.com/search?term=" + encodeURIComponent(query) +
+          "&country=us&media=software&entity=software&genreId=6014&limit=12&callback=" + cb;
         document.head.appendChild(sc);
       });
     }
 
-    // Bron 2: Wikipedia Covers (CORS-vrij via origin=*, ideaal voor PC/web games zoals BeamNG, FNF, enz.)
-    async function searchWikipediaImages(query) {
-      try {
-        const url = "https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=" +
-          encodeURIComponent(query + " game") +
-          "&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=512&format=json&origin=*";
-        const res = await fetch(url);
-        if (!res.ok) return [];
-        const data = await res.json();
-        const pages = data && data.query && data.query.pages ? Object.values(data.query.pages) : [];
-        return pages
-          .sort((a, b) => (a.index || 99) - (b.index || 99))
-          .filter(p => p.thumbnail && p.thumbnail.source)
-          .map(p => ({ url: p.thumbnail.source, label: p.title || "Wiki", src: "wiki" }));
-      } catch (_) {
-        return [];
-      }
-    }
+    // Bron 2: Wikipedia Video Game Covers (met pilicense=any zodat echte game-covers laden!)
+    async function searchWikiGameCovers(query) {
+      const gameDescRe = /\b(video game|computer game|mobile game|browser game|arcade game|action game|racing game|horror game|survival|platformer|sandbox|multiplayer|simulation|puzzle game|game series|video game franchise)\b/i;
+      const badDescRe = /\b(river|municipality|commune|politician|footballer|actor|actress|album|song|band|genus|species|theorem|geometry|ski resort|hill|mountain)\b/i;
 
-    // Bron 3: Wikipedia exact zonder "game" toevoeging als backup
-    async function searchWikipediaDirect(query) {
-      try {
-        const url = "https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=" +
-          encodeURIComponent(query) +
-          "&gsrlimit=4&prop=pageimages&piprop=thumbnail&pithumbsize=512&format=json&origin=*";
-        const res = await fetch(url);
-        if (!res.ok) return [];
-        const data = await res.json();
-        const pages = data && data.query && data.query.pages ? Object.values(data.query.pages) : [];
-        return pages
-          .sort((a, b) => (a.index || 99) - (b.index || 99))
-          .filter(p => p.thumbnail && p.thumbnail.source)
-          .map(p => ({ url: p.thumbnail.source, label: p.title || "Wiki", src: "wiki" }));
-      } catch (_) {
-        return [];
+      async function fetchWiki(qStr) {
+        try {
+          const url = "https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=" +
+            encodeURIComponent(qStr) +
+            "&gsrlimit=6&prop=pageimages|description&pilicense=any&piprop=thumbnail&pithumbsize=512&format=json&origin=*";
+          const res = await fetch(url);
+          if (!res.ok) return [];
+          const data = await res.json();
+          const pages = data && data.query && data.query.pages ? Object.values(data.query.pages) : [];
+          return pages
+            .filter(p => p.thumbnail && p.thumbnail.source)
+            .map(p => {
+              const desc = p.description || "";
+              const mScore = nameMatchScore(p.title, query);
+              const isGameDesc = gameDescRe.test(desc) || /\(video game\)/i.test(p.title || "");
+              const isBadDesc = badDescRe.test(desc) && !isGameDesc;
+              if (isBadDesc || (!isGameDesc && mScore < 15)) return null;
+              return {
+                url: p.thumbnail.source,
+                label: p.title || query,
+                score: mScore + (isGameDesc ? 12 : 0)
+              };
+            })
+            .filter(Boolean);
+        } catch (_) {
+          return [];
+        }
       }
+
+      const [a, b] = await Promise.all([
+        fetchWiki(query + " video game"),
+        fetchWiki(query)
+      ]);
+      return [...a, ...b];
     }
 
     const imgCache = new Map();
@@ -16836,27 +16870,11 @@ function startHubStream() {
       if (imgCache.has(key)) return imgCache.get(key);
 
       const [itList, wkList] = await Promise.all([
-        searchItunesJsonp(q),
-        searchWikipediaImages(q)
+        searchItunesGames(q),
+        searchWikiGameCovers(q)
       ]);
 
-      let combined = [...itList, ...wkList];
-      if (combined.length < 2) {
-        const wk2 = await searchWikipediaDirect(q);
-        combined = [...combined, ...wk2];
-      }
-
-      // Slim sorteren: beste naam-overeenkomst eerst
-      const qWords = q.toLowerCase().split(/\s+/).filter(w => w.length >= 2);
-      const score = (item) => {
-        const lbl = (item.label || "").toLowerCase();
-        let sc = item.src === "app" ? 2 : 1; // vierkante app-icons krijgen lichte voorkeur
-        qWords.forEach(w => { if (lbl.includes(w)) sc += 5; });
-        if (lbl === q.toLowerCase()) sc += 10;
-        return sc;
-      };
-      combined.sort((a, b) => score(b) - score(a));
-
+      const combined = [...itList, ...wkList].sort((a, b) => b.score - a.score);
       const seen = new Set();
       const unique = [];
       for (const item of combined) {
@@ -16871,7 +16889,7 @@ function startHubStream() {
       return unique;
     }
 
-    // ---- 1. UI & Auto-Search koppelen aan "+ App / game" (#addForm) ----
+    // ---- 1. UI & Auto-Search koppelen aan "+ App / game" (#addForm) & "✎ Bewerken" (#editModal) ----
     let addManualIcon = false;
     let addSearchReq = 0;
 
@@ -16880,12 +16898,16 @@ function startHubStream() {
       const titleIn = document.getElementById(cfg.titleId);
       const urlIn = document.getElementById(cfg.urlId);
       const previewEl = document.getElementById(cfg.previewId);
-      if (!iconIn || !titleIn || !previewEl || document.getElementById(cfg.btnId)) return null;
+      if (!iconIn || !titleIn || !previewEl) return null;
+
+      // Verwijder eventueel oude v1 elementen
+      document.getElementById(cfg.btnId)?.closest(".ig-pic-row")?.remove();
+      document.getElementById(cfg.gridId)?.remove();
 
       const row = document.createElement("div");
       row.className = "ig-pic-row";
       row.innerHTML = `
-        <button type="button" class="btn sm pri" id="${cfg.btnId}">🔍 Zoek plaatje automatisch</button>
+        <button type="button" class="btn sm pri" id="${cfg.btnId}">🔍 Zoek game-plaatje</button>
         <span class="ig-pic-status" id="${cfg.statusId}"></span>
       `;
       const grid = document.createElement("div");
@@ -16930,21 +16952,22 @@ function startHubStream() {
           query = nameFromUrl(urlIn.value.trim());
         }
         if (!query || query.length < 2) {
-          statusEl.textContent = "Typ eerst een naam of plak een link.";
+          statusEl.textContent = "Typ eerst de naam van de game.";
           return;
         }
+        const cleaned = cleanGameQuery(query);
         const myReq = ++addSearchReq;
-        statusEl.textContent = "🔍 Plaatjes zoeken voor \"" + cleanGameQuery(query) + "\"...";
+        statusEl.textContent = `🔍 Game-plaatjes zoeken voor "${cleaned}"...`;
         const list = await findGameImages(query);
         if (myReq !== addSearchReq) return;
 
         if (!list.length) {
-          statusEl.textContent = "Geen plaatje gevonden — je kunt zelf een link of emoji invullen.";
+          statusEl.textContent = `Geen game-plaatje gevonden voor "${cleaned}". Typ volledige gamenaam of plak een link.`;
           renderChoices([]);
           return;
         }
 
-        statusEl.textContent = `✅ ${list.length} plaatjes gevonden (klik om te wisselen):`;
+        statusEl.textContent = `✅ ${list.length} game-plaatjes voor "${cleaned}" (klik om te kiezen):`;
         const curIcon = iconIn.value.trim();
         const isFaviconOrEmpty = !curIcon || curIcon.includes("google.com/s2/favicons") || curIcon.length <= 4;
         if (autoPickFirst && (isFaviconOrEmpty || !addManualIcon)) {
@@ -16976,7 +16999,6 @@ function startHubStream() {
       previewFn: "updateEditPreview"
     });
 
-    // Live auto-zoeken bij typen van Naam, plakken van URL of plakken van HTML
     if (addPicker) {
       let deb = null;
       const triggerDebounced = (delay) => {
@@ -16990,7 +17012,6 @@ function startHubStream() {
 
       document.getElementById("itemIcon")?.addEventListener("input", () => { addManualIcon = true; });
       document.getElementById("itemFile")?.addEventListener("change", () => { addManualIcon = true; });
-
       document.getElementById("itemTitle")?.addEventListener("input", () => triggerDebounced(550));
 
       const urlIn = document.getElementById("itemUrl");
@@ -17010,7 +17031,7 @@ function startHubStream() {
 
       const origToggleAddForm = window.toggleAddForm;
       if (typeof origToggleAddForm === "function") {
-        window.toggleAddForm = function(show) {
+        window.toggleAddForm = function() {
           addManualIcon = false;
           addPicker.renderChoices([]);
           addPicker.statusEl.textContent = "";
@@ -17030,10 +17051,10 @@ function startHubStream() {
       }
     }
 
-    // ---- 2. Auto-Plaatjes voor "⚡ Snel toevoegen" (HTML-bestanden ÉN URL-lijsten!) ----
+    // ---- 2. Auto-Plaatjes voor "⚡ Snel toevoegen" (HTML + URLs) ----
     const origFinishQuickAdd = window.finishQuickAdd;
     if (typeof origFinishQuickAdd === "function") {
-      window.finishQuickAdd = function(newItems, skipped, bigBytes) {
+      window.finishQuickAdd = function(newItems) {
         origFinishQuickAdd.apply(this, arguments);
         if (!Array.isArray(newItems) || !newItems.length) return;
 
@@ -17045,7 +17066,7 @@ function startHubStream() {
         });
         if (!targets.length) return;
 
-        if (status) status.textContent += ` · 🔍 Plaatjes zoeken (${targets.length})...`;
+        if (status) status.textContent += ` · 🔍 Game-plaatjes zoeken (${targets.length})...`;
 
         Promise.all(targets.map(async (item) => {
           const imgs = await findGameImages(item.title);
@@ -17070,16 +17091,16 @@ function startHubStream() {
             if (typeof scheduleCloudPush === "function" && typeof isAdmin !== "undefined" && isAdmin) {
               scheduleCloudPush();
             }
-            if (status) status.textContent = `✅ ${newItems.length} toegevoegd · 🖼️ ${updatedCount} game-plaatje(s) automatisch gevonden!`;
-            if (typeof showToast === "function") showToast(`🖼️ ${updatedCount} game-plaatje(s) automatisch gevonden!`);
+            if (status) status.textContent = `✅ ${newItems.length} toegevoegd · 🖼️ ${updatedCount} game-plaatje(s) gevonden!`;
+            if (typeof showToast === "function") showToast(`🖼️ ${updatedCount} game-plaatje(s) gevonden!`);
           } else if (status) {
-            status.textContent = status.textContent.replace(/ · 🔍 Plaatjes zoeken.*$/, "");
+            status.textContent = status.textContent.replace(/ · 🔍 Game-plaatjes zoeken.*$/, "");
           }
         }).catch(() => {});
       };
     }
   } catch (err) {
-    console.error("Smart Auto-Picture Adder fout:", err);
+    console.error("Smart Auto-Picture Adder v2 fout:", err);
   }
 })();
 </script>
