@@ -5810,8 +5810,8 @@
   
           window.stopHubPoll = async () => {
             if (!isAdmin) return;
-            livePoll = null;
-            localStorage.removeItem("irfanhub_poll_v1");
+            livePoll = { closed: true, t: Date.now() };
+            localStorage.setItem("irfanhub_poll_v1", JSON.stringify(livePoll));
             logAction("Poll gesloten");
             renderPollBanner();
             renderStatsPoll();
@@ -5830,10 +5830,10 @@
             return counts;
           }
   
-          function renderPollBanner() {
+         function renderPollBanner() {
             const box = document.getElementById("pollBanner");
             if (!box) return;
-            if (!livePoll || !Array.isArray(livePoll.opts) || !livePoll.opts.length) {
+            if (!livePoll || livePoll.closed || !Array.isArray(livePoll.opts) || !livePoll.opts.length) {
               box.classList.remove("show");
               box.innerHTML = "";
               return;
@@ -5882,12 +5882,14 @@
                 .map(([id, cnt]) => { const it = getAllItems().find(x => x.id === id); return it ? `${it.title} (${cnt}x)` : null; }).filter(Boolean);
               topEl.innerHTML = top.length ? top.map(t => `<div class="log-row"><span>🎮</span><span>${escapeHtml(t)}</span></div>`).join("") : `<div class="empty-note">Nog geen plays geregistreerd.</div>`;
             }
-            if (livePoll) {
+            if (livePoll && !livePoll.closed && Array.isArray(livePoll.opts)) {
               document.getElementById("pollQ").value = livePoll.q || "";
               document.getElementById("pollOpts").value = (livePoll.opts || []).join(", ");
               const counts = getVoteCounts();
               document.getElementById("adminPollResults").innerHTML = livePoll.opts.map((o, i) => `<div>• ${escapeHtml(o)}: <b>${counts[i]}</b></div>`).join("");
             } else {
+              document.getElementById("pollQ").value = "";
+              document.getElementById("pollOpts").value = "";
               document.getElementById("adminPollResults").innerHTML = `<div class="empty-note">Geen actieve poll.</div>`;
             }
           };
@@ -6060,7 +6062,19 @@
             if (d.chatMutes) { chatMutes = d.chatMutes; localStorage.setItem("irfanhub_mutes_v1", JSON.stringify(chatMutes)); }
             if (d.chatCfg) { chatCfg = d.chatCfg; localStorage.setItem("irfanhub_chatcfg_v1", JSON.stringify(chatCfg)); }
             if (d.sitePass) { sitePass = d.sitePass; localStorage.setItem("irfanhub_sitepass_v1", JSON.stringify(sitePass)); updatePassGate(); }
-            if (d.livePoll !== undefined) { livePoll = d.livePoll; if (livePoll) localStorage.setItem("irfanhub_poll_v1", JSON.stringify(livePoll)); else localStorage.removeItem("irfanhub_poll_v1"); renderPollBanner(); }
+            if (d.livePoll && typeof d.livePoll === "object") {
+              if (!(livePoll && livePoll.closed && !d.livePoll.closed && (d.livePoll.t || 0) <= (livePoll.t || 0))) {
+                livePoll = d.livePoll;
+                localStorage.setItem("irfanhub_poll_v1", JSON.stringify(livePoll));
+              }
+              renderPollBanner();
+              if (document.getElementById("sec-statspoll")?.style.display === "block") renderStatsPoll();
+            } else if (d.updated && !d.livePoll) {
+              livePoll = { closed: true, t: Date.now() };
+              localStorage.setItem("irfanhub_poll_v1", JSON.stringify(livePoll));
+              renderPollBanner();
+              if (document.getElementById("sec-statspoll")?.style.display === "block") renderStatsPoll();
+            }
   
             const myW = warns[visitorId];
             if (!isAdmin && myW && myW.id && localStorage.getItem("irfanhub_seen_warn") !== myW.id) {
