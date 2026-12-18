@@ -3571,7 +3571,7 @@
             if (realMsgs.length) localStorage.setItem(VREAD_KEY, String(Math.max(...realMsgs.map(m => m.t))));
           } else if (typeof checkMessagesForGrant === "function") {
             checkMessagesForGrant(msgs);
-          }}
+          }
         } catch (_) {}
       }
       function renderThread(elId, msgs, me) {
