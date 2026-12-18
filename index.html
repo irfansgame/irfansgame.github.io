@@ -17774,5 +17774,600 @@ function startHubStream() {
   }
 })();
 </script>
+    <!-- === 🎬 GAME-LAUNCH ANIMATIONS (STANDAARD + 20 ANIMATIES, BEHEER -> STIJL) === -->
+<script>
+(function(){
+  try {
+    const ANIM_KEY = "irfanhub_launch_anim_v1";
+
+    const LAUNCH_ANIMS = [
+      { id: "standard",   name: "⚡ Standaard (Normaal)", desc: "Direct openen zonder extra animatie" },
+      { id: "portal",     name: "🌀 Quantum Portal",      desc: "Draaiende neon vortex trekt je de game in" },
+      { id: "zoom_fly",   name: "🚀 Rocket Card Zoom",    desc: "De aangeklikte kaart vliegt naar fullscreen" },
+      { id: "warp",       name: "🌌 Hyperspace Warp",     desc: "Lichtsnelheid-sterren schieten voorbij" },
+      { id: "shatter",    name: "💎 Crystal Shatter",     desc: "Scherm breekt in gloeiende scherven uiteen" },
+      { id: "arcade_crt", name: "📺 Arcade CRT TV",       desc: "Retro monitor lichtstraal klapt open" },
+      { id: "glitch",     name: "⚡ Cyber Glitch",        desc: "RGB hacker-glitch balken flitsen open" },
+      { id: "shockwave",  name: "💥 Shockwave Pulse",     desc: "Enorme schokgolf vanaf jouw muisklik" },
+      { id: "curtain",    name: "🎭 Cinema Gordijnen",    desc: "Luxe neon-deuren schuiven stijlvol open" },
+      { id: "iris",       name: "🎯 Sniper Iris Wipe",    desc: "Ronde spotlight opent vanaf de kaart" },
+      { id: "flip3d",     name: "🃏 3D Card Flip",        desc: "Kaart draait in 3D om en start de game" },
+      { id: "firestorm",  name: "🔥 Inferno Vuurbal",     desc: "Vlammen & vonken vegen over het scherm" },
+      { id: "lightning",  name: "🌩️ Blikseminslag",       desc: "Neon-bliksem slaat in op de game-tegel" },
+      { id: "matrix",     name: "💚 Matrix Code Rain",    desc: "Groene digitale code regent razendsnel" },
+      { id: "confetti",   name: "🎉 Party Confetti",      desc: "Kleurrijke confetti-knal vanuit de game" },
+      { id: "blackhole",  name: "🕳️ Black Hole",          desc: "Spiraal zuigt het scherm een zwart gat in" },
+      { id: "blinds",     name: "🪟 Neon Jaloezieën",     desc: "8 gloeiende stroken klappen snel open" },
+      { id: "diamond",    name: "💠 Diamond Iris",        desc: "Draaiende diamant opent midden op scherm" },
+      { id: "ice",        name: "❄️ Frost Ice Shatter",   desc: "Ijskristallen & vorst knallen open" },
+      { id: "laser",      name: "🔴 Laser Grid Scan",     desc: "Dubbele neon lasers scannen het scherm" },
+      { id: "pixel",      name: "👾 8-Bit Arcade Wipe",   desc: "Retro pixel-blokjes laden het level" }
+    ];
+
+    let activeAnim = localStorage.getItem(ANIM_KEY) || "standard";
+    if (!LAUNCH_ANIMS.some(a => a.id === activeAnim)) activeAnim = "standard";
+
+    // Houd laatste aangeklikte game-kaart & muispositie bij
+    let lastClick = { x: window.innerWidth / 2, y: window.innerHeight / 2, rect: null, title: "", icon: "🎮", isImg: false };
+    document.addEventListener("pointerdown", function(e) {
+      const tile = e.target.closest(".tile:not(.tile-addwrap), #heroPlayBtn, #heroPreview, .gotd-hero");
+      lastClick.x = e.clientX || window.innerWidth / 2;
+      lastClick.y = e.clientY || window.innerHeight / 2;
+      if (tile) {
+        lastClick.rect = tile.getBoundingClientRect();
+      } else {
+        lastClick.rect = null;
+      }
+    }, true);
+
+    // ---- CSS ----
+    const st = document.createElement("style");
+    st.textContent = `
+      .la-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+      @media (max-width: 680px) { .la-grid { grid-template-columns: repeat(2, 1fr); } }
+      @media (max-width: 440px) { .la-grid { grid-template-columns: 1fr; } }
+      .la-card {
+        padding: 10px 11px; border-radius: 13px; border: 1.5px solid var(--border);
+        background: rgba(255,255,255,0.04); color: #fff; text-align: left; cursor: pointer;
+        transition: transform 0.14s, border-color 0.14s, background 0.14s;
+      }
+      .la-card:hover { transform: translateY(-2px); border-color: var(--acc); background: rgba(255,255,255,0.09); }
+      .la-card.active { border-color: #22c55e; background: rgba(34,197,94,0.14); box-shadow: 0 0 16px rgba(34,197,94,0.25); }
+      .la-card b { display: block; font-size: 0.84rem; margin-bottom: 2px; }
+      .la-card small { display: block; color: var(--muted); font-size: 0.72rem; line-height: 1.25; }
+
+      #igLaunchFx {
+        display: none; position: fixed; inset: 0; z-index: 275; overflow: hidden;
+        pointer-events: all; opacity: 1; transition: opacity 0.22s ease;
+      }
+      #igLaunchFx.open { display: block; }
+      #igLaunchFx.fade { opacity: 0; pointer-events: none; }
+      #igLaunchFx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+      .lafx-center-card {
+        position: fixed; left: 50%; top: 50%; width: 150px; height: 150px; border-radius: 28px;
+        transform: translate(-50%, -50%); background: #0f172a center / cover no-repeat;
+        border: 3px solid var(--acc); display: flex; align-items: center; justify-content: center;
+        font-size: 4rem; box-shadow: 0 0 50px var(--acc);
+      }
+      .lafx-title-tag {
+        position: fixed; left: 50%; bottom: 16vh; transform: translateX(-50%);
+        padding: 8px 20px; border-radius: 999px; background: rgba(5,8,20,0.9);
+        border: 1px solid rgba(255,255,255,0.25); color: #fff; font: 800 1rem 'Outfit', sans-serif;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.8); white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis;
+      }
+
+      /* 1. Portal */
+      .lafx-portal-ring {
+        position: fixed; left: 50%; top: 50%; width: 220px; height: 220px; border-radius: 50%;
+        transform: translate(-50%, -50%) scale(0.2);
+        background: conic-gradient(from 0deg, #38bdf8, #a855f7, #ec4899, #38bdf8);
+        box-shadow: 0 0 80px #a855f7;
+        animation: laPortalSpin 0.68s cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
+      }
+      @keyframes laPortalSpin {
+        0%   { transform: translate(-50%, -50%) scale(0.2) rotate(0deg); opacity: 0.9; }
+        70%  { transform: translate(-50%, -50%) scale(1.6) rotate(360deg); opacity: 1; }
+        100% { transform: translate(-50%, -50%) scale(8) rotate(540deg); opacity: 0.95; }
+      }
+
+      /* 2. Zoom Fly */
+      .lafx-zoom {
+        position: fixed; border-radius: 26px; background: #0f172a center / cover no-repeat;
+        border: 3px solid #fff; display: flex; align-items: center; justify-content: center; font-size: 3.4rem;
+        box-shadow: 0 0 60px var(--acc);
+        transition: all 0.56s cubic-bezier(0.16, 0.9, 0.25, 1);
+      }
+
+      /* 4. Crystal Shatter */
+      .lafx-shard {
+        position: fixed; inset: 0;
+        background: linear-gradient(135deg, rgba(56,189,248,0.85), rgba(168,85,247,0.85));
+        transition: transform 0.62s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.62s;
+      }
+
+      /* 5. Arcade CRT */
+      .lafx-crt-bg { position: fixed; inset: 0; background: #000; }
+      .lafx-crt-beam {
+        position: fixed; left: 0; right: 0; top: 50%; height: 4px; transform: translateY(-50%);
+        background: #fff; box-shadow: 0 0 36px 10px #38bdf8;
+        animation: laCrtOpen 0.66s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+      }
+      @keyframes laCrtOpen {
+        0%   { height: 4px; opacity: 1; }
+        35%  { height: 8px; background: #e0f2fe; }
+        100% { height: 105vh; background: #05060d; opacity: 1; }
+      }
+
+      /* 6. Cyber Glitch */
+      .lafx-glitch-bar {
+        position: fixed; left: 0; right: 0;
+        animation: laGlitchMove 0.14s steps(2, end) infinite;
+      }
+      @keyframes laGlitchMove {
+        0%   { transform: translateX(-28px) skewX(-12deg); }
+        100% { transform: translateX(28px) skewX(12deg); }
+      }
+
+      /* 7. Shockwave */
+      .lafx-ring {
+        position: fixed; border-radius: 50%; border: 6px solid #38bdf8;
+        transform: translate(-50%, -50%) scale(0.1);
+        box-shadow: 0 0 30px #38bdf8, inset 0 0 24px #a855f7;
+        animation: laShock 0.68s ease-out forwards;
+      }
+      @keyframes laShock {
+        to { transform: translate(-50%, -50%) scale(1); opacity: 0.95; }
+      }
+
+      /* 8. Cinema Curtain */
+      .lafx-door {
+        position: fixed; top: 0; bottom: 0; width: 52vw;
+        background: linear-gradient(135deg, #090c1b, #1e1b4b);
+        border: 3px solid var(--acc); box-shadow: 0 0 40px var(--acc);
+        transition: transform 0.34s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      /* 9. Iris Wipe */
+      .lafx-iris {
+        position: fixed; width: 60px; height: 60px; border-radius: 50%;
+        transform: translate(-50%, -50%) scale(1);
+        box-shadow: 0 0 0 200vmax rgba(4, 6, 14, 0.96), 0 0 30px 4px #38bdf8;
+        animation: laIris 0.66s cubic-bezier(0.25, 0.9, 0.3, 1) forwards;
+      }
+      @keyframes laIris {
+        0%   { transform: translate(-50%, -50%) scale(0.3); }
+        40%  { transform: translate(-50%, -50%) scale(2.4); }
+        100% { transform: translate(-50%, -50%) scale(55); }
+      }
+
+      /* 10. 3D Flip */
+      .lafx-flip {
+        animation: laFlip3d 0.68s cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
+      }
+      @keyframes laFlip3d {
+        0%   { transform: translate(-50%, -50%) perspective(700px) rotateY(0deg) scale(0.7); }
+        55%  { transform: translate(-50%, -50%) perspective(700px) rotateY(360deg) scale(1.8); }
+        100% { transform: translate(-50%, -50%) perspective(700px) rotateY(540deg) scale(11); opacity: 0.95; }
+      }
+
+      /* 15. Black Hole */
+      .lafx-hole {
+        position: fixed; left: 50%; top: 50%; width: 120px; height: 120px; border-radius: 50%;
+        transform: translate(-50%, -50%);
+        background: radial-gradient(circle, #000 45%, #7c3aed 72%, transparent 100%);
+        box-shadow: 0 0 80px 25px #7c3aed;
+        animation: laHole 0.7s cubic-bezier(0.3, 0.8, 0.2, 1) forwards;
+      }
+      @keyframes laHole {
+        0%   { transform: translate(-50%, -50%) scale(0.2) rotate(0deg); }
+        60%  { transform: translate(-50%, -50%) scale(3) rotate(360deg); }
+        100% { transform: translate(-50%, -50%) scale(20) rotate(720deg); }
+      }
+
+      /* 16. Neon Blinds */
+      .lafx-blind {
+        position: fixed; left: 0; right: 0;
+        background: linear-gradient(90deg, #070b18, #1f6fe5, #070b18);
+        border-bottom: 1px solid rgba(255,255,255,0.25);
+        transition: transform 0.34s ease-in-out;
+      }
+
+      /* 17. Diamond Iris */
+      .lafx-dia {
+        position: fixed; left: 50%; top: 50%; width: 80px; height: 80px;
+        background: linear-gradient(135deg, #38bdf8, #ec4899);
+        box-shadow: 0 0 50px #ec4899;
+        animation: laDia 0.66s cubic-bezier(0.25, 0.9, 0.3, 1) forwards;
+      }
+      @keyframes laDia {
+        0%   { transform: translate(-50%, -50%) rotate(45deg) scale(0.2); }
+        100% { transform: translate(-50%, -50%) rotate(225deg) scale(34); }
+      }
+
+      /* 19. Laser Grid */
+      .lafx-laser {
+        position: fixed; left: 0; right: 0; height: 5px;
+        background: #fff; box-shadow: 0 0 24px 6px #ef4444;
+      }
+    `;
+    document.head.appendChild(st);
+
+    const fxEl = document.createElement("div");
+    fxEl.id = "igLaunchFx";
+    document.body.appendChild(fxEl);
+
+    let animBusy = false;
+    let animRaf = null;
+    let animTimers = [];
+
+    function cleanupFx() {
+      cancelAnimationFrame(animRaf);
+      animTimers.forEach(t => clearTimeout(t));
+      animTimers = [];
+      fxEl.className = "";
+      fxEl.innerHTML = "";
+      fxEl.style.background = "";
+      animBusy = false;
+    }
+
+    function playLaunchAnimation(item, animId, isPreview) {
+      cleanupFx();
+      animBusy = true;
+      fxEl.classList.add("open");
+
+      const cx = isPreview ? window.innerWidth / 2 : (lastClick.x || window.innerWidth / 2);
+      const cy = isPreview ? window.innerHeight / 2 : (lastClick.y || window.innerHeight / 2);
+      const title = (item && item.title) || (LAUNCH_ANIMS.find(x => x.id === animId)?.name || "Game");
+      const ico = (item && item.icon) || "🎮";
+      const isImg = typeof ico === "string" && (ico.startsWith("http") || ico.startsWith("data:image/"));
+
+      const cardBadge = (extraCls) => {
+        const bg = isImg ? `background-image:url('${ico.replace(/'/g, "%27")}')` : "";
+        return `<div class="lafx-center-card ${extraCls || ""}" style="${bg}">${isImg ? "" : escapeHtml(ico)}</div>
+                <div class="lafx-title-tag">▶ ${escapeHtml(title)}</div>`;
+      };
+
+      let totalDur = 680;
+
+      if (animId === "portal") {
+        fxEl.style.background = "rgba(4,6,14,0.65)";
+        fxEl.innerHTML = `<div class="lafx-portal-ring"></div>` + cardBadge();
+      } else if (animId === "zoom_fly") {
+        fxEl.style.background = "rgba(4,6,14,0.5)";
+        const r = (!isPreview && lastClick.rect) ? lastClick.rect : { left: cx - 60, top: cy - 60, width: 120, height: 120 };
+        const div = document.createElement("div");
+        div.className = "lafx-zoom";
+        div.style.left = r.left + "px"; div.style.top = r.top + "px";
+        div.style.width = r.width + "px"; div.style.height = r.height + "px";
+        if (isImg) div.style.backgroundImage = `url('${ico.replace(/'/g, "%27")}')`;
+        else div.textContent = ico;
+        fxEl.appendChild(div);
+        requestAnimationFrame(() => {
+          div.style.left = "0px"; div.style.top = "0px";
+          div.style.width = "100vw"; div.style.height = "100vh";
+          div.style.borderRadius = "0px";
+        });
+      } else if (animId === "warp" || animId === "firestorm" || animId === "matrix" || animId === "confetti" || animId === "lightning" || animId === "ice") {
+        fxEl.style.background = animId === "ice" ? "rgba(6, 24, 46, 0.68)" : "rgba(4, 6, 14, 0.72)";
+        const c = document.createElement("canvas");
+        c.width = window.innerWidth; c.height = window.innerHeight;
+        fxEl.appendChild(c);
+        fxEl.insertAdjacentHTML("beforeend", `<div class="lafx-title-tag">▶ ${escapeHtml(title)}</div>`);
+        const ctx = c.getContext("2d"), w = c.width, h = c.height;
+
+        if (animId === "warp") {
+          const stars = Array.from({ length: 130 }, () => {
+            const a = Math.random() * Math.PI * 2, d = 10 + Math.random() * 140;
+            return { a, d, spd: 900 + Math.random() * 1400, col: Math.random() > 0.4 ? "#38bdf8" : "#fff" };
+          });
+          let last = performance.now();
+          (function loop(now) {
+            const dt = Math.min(0.05, (now - last) / 1000); last = now;
+            ctx.fillStyle = "rgba(4,6,14,0.32)"; ctx.fillRect(0, 0, w, h);
+            for (const s of stars) {
+              const x0 = w / 2 + Math.cos(s.a) * s.d, y0 = h / 2 + Math.sin(s.a) * s.d;
+              s.d += s.spd * dt;
+              const x1 = w / 2 + Math.cos(s.a) * s.d, y1 = h / 2 + Math.sin(s.a) * s.d;
+              ctx.strokeStyle = s.col; ctx.lineWidth = 2.2;
+              ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+            }
+            animRaf = requestAnimationFrame(loop);
+          })(last);
+        } else if (animId === "firestorm") {
+          const pts = Array.from({ length: 90 }, () => ({
+            x: Math.random() * w, y: h + Math.random() * 100,
+            vx: (Math.random() - 0.5) * 180, vy: -(550 + Math.random() * 750),
+            r: 8 + Math.random() * 20, col: ["#ef4444", "#f97316", "#facc15"][Math.floor(Math.random() * 3)]
+          }));
+          let last = performance.now();
+          (function loop(now) {
+            const dt = Math.min(0.05, (now - last) / 1000); last = now;
+            ctx.clearRect(0, 0, w, h);
+            for (const p of pts) {
+              p.x += p.vx * dt; p.y += p.vy * dt;
+              ctx.globalAlpha = 0.82; ctx.fillStyle = p.col;
+              ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+            animRaf = requestAnimationFrame(loop);
+          })(last);
+        } else if (animId === "matrix") {
+          const cols = Math.ceil(w / 18), drops = Array(cols).fill(0).map(() => Math.random() * -10);
+          const chars = "01IRFANGAMESXYZ";
+          (function loop() {
+            ctx.fillStyle = "rgba(0, 12, 4, 0.25)"; ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = "#22c55e"; ctx.font = "bold 16px monospace";
+            for (let i = 0; i < drops.length; i++) {
+              const ch = chars[Math.floor(Math.random() * chars.length)];
+              ctx.fillText(ch, i * 18, drops[i] * 18);
+              drops[i] += 1.6;
+            }
+            animRaf = requestAnimationFrame(loop);
+          })();
+        } else if (animId === "confetti") {
+          const cols = ["#f43f5e", "#fbbf24", "#22c55e", "#38bdf8", "#a855f7", "#fff"];
+          const pts = Array.from({ length: 110 }, () => {
+            const a = Math.random() * Math.PI * 2, sp = 220 + Math.random() * 820;
+            return { x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, sz: 6 + Math.random() * 7, col: cols[Math.floor(Math.random() * cols.length)], r: Math.random() * 6 };
+          });
+          let last = performance.now();
+          (function loop(now) {
+            const dt = Math.min(0.05, (now - last) / 1000); last = now;
+            ctx.clearRect(0, 0, w, h);
+            for (const p of pts) {
+              p.vy += 450 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += 0.14;
+              ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+              ctx.fillStyle = p.col; ctx.fillRect(-p.sz / 2, -p.sz / 2, p.sz, p.sz * 0.6); ctx.restore();
+            }
+            animRaf = requestAnimationFrame(loop);
+          })(last);
+        } else if (animId === "lightning") {
+          const drawBolt = () => {
+            ctx.fillStyle = "rgba(255,255,255,0.22)"; ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = "#fff"; ctx.lineWidth = 5; ctx.shadowColor = "#38bdf8"; ctx.shadowBlur = 24;
+            ctx.beginPath(); ctx.moveTo(cx + (Math.random() - 0.5) * 180, 0);
+            let px = cx, py = 0;
+            for (let i = 1; i <= 7; i++) {
+              py = (cy / 7) * i;
+              px = cx + (i === 7 ? 0 : (Math.random() - 0.5) * 140);
+              ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          };
+          drawBolt();
+          animTimers.push(setTimeout(() => { ctx.clearRect(0, 0, w, h); drawBolt(); }, 220));
+        } else if (animId === "ice") {
+          const pts = Array.from({ length: 75 }, () => {
+            const a = Math.random() * Math.PI * 2, sp = 200 + Math.random() * 650;
+            return { x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, sz: 12 + Math.random() * 14 };
+          });
+          let last = performance.now();
+          (function loop(now) {
+            const dt = Math.min(0.05, (now - last) / 1000); last = now;
+            ctx.clearRect(0, 0, w, h);
+            for (const p of pts) {
+              p.x += p.vx * dt; p.y += p.vy * dt;
+              ctx.font = `${Math.round(p.sz)}px system-ui`;
+              ctx.fillText("❄️", p.x, p.y);
+            }
+            animRaf = requestAnimationFrame(loop);
+          })(last);
+        }
+      } else if (animId === "shatter") {
+        const clips = [
+          "polygon(0 0, 50% 0, 50% 50%)", "polygon(50% 0, 100% 0, 50% 50%)",
+          "polygon(100% 0, 100% 50%, 50% 50%)", "polygon(100% 50%, 100% 100%, 50% 50%)",
+          "polygon(100% 100%, 50% 100%, 50% 50%)", "polygon(50% 100%, 0 100%, 50% 50%)",
+          "polygon(0 100%, 0 50%, 50% 50%)", "polygon(0 50%, 0 0, 50% 50%)"
+        ];
+        const vecs = [[-120,-180],[120,-180],[220,-90],[220,90],[120,180],[-120,180],[-220,90],[-220,-90]];
+        fxEl.innerHTML = clips.map((cl, i) => `<div class="lafx-shard" style="clip-path:${cl};"></div>`).join("");
+        requestAnimationFrame(() => {
+          fxEl.querySelectorAll(".lafx-shard").forEach((el, i) => {
+            el.style.transform = `translate(${vecs[i][0]}px, ${vecs[i][1]}px) rotate(${(i % 2 ? 1 : -1) * 28}deg) scale(0.85)`;
+            el.style.opacity = "0";
+          });
+        });
+      } else if (animId === "arcade_crt") {
+        fxEl.innerHTML = `<div class="lafx-crt-bg"></div><div class="lafx-crt-beam"></div>`;
+      } else if (animId === "glitch") {
+        fxEl.style.background = "rgba(4,6,14,0.75)";
+        const cols = ["#22d3ee", "#ec4899", "#a855f7", "#38bdf8", "#4ade80", "#f43f5e"];
+        fxEl.innerHTML = Array.from({ length: 10 }, (_, i) =>
+          `<div class="lafx-glitch-bar" style="top:${i * 10}vh;height:10vh;background:${cols[i % cols.length]};opacity:0.45;animation-delay:${i * 25}ms;"></div>`
+        ).join("") + cardBadge();
+      } else if (animId === "shockwave") {
+        fxEl.style.background = "rgba(4,6,14,0.45)";
+        const maxD = Math.hypot(window.innerWidth, window.innerHeight) * 2.1;
+        fxEl.innerHTML = [0, 110, 220].map((d, i) =>
+          `<div class="lafx-ring" style="left:${cx}px;top:${cy}px;width:${maxD}px;height:${maxD}px;border-color:${i === 1 ? "#ec4899" : "#38bdf8"};animation-delay:${d}ms;"></div>`
+        ).join("") + `<div class="lafx-title-tag">▶ ${escapeHtml(title)}</div>`;
+      } else if (animId === "curtain") {
+        fxEl.innerHTML = `
+          <div class="lafx-door" id="laDoorL" style="left:0;transform:translateX(-100%);"></div>
+          <div class="lafx-door" id="laDoorR" style="right:0;transform:translateX(100%);"></div>
+          <div class="lafx-title-tag">▶ ${escapeHtml(title)}</div>`;
+        requestAnimationFrame(() => {
+          document.getElementById("laDoorL").style.transform = "translateX(0)";
+          document.getElementById("laDoorR").style.transform = "translateX(0)";
+        });
+        animTimers.push(setTimeout(() => {
+          const l = document.getElementById("laDoorL"), r = document.getElementById("laDoorR");
+          if (l) l.style.transform = "translateX(-105%)";
+          if (r) r.style.transform = "translateX(105%)";
+        }, 380));
+        totalDur = 760;
+      } else if (animId === "iris") {
+        fxEl.innerHTML = `<div class="lafx-iris" style="left:${cx}px;top:${cy}px;"></div>`;
+      } else if (animId === "flip3d") {
+        fxEl.style.background = "rgba(4,6,14,0.65)";
+        fxEl.innerHTML = cardBadge("lafx-flip");
+      } else if (animId === "blackhole") {
+        fxEl.style.background = "rgba(4,6,14,0.55)";
+        fxEl.innerHTML = `<div class="lafx-hole"></div>` + cardBadge();
+      } else if (animId === "blinds") {
+        const count = 8;
+        fxEl.innerHTML = Array.from({ length: count }, (_, i) =>
+          `<div class="lafx-blind" style="top:${(i * 100) / count}vh;height:${100 / count + 0.5}vh;transform:scaleY(0);"></div>`
+        ).join("");
+        requestAnimationFrame(() => {
+          fxEl.querySelectorAll(".lafx-blind").forEach((el, i) => {
+            el.style.transitionDelay = (i * 22) + "ms";
+            el.style.transform = "scaleY(1)";
+          });
+        });
+        animTimers.push(setTimeout(() => {
+          fxEl.querySelectorAll(".lafx-blind").forEach(el => { el.style.transform = "scaleY(0)"; });
+        }, 390));
+        totalDur = 760;
+      } else if (animId === "diamond") {
+        fxEl.style.background = "rgba(4,6,14,0.5)";
+        fxEl.innerHTML = `<div class="lafx-dia"></div>` + `<div class="lafx-title-tag">▶ ${escapeHtml(title)}</div>`;
+      } else if (animId === "laser") {
+        fxEl.style.background = "rgba(4,6,14,0.68)";
+        fxEl.innerHTML = `
+          <div class="lafx-laser" id="laLas1" style="top:0;transition:top 0.58s ease-in-out;"></div>
+          <div class="lafx-laser" id="laLas2" style="bottom:0;background:#38bdf8;box-shadow:0 0 24px 6px #38bdf8;transition:bottom 0.58s ease-in-out;"></div>
+          <div class="lafx-title-tag">▶ ${escapeHtml(title)}</div>`;
+        requestAnimationFrame(() => {
+          document.getElementById("laLas1").style.top = "100vh";
+          document.getElementById("laLas2").style.bottom = "100vh";
+        });
+      } else if (animId === "pixel") {
+        const cols = 6, rows = 4, blocks = [];
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+          blocks.push(`<div style="position:fixed;left:${(c * 100) / cols}vw;top:${(r * 100) / rows}vh;width:${100 / cols + 0.6}vw;height:${100 / rows + 0.6}vh;background:#0a0f24;border:1px solid rgba(56,189,248,0.22);transform:scale(0);transition:transform 0.22s;" data-px="${(r + c) * 26}"></div>`);
+        }
+        fxEl.innerHTML = blocks.join("");
+        requestAnimationFrame(() => {
+          fxEl.querySelectorAll("[data-px]").forEach(el => {
+            setTimeout(() => { el.style.transform = "scale(1)"; }, Number(el.dataset.px));
+          });
+        });
+      }
+
+      return new Promise(resolve => {
+        const midAt = Math.round(totalDur * 0.68);
+        animTimers.push(setTimeout(() => {
+          resolve();
+          fxEl.classList.add("fade");
+        }, midAt));
+        animTimers.push(setTimeout(cleanupFx, totalDur + 260));
+        // Hard failsafe
+        animTimers.push(setTimeout(cleanupFx, 1500));
+      });
+    }
+
+    // ---- Wrap launchItem ----
+    const _origLaunchAnim = window.launchItem;
+    if (typeof _origLaunchAnim === "function") {
+      window.launchItem = function(item) {
+        if (!item) return;
+        const noMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const noEmbed = typeof isNoEmbedItem === "function" && isNoEmbedItem(item);
+
+        if (activeAnim === "standard" || noMotion || noEmbed || animBusy) {
+          return _origLaunchAnim.apply(this, arguments);
+        }
+
+        const args = arguments;
+        playLaunchAnimation(item, activeAnim, false).then(() => {
+          _origLaunchAnim.apply(this, args);
+        });
+      };
+    }
+
+    // ---- Beheer -> Stijl: 🎬 Game-Start Animatie Kiezer ----
+    function injectAnimPickerInStijl() {
+      const sec = document.getElementById("sec-stijl");
+      if (!sec) return;
+      let card = document.getElementById("igLaunchAnimCard");
+      if (!card) {
+        card = document.createElement("div");
+        card.id = "igLaunchAnimCard";
+        card.className = "box-card";
+        sec.appendChild(card);
+      }
+
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <h4 style="margin:0;">🎬 Game-Start Animatie (Standaard + 20 Animaties)</h4>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn sm" id="laTestBtn">👁️ Test Nu</button>
+            <button type="button" class="btn danger sm" id="laStdBtn">⚡ Standaard</button>
+          </div>
+        </div>
+        <p class="admin-note">Kies wat er gebeurt als iemand op een game klikt! Klik op een kaart om hem op te slaan voor <b>alle bezoekers</b> + meteen te testen.</p>
+        <div class="la-grid" id="laGrid">
+          ${LAUNCH_ANIMS.map(a => `
+            <button type="button" class="la-card ${activeAnim === a.id ? "active" : ""}" data-laid="${a.id}">
+              <b>${a.name}</b>
+              <small>${a.desc}</small>
+            </button>`).join("")}
+        </div>`;
+
+      document.getElementById("laTestBtn").onclick = () => {
+        if (activeAnim === "standard") return typeof showToast === "function" && showToast("⚡ Standaard gekozen (opent direct zonder animatie).");
+        playLaunchAnimation(null, activeAnim, true);
+      };
+      document.getElementById("laStdBtn").onclick = () => pickAnim("standard", false);
+
+      card.querySelectorAll("[data-laid]").forEach(btn => {
+        btn.onclick = () => pickAnim(btn.dataset.laid, true);
+      });
+    }
+
+    async function pickAnim(id, runPreview) {
+      if (typeof isAdmin === "undefined" || !isAdmin) return;
+      if (typeof window.hasPerm === "function" && !window.hasPerm("design")) {
+        return alert("❌ Je hebt geen rechten om stijl-instellingen te wijzigen.");
+      }
+      activeAnim = LAUNCH_ANIMS.some(a => a.id === id) ? id : "standard";
+      localStorage.setItem(ANIM_KEY, activeAnim);
+      injectAnimPickerInStijl();
+      const meta = LAUNCH_ANIMS.find(a => a.id === activeAnim);
+      if (runPreview && activeAnim !== "standard") playLaunchAnimation(null, activeAnim, true);
+      if (typeof logAction === "function") logAction(`Game-start animatie gekozen: ${meta ? meta.name : activeAnim}`);
+      if (typeof CLOUD_ON !== "undefined" && CLOUD_ON && typeof pushCloudNow === "function") await pushCloudNow();
+      if (typeof showToast === "function") showToast(`🎬 Animatie "${meta ? meta.name : activeAnim}" actief voor iedereen!`);
+    }
+
+    const _origOpenPanelAnim = window.openPanel;
+    if (typeof _origOpenPanelAnim === "function") {
+      window.openPanel = function(section) {
+        const res = _origOpenPanelAnim.apply(this, arguments);
+        if (section === "stijl") injectAnimPickerInStijl();
+        return res;
+      };
+    }
+
+    const _origBuildAnim = window.buildPublicState;
+    window.buildPublicState = function() {
+      const stObj = _origBuildAnim ? _origBuildAnim.apply(this, arguments) : {};
+      if (activeAnim && activeAnim !== "standard") stObj.launchAnim = activeAnim;
+      return stObj;
+    };
+
+    const _origApplyAnim = window.applyCloudState;
+    window.applyCloudState = function(d) {
+      if (_origApplyAnim) _origApplyAnim.apply(this, arguments);
+      if (!d) return;
+      if (typeof d.launchAnim === "string" && LAUNCH_ANIMS.some(a => a.id === d.launchAnim)) {
+        activeAnim = d.launchAnim;
+        localStorage.setItem(ANIM_KEY, activeAnim);
+      } else if (d.updated && !d.launchAnim) {
+        activeAnim = "standard";
+        localStorage.setItem(ANIM_KEY, "standard");
+      }
+      if (document.getElementById("sec-stijl")?.style.display === "block") injectAnimPickerInStijl();
+    };
+
+    injectAnimPickerInStijl();
+  } catch (err) {
+    console.error("Game Launch Animations fout:", err);
+  }
+})();
+</script>
   </body>
   </html>
