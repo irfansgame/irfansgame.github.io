@@ -18267,7 +18267,7 @@ function startHubStream() {
         const noMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const noEmbed = typeof isNoEmbedItem === "function" && isNoEmbedItem(item);
 
-        if (activeAnim === "standard" || noMotion || noEmbed || animBusy) {
+        if (activeAnim === "standard" || noEmbed || animBusy) {
           return _origLaunchAnim.apply(this, arguments);
         }
 
