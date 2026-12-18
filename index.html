@@ -17774,53 +17774,73 @@ function startHubStream() {
   }
 })();
 </script>
-    <!-- === 🎬 GAME-LAUNCH ANIMATIONS (STANDAARD + 20 ANIMATIES, BEHEER -> STIJL) === -->
+    <!-- === 🎬 GAME-LAUNCH ANIMATIONS (STANDAARD + 45 ANIMATIES, BEHEER -> STIJL) === -->
 <script>
 (function(){
   try {
     const ANIM_KEY = "irfanhub_launch_anim_v1";
 
     const LAUNCH_ANIMS = [
-      { id: "standard",   name: "⚡ Standaard (Normaal)", desc: "Direct openen zonder extra animatie" },
-      { id: "portal",     name: "🌀 Quantum Portal",      desc: "Draaiende neon vortex trekt je de game in" },
-      { id: "zoom_fly",   name: "🚀 Rocket Card Zoom",    desc: "De aangeklikte kaart vliegt naar fullscreen" },
-      { id: "warp",       name: "🌌 Hyperspace Warp",     desc: "Lichtsnelheid-sterren schieten voorbij" },
-      { id: "shatter",    name: "💎 Crystal Shatter",     desc: "Scherm breekt in gloeiende scherven uiteen" },
-      { id: "arcade_crt", name: "📺 Arcade CRT TV",       desc: "Retro monitor lichtstraal klapt open" },
-      { id: "glitch",     name: "⚡ Cyber Glitch",        desc: "RGB hacker-glitch balken flitsen open" },
-      { id: "shockwave",  name: "💥 Shockwave Pulse",     desc: "Enorme schokgolf vanaf jouw muisklik" },
-      { id: "curtain",    name: "🎭 Cinema Gordijnen",    desc: "Luxe neon-deuren schuiven stijlvol open" },
-      { id: "iris",       name: "🎯 Sniper Iris Wipe",    desc: "Ronde spotlight opent vanaf de kaart" },
-      { id: "flip3d",     name: "🃏 3D Card Flip",        desc: "Kaart draait in 3D om en start de game" },
-      { id: "firestorm",  name: "🔥 Inferno Vuurbal",     desc: "Vlammen & vonken vegen over het scherm" },
-      { id: "lightning",  name: "🌩️ Blikseminslag",       desc: "Neon-bliksem slaat in op de game-tegel" },
-      { id: "matrix",     name: "💚 Matrix Code Rain",    desc: "Groene digitale code regent razendsnel" },
-      { id: "confetti",   name: "🎉 Party Confetti",      desc: "Kleurrijke confetti-knal vanuit de game" },
-      { id: "blackhole",  name: "🕳️ Black Hole",          desc: "Spiraal zuigt het scherm een zwart gat in" },
-      { id: "blinds",     name: "🪟 Neon Jaloezieën",     desc: "8 gloeiende stroken klappen snel open" },
-      { id: "diamond",    name: "💠 Diamond Iris",        desc: "Draaiende diamant opent midden op scherm" },
-      { id: "ice",        name: "❄️ Frost Ice Shatter",   desc: "Ijskristallen & vorst knallen open" },
-      { id: "laser",      name: "🔴 Laser Grid Scan",     desc: "Dubbele neon lasers scannen het scherm" },
-      { id: "pixel",      name: "👾 8-Bit Arcade Wipe",   desc: "Retro pixel-blokjes laden het level" }
+      { id: "standard",        name: "⚡ Standaard (Normaal)",  desc: "Direct openen zonder extra animatie" },
+      { id: "portal",          name: "🌀 Quantum Portal",       desc: "Draaiende neon vortex trekt je de game in" },
+      { id: "zoom_fly",        name: "🚀 Rocket Card Zoom",     desc: "De aangeklikte kaart vliegt naar fullscreen" },
+      { id: "warp",            name: "🌌 Hyperspace Warp",      desc: "Lichtsnelheid-sterren schieten voorbij" },
+      { id: "shatter",         name: "💎 Crystal Shatter",      desc: "Scherm breekt in gloeiende scherven uiteen" },
+      { id: "arcade_crt",      name: "📺 Arcade CRT TV",        desc: "Retro monitor lichtstraal klapt open" },
+      { id: "glitch",          name: "⚡ Cyber Glitch",         desc: "RGB hacker-glitch balken flitsen open" },
+      { id: "shockwave",       name: "💥 Shockwave Pulse",      desc: "Enorme schokgolf vanaf jouw muisklik" },
+      { id: "curtain",         name: "🎭 Cinema Gordijnen",     desc: "Luxe neon-deuren schuiven stijlvol open" },
+      { id: "iris",            name: "🎯 Sniper Iris Wipe",     desc: "Ronde spotlight opent vanaf de kaart" },
+      { id: "flip3d",          name: "🃏 3D Card Flip",         desc: "Kaart draait in 3D om en start de game" },
+      { id: "firestorm",       name: "🔥 Inferno Vuurbal",      desc: "Vlammen & vonken vegen over het scherm" },
+      { id: "lightning",       name: "🌩️ Blikseminslag",        desc: "Neon-bliksem slaat in op de game-tegel" },
+      { id: "matrix",          name: "💚 Matrix Code Rain",     desc: "Groene digitale code regent razendsnel" },
+      { id: "confetti",        name: "🎉 Party Confetti",       desc: "Kleurrijke confetti-knal vanuit de game" },
+      { id: "blackhole",       name: "🕳️ Black Hole",           desc: "Spiraal zuigt het scherm een zwart gat in" },
+      { id: "blinds",          name: "🪟 Neon Jaloezieën",      desc: "8 gloeiende stroken klappen snel open" },
+      { id: "diamond",         name: "💠 Diamond Iris",         desc: "Draaiende diamant opent midden op scherm" },
+      { id: "ice",             name: "❄️ Frost Ice Shatter",    desc: "Ijskristallen & vorst knallen open" },
+      { id: "laser",           name: "🔴 Laser Grid Scan",      desc: "Dubbele neon lasers scannen het scherm" },
+      { id: "pixel",           name: "👾 8-Bit Arcade Wipe",    desc: "Retro pixel-blokjes laden het level" },
+      // +25 NIEUWE ANIMATIES
+      { id: "meteor",          name: "☄️ Meteor Shower",        desc: "Vurige meteoren vliegen schuin voorbij" },
+      { id: "supernova",       name: "🌟 Supernova Blast",      desc: "Ster ontploft in gouden lichtstralen" },
+      { id: "sonar",           name: "📡 Radar Sonar",          desc: "Groene militaire radar scant het scherm" },
+      { id: "cyber_hex",       name: "⬡ Cyber Hex Grid",       desc: "Neon zeshoeken lichten op in golven" },
+      { id: "tornado",         name: "🌪️ Tornado Vortex",       desc: "Draaiende cycloon van lichtdeeltjes" },
+      { id: "earthquake",      name: "🌋 Magma Crack",          desc: "Gloeiende lava-scheuren breken open" },
+      { id: "neon_rain",       name: "🌧️ Neon Cyber Rain",      desc: "Roze & cyaan neonregen valt razendsnel" },
+      { id: "aurora",          name: "🌌 Aurora Borealis",      desc: "Noorderlicht golft over je hele scherm" },
+      { id: "starburst",       name: "✨ Starburst Rays",       desc: "24 gouden lichtstralen schieten uit je klik" },
+      { id: "spiral",          name: "🍥 Hypno Spiral",         desc: "Draaiende neon spiraal trekt je naar binnen" },
+      { id: "cube3d",          name: "🧊 3D Cube Spin",         desc: "Kaart draait als 3D kubus naar fullscreen" },
+      { id: "bubbles",         name: "🫧 Neon Bubbles",         desc: "Kleurrijke lichtbellen stijgen snel op" },
+      { id: "blood_moon",      name: "🩸 Blood Moon Eclipse",   desc: "Rode maansverduistering gloeit op" },
+      { id: "synth_grid",      name: "🌆 Synthwave 3D Grid",    desc: "80s neon horizon & 3D laser-vloer" },
+      { id: "snow_blast",      name: "🌨️ Blizzard Rush",        desc: "Snelle Arctische sneeuwstorm waait voorbij" },
+      { id: "confetti_cannon", name: "🎆 Dual Fireworks",       desc: "Dubbele vuurpijlen ontploffen in kleur" },
+      { id: "sniper_scope",    name: "🔭 Sniper Lock-On",       desc: "Rood vizier lockt in op de game-tegel" },
+      { id: "dna_helix",       name: "🧬 Cyber DNA Helix",      desc: "Neon DNA-strengen draaien door het midden" },
+      { id: "time_warp",       name: "⏳ Clockwork Time Warp",  desc: "Gouden klok draait razendsnel door de tijd" },
+      { id: "rainbow_wipe",    name: "🌈 Rainbow Wave",         desc: "7 felle regenboog-stroken vegen open" },
+      { id: "coin_shower",     name: "🪙 Golden Coin Rain",     desc: "Gouden Hub Coins regenen over je scherm" },
+      { id: "ghost_swarm",     name: "👻 Ghost Swarm",          desc: "Spookjes vliegen in golven langs je beeld" },
+      { id: "rocket_trail",    name: "🛸 UFO Abduction",        desc: "UFO straalt de game met groen licht omhoog" },
+      { id: "checker_wipe",    name: "🏁 Racing Flag Wipe",     desc: "Formule-1 finishvlag klapt in blokjes open" },
+      { id: "atomic_flash",    name: "☢️ Plasma Core Surge",    desc: "Reactor-ringen laden op en flitsen open" }
     ];
 
     let activeAnim = localStorage.getItem(ANIM_KEY) || "standard";
     if (!LAUNCH_ANIMS.some(a => a.id === activeAnim)) activeAnim = "standard";
 
-    // Houd laatste aangeklikte game-kaart & muispositie bij
-    let lastClick = { x: window.innerWidth / 2, y: window.innerHeight / 2, rect: null, title: "", icon: "🎮", isImg: false };
+    let lastClick = { x: window.innerWidth / 2, y: window.innerHeight / 2, rect: null };
     document.addEventListener("pointerdown", function(e) {
       const tile = e.target.closest(".tile:not(.tile-addwrap), #heroPlayBtn, #heroPreview, .gotd-hero");
       lastClick.x = e.clientX || window.innerWidth / 2;
       lastClick.y = e.clientY || window.innerHeight / 2;
-      if (tile) {
-        lastClick.rect = tile.getBoundingClientRect();
-      } else {
-        lastClick.rect = null;
-      }
+      lastClick.rect = tile ? tile.getBoundingClientRect() : null;
     }, true);
 
-    // ---- CSS ----
     const st = document.createElement("style");
     st.textContent = `
       .la-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
@@ -17857,7 +17877,6 @@ function startHubStream() {
         box-shadow: 0 10px 30px rgba(0,0,0,0.8); white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis;
       }
 
-      /* 1. Portal */
       .lafx-portal-ring {
         position: fixed; left: 50%; top: 50%; width: 220px; height: 220px; border-radius: 50%;
         transform: translate(-50%, -50%) scale(0.2);
@@ -17870,23 +17889,17 @@ function startHubStream() {
         70%  { transform: translate(-50%, -50%) scale(1.6) rotate(360deg); opacity: 1; }
         100% { transform: translate(-50%, -50%) scale(8) rotate(540deg); opacity: 0.95; }
       }
-
-      /* 2. Zoom Fly */
       .lafx-zoom {
         position: fixed; border-radius: 26px; background: #0f172a center / cover no-repeat;
         border: 3px solid #fff; display: flex; align-items: center; justify-content: center; font-size: 3.4rem;
         box-shadow: 0 0 60px var(--acc);
         transition: all 0.56s cubic-bezier(0.16, 0.9, 0.25, 1);
       }
-
-      /* 4. Crystal Shatter */
       .lafx-shard {
         position: fixed; inset: 0;
         background: linear-gradient(135deg, rgba(56,189,248,0.85), rgba(168,85,247,0.85));
         transition: transform 0.62s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.62s;
       }
-
-      /* 5. Arcade CRT */
       .lafx-crt-bg { position: fixed; inset: 0; background: #000; }
       .lafx-crt-beam {
         position: fixed; left: 0; right: 0; top: 50%; height: 4px; transform: translateY(-50%);
@@ -17898,37 +17911,21 @@ function startHubStream() {
         35%  { height: 8px; background: #e0f2fe; }
         100% { height: 105vh; background: #05060d; opacity: 1; }
       }
-
-      /* 6. Cyber Glitch */
-      .lafx-glitch-bar {
-        position: fixed; left: 0; right: 0;
-        animation: laGlitchMove 0.14s steps(2, end) infinite;
-      }
-      @keyframes laGlitchMove {
-        0%   { transform: translateX(-28px) skewX(-12deg); }
-        100% { transform: translateX(28px) skewX(12deg); }
-      }
-
-      /* 7. Shockwave */
+      .lafx-glitch-bar { position: fixed; left: 0; right: 0; animation: laGlitchMove 0.14s steps(2, end) infinite; }
+      @keyframes laGlitchMove { 0% { transform: translateX(-28px) skewX(-12deg); } 100% { transform: translateX(28px) skewX(12deg); } }
       .lafx-ring {
         position: fixed; border-radius: 50%; border: 6px solid #38bdf8;
         transform: translate(-50%, -50%) scale(0.1);
         box-shadow: 0 0 30px #38bdf8, inset 0 0 24px #a855f7;
         animation: laShock 0.68s ease-out forwards;
       }
-      @keyframes laShock {
-        to { transform: translate(-50%, -50%) scale(1); opacity: 0.95; }
-      }
-
-      /* 8. Cinema Curtain */
+      @keyframes laShock { to { transform: translate(-50%, -50%) scale(1); opacity: 0.95; } }
       .lafx-door {
         position: fixed; top: 0; bottom: 0; width: 52vw;
         background: linear-gradient(135deg, #090c1b, #1e1b4b);
         border: 3px solid var(--acc); box-shadow: 0 0 40px var(--acc);
         transition: transform 0.34s cubic-bezier(0.4, 0, 0.2, 1);
       }
-
-      /* 9. Iris Wipe */
       .lafx-iris {
         position: fixed; width: 60px; height: 60px; border-radius: 50%;
         transform: translate(-50%, -50%) scale(1);
@@ -17940,18 +17937,18 @@ function startHubStream() {
         40%  { transform: translate(-50%, -50%) scale(2.4); }
         100% { transform: translate(-50%, -50%) scale(55); }
       }
-
-      /* 10. 3D Flip */
-      .lafx-flip {
-        animation: laFlip3d 0.68s cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
-      }
+      .lafx-flip { animation: laFlip3d 0.68s cubic-bezier(0.2, 0.85, 0.3, 1) forwards; }
       @keyframes laFlip3d {
         0%   { transform: translate(-50%, -50%) perspective(700px) rotateY(0deg) scale(0.7); }
         55%  { transform: translate(-50%, -50%) perspective(700px) rotateY(360deg) scale(1.8); }
         100% { transform: translate(-50%, -50%) perspective(700px) rotateY(540deg) scale(11); opacity: 0.95; }
       }
-
-      /* 15. Black Hole */
+      .lafx-cube { animation: laCube3d 0.68s cubic-bezier(0.2, 0.85, 0.3, 1) forwards; border-color: #22d3ee !important; }
+      @keyframes laCube3d {
+        0%   { transform: translate(-50%, -50%) perspective(600px) rotateX(0deg) rotateY(0deg) scale(0.5); border-radius: 8px; }
+        55%  { transform: translate(-50%, -50%) perspective(600px) rotateX(180deg) rotateY(180deg) scale(1.9); border-radius: 16px; }
+        100% { transform: translate(-50%, -50%) perspective(600px) rotateX(360deg) rotateY(360deg) scale(10); }
+      }
       .lafx-hole {
         position: fixed; left: 50%; top: 50%; width: 120px; height: 120px; border-radius: 50%;
         transform: translate(-50%, -50%);
@@ -17964,16 +17961,12 @@ function startHubStream() {
         60%  { transform: translate(-50%, -50%) scale(3) rotate(360deg); }
         100% { transform: translate(-50%, -50%) scale(20) rotate(720deg); }
       }
-
-      /* 16. Neon Blinds */
       .lafx-blind {
         position: fixed; left: 0; right: 0;
         background: linear-gradient(90deg, #070b18, #1f6fe5, #070b18);
         border-bottom: 1px solid rgba(255,255,255,0.25);
         transition: transform 0.34s ease-in-out;
       }
-
-      /* 17. Diamond Iris */
       .lafx-dia {
         position: fixed; left: 50%; top: 50%; width: 80px; height: 80px;
         background: linear-gradient(135deg, #38bdf8, #ec4899);
@@ -17984,11 +17977,40 @@ function startHubStream() {
         0%   { transform: translate(-50%, -50%) rotate(45deg) scale(0.2); }
         100% { transform: translate(-50%, -50%) rotate(225deg) scale(34); }
       }
-
-      /* 19. Laser Grid */
-      .lafx-laser {
-        position: fixed; left: 0; right: 0; height: 5px;
-        background: #fff; box-shadow: 0 0 24px 6px #ef4444;
+      .lafx-laser { position: fixed; left: 0; right: 0; height: 5px; background: #fff; box-shadow: 0 0 24px 6px #ef4444; }
+      .lafx-bmoon {
+        position: fixed; left: 50%; top: 50%; width: 190px; height: 190px; border-radius: 50%;
+        transform: translate(-50%, -50%);
+        background: radial-gradient(circle, #ef4444, #991b1b);
+        box-shadow: 0 0 90px 25px rgba(239,68,68,0.85);
+        overflow: hidden;
+      }
+      .lafx-bmoon-sh {
+        position: absolute; inset: 0; border-radius: 50%; background: #04050c;
+        transform: translateX(-105%); transition: transform 0.48s ease-in-out;
+      }
+      .lafx-ufo {
+        position: fixed; left: 50%; top: 10vh; transform: translateX(-50%); font-size: 4rem;
+        filter: drop-shadow(0 0 20px #22c55e); z-index: 2;
+      }
+      .lafx-beam {
+        position: fixed; left: 50%; top: 16vh; width: 240px; height: 78vh;
+        transform: translateX(-50%) scaleX(0.1);
+        background: linear-gradient(180deg, rgba(34,197,94,0.85), rgba(34,197,94,0.08));
+        clip-path: polygon(35% 0, 65% 0, 100% 100%, 0 100%);
+        transition: transform 0.42s ease-out;
+      }
+      .lafx-core {
+        position: fixed; left: 50%; top: 50%; width: 180px; height: 180px; border-radius: 50%;
+        transform: translate(-50%, -50%) scale(0.1);
+        background: radial-gradient(circle, #ffffff, #22c55e 45%, #38bdf8 75%, transparent 100%);
+        box-shadow: 0 0 90px 30px #22c55e;
+        animation: laCore 0.66s cubic-bezier(0.25, 0.9, 0.3, 1) forwards;
+      }
+      @keyframes laCore {
+        0%   { transform: translate(-50%, -50%) scale(0.15); opacity: 0.9; }
+        65%  { transform: translate(-50%, -50%) scale(2.2); opacity: 1; }
+        100% { transform: translate(-50%, -50%) scale(16); opacity: 0.95; }
       }
     `;
     document.head.appendChild(st);
@@ -18010,6 +18032,14 @@ function startHubStream() {
       fxEl.style.background = "";
       animBusy = false;
     }
+
+    const CANVAS_ANIMS = new Set([
+      "warp", "firestorm", "matrix", "confetti", "lightning", "ice",
+      "meteor", "supernova", "sonar", "cyber_hex", "tornado", "earthquake",
+      "neon_rain", "aurora", "starburst", "spiral", "bubbles", "synth_grid",
+      "snow_blast", "confetti_cannon", "sniper_scope", "dna_helix", "time_warp",
+      "coin_shower", "ghost_swarm"
+    ]);
 
     function playLaunchAnimation(item, animId, isPreview) {
       cleanupFx();
@@ -18048,20 +18078,18 @@ function startHubStream() {
           div.style.width = "100vw"; div.style.height = "100vh";
           div.style.borderRadius = "0px";
         });
-      } else if (animId === "warp" || animId === "firestorm" || animId === "matrix" || animId === "confetti" || animId === "lightning" || animId === "ice") {
+      } else if (CANVAS_ANIMS.has(animId)) {
         fxEl.style.background = animId === "ice" ? "rgba(6, 24, 46, 0.68)" : "rgba(4, 6, 14, 0.72)";
         const c = document.createElement("canvas");
         c.width = window.innerWidth; c.height = window.innerHeight;
         fxEl.appendChild(c);
         fxEl.insertAdjacentHTML("beforeend", `<div class="lafx-title-tag">▶ ${escapeHtml(title)}</div>`);
         const ctx = c.getContext("2d"), w = c.width, h = c.height;
+        const t0 = performance.now();
 
         if (animId === "warp") {
-          const stars = Array.from({ length: 130 }, () => {
-            const a = Math.random() * Math.PI * 2, d = 10 + Math.random() * 140;
-            return { a, d, spd: 900 + Math.random() * 1400, col: Math.random() > 0.4 ? "#38bdf8" : "#fff" };
-          });
-          let last = performance.now();
+          const stars = Array.from({ length: 130 }, () => ({ a: Math.random() * Math.PI * 2, d: 10 + Math.random() * 140, spd: 900 + Math.random() * 1400, col: Math.random() > 0.4 ? "#38bdf8" : "#fff" }));
+          let last = t0;
           (function loop(now) {
             const dt = Math.min(0.05, (now - last) / 1000); last = now;
             ctx.fillStyle = "rgba(4,6,14,0.32)"; ctx.fillRect(0, 0, w, h);
@@ -18069,57 +18097,34 @@ function startHubStream() {
               const x0 = w / 2 + Math.cos(s.a) * s.d, y0 = h / 2 + Math.sin(s.a) * s.d;
               s.d += s.spd * dt;
               const x1 = w / 2 + Math.cos(s.a) * s.d, y1 = h / 2 + Math.sin(s.a) * s.d;
-              ctx.strokeStyle = s.col; ctx.lineWidth = 2.2;
-              ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+              ctx.strokeStyle = s.col; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
             }
             animRaf = requestAnimationFrame(loop);
           })(last);
         } else if (animId === "firestorm") {
-          const pts = Array.from({ length: 90 }, () => ({
-            x: Math.random() * w, y: h + Math.random() * 100,
-            vx: (Math.random() - 0.5) * 180, vy: -(550 + Math.random() * 750),
-            r: 8 + Math.random() * 20, col: ["#ef4444", "#f97316", "#facc15"][Math.floor(Math.random() * 3)]
-          }));
-          let last = performance.now();
+          const pts = Array.from({ length: 90 }, () => ({ x: Math.random() * w, y: h + Math.random() * 100, vx: (Math.random() - 0.5) * 180, vy: -(550 + Math.random() * 750), r: 8 + Math.random() * 20, col: ["#ef4444", "#f97316", "#facc15"][Math.floor(Math.random() * 3)] }));
+          let last = t0;
           (function loop(now) {
             const dt = Math.min(0.05, (now - last) / 1000); last = now;
             ctx.clearRect(0, 0, w, h);
-            for (const p of pts) {
-              p.x += p.vx * dt; p.y += p.vy * dt;
-              ctx.globalAlpha = 0.82; ctx.fillStyle = p.col;
-              ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
-            }
-            ctx.globalAlpha = 1;
-            animRaf = requestAnimationFrame(loop);
+            for (const p of pts) { p.x += p.vx * dt; p.y += p.vy * dt; ctx.globalAlpha = 0.82; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
+            ctx.globalAlpha = 1; animRaf = requestAnimationFrame(loop);
           })(last);
         } else if (animId === "matrix") {
-          const cols = Math.ceil(w / 18), drops = Array(cols).fill(0).map(() => Math.random() * -10);
-          const chars = "01IRFANGAMESXYZ";
+          const cols = Math.ceil(w / 18), drops = Array(cols).fill(0).map(() => Math.random() * -10), chars = "01IRFANGAMESXYZ";
           (function loop() {
             ctx.fillStyle = "rgba(0, 12, 4, 0.25)"; ctx.fillRect(0, 0, w, h);
             ctx.fillStyle = "#22c55e"; ctx.font = "bold 16px monospace";
-            for (let i = 0; i < drops.length; i++) {
-              const ch = chars[Math.floor(Math.random() * chars.length)];
-              ctx.fillText(ch, i * 18, drops[i] * 18);
-              drops[i] += 1.6;
-            }
+            for (let i = 0; i < drops.length; i++) { ctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * 18, drops[i] * 18); drops[i] += 1.6; }
             animRaf = requestAnimationFrame(loop);
           })();
         } else if (animId === "confetti") {
           const cols = ["#f43f5e", "#fbbf24", "#22c55e", "#38bdf8", "#a855f7", "#fff"];
-          const pts = Array.from({ length: 110 }, () => {
-            const a = Math.random() * Math.PI * 2, sp = 220 + Math.random() * 820;
-            return { x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, sz: 6 + Math.random() * 7, col: cols[Math.floor(Math.random() * cols.length)], r: Math.random() * 6 };
-          });
-          let last = performance.now();
+          const pts = Array.from({ length: 110 }, () => { const a = Math.random() * Math.PI * 2, sp = 220 + Math.random() * 820; return { x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, sz: 6 + Math.random() * 7, col: cols[Math.floor(Math.random() * cols.length)], r: Math.random() * 6 }; });
+          let last = t0;
           (function loop(now) {
-            const dt = Math.min(0.05, (now - last) / 1000); last = now;
-            ctx.clearRect(0, 0, w, h);
-            for (const p of pts) {
-              p.vy += 450 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += 0.14;
-              ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
-              ctx.fillStyle = p.col; ctx.fillRect(-p.sz / 2, -p.sz / 2, p.sz, p.sz * 0.6); ctx.restore();
-            }
+            const dt = Math.min(0.05, (now - last) / 1000); last = now; ctx.clearRect(0, 0, w, h);
+            for (const p of pts) { p.vy += 450 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += 0.14; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.col; ctx.fillRect(-p.sz / 2, -p.sz / 2, p.sz, p.sz * 0.6); ctx.restore(); }
             animRaf = requestAnimationFrame(loop);
           })(last);
         } else if (animId === "lightning") {
@@ -18127,30 +18132,250 @@ function startHubStream() {
             ctx.fillStyle = "rgba(255,255,255,0.22)"; ctx.fillRect(0, 0, w, h);
             ctx.strokeStyle = "#fff"; ctx.lineWidth = 5; ctx.shadowColor = "#38bdf8"; ctx.shadowBlur = 24;
             ctx.beginPath(); ctx.moveTo(cx + (Math.random() - 0.5) * 180, 0);
-            let px = cx, py = 0;
-            for (let i = 1; i <= 7; i++) {
-              py = (cy / 7) * i;
-              px = cx + (i === 7 ? 0 : (Math.random() - 0.5) * 140);
-              ctx.lineTo(px, py);
-            }
+            for (let i = 1; i <= 7; i++) ctx.lineTo(cx + (i === 7 ? 0 : (Math.random() - 0.5) * 140), (cy / 7) * i);
             ctx.stroke();
           };
-          drawBolt();
-          animTimers.push(setTimeout(() => { ctx.clearRect(0, 0, w, h); drawBolt(); }, 220));
+          drawBolt(); animTimers.push(setTimeout(() => { ctx.clearRect(0, 0, w, h); drawBolt(); }, 220));
         } else if (animId === "ice") {
-          const pts = Array.from({ length: 75 }, () => {
-            const a = Math.random() * Math.PI * 2, sp = 200 + Math.random() * 650;
-            return { x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, sz: 12 + Math.random() * 14 };
-          });
-          let last = performance.now();
+          const pts = Array.from({ length: 75 }, () => { const a = Math.random() * Math.PI * 2, sp = 200 + Math.random() * 650; return { x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, sz: 12 + Math.random() * 14 }; });
+          let last = t0;
+          (function loop(now) {
+            const dt = Math.min(0.05, (now - last) / 1000); last = now; ctx.clearRect(0, 0, w, h);
+            for (const p of pts) { p.x += p.vx * dt; p.y += p.vy * dt; ctx.font = `${Math.round(p.sz)}px system-ui`; ctx.fillText("❄️", p.x, p.y); }
+            animRaf = requestAnimationFrame(loop);
+          })(last);
+        } else if (animId === "meteor") {
+          const ms = Array.from({ length: 28 }, () => ({ x: Math.random() * w * 1.4, y: -Math.random() * h * 0.5, spd: 950 + Math.random() * 600, len: 70 + Math.random() * 90 }));
+          let last = t0;
           (function loop(now) {
             const dt = Math.min(0.05, (now - last) / 1000); last = now;
-            ctx.clearRect(0, 0, w, h);
-            for (const p of pts) {
-              p.x += p.vx * dt; p.y += p.vy * dt;
-              ctx.font = `${Math.round(p.sz)}px system-ui`;
-              ctx.fillText("❄️", p.x, p.y);
+            ctx.fillStyle = "rgba(4,6,14,0.3)"; ctx.fillRect(0, 0, w, h);
+            for (const m of ms) {
+              m.x -= m.spd * dt; m.y += m.spd * 0.65 * dt;
+              const g = ctx.createLinearGradient(m.x, m.y, m.x + m.len, m.y - m.len * 0.65);
+              g.addColorStop(0, "#fff"); g.addColorStop(0.3, "#f97316"); g.addColorStop(1, "transparent");
+              ctx.strokeStyle = g; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x + m.len, m.y - m.len * 0.65); ctx.stroke();
             }
+            animRaf = requestAnimationFrame(loop);
+          })(last);
+        } else if (animId === "supernova") {
+          (function loop(now) {
+            const p = Math.min(1, (now - t0) / 650);
+            ctx.clearRect(0, 0, w, h);
+            const rays = 36;
+            for (let i = 0; i < rays; i++) {
+              const a = (Math.PI * 2 * i) / rays + p * 0.6;
+              ctx.strokeStyle = i % 2 ? "#fde047" : "#fff"; ctx.lineWidth = 3 + (1 - p) * 4;
+              ctx.beginPath(); ctx.moveTo(w / 2, h / 2); ctx.lineTo(w / 2 + Math.cos(a) * p * w, h / 2 + Math.sin(a) * p * w); ctx.stroke();
+            }
+            ctx.fillStyle = `rgba(255,255,255,${Math.min(1, p * 1.4)})`;
+            ctx.beginPath(); ctx.arc(w / 2, h / 2, 18 + p * 180, 0, Math.PI * 2); ctx.fill();
+            animRaf = requestAnimationFrame(loop);
+          })(t0);
+        } else if (animId === "sonar") {
+          (function loop(now) {
+            const p = (now - t0) / 650;
+            ctx.fillStyle = "rgba(2, 16, 8, 0.25)"; ctx.fillRect(0, 0, w, h);
+            const maxR = Math.min(w, h) * 0.45;
+            ctx.strokeStyle = "rgba(34,197,94,0.45)"; ctx.lineWidth = 2;
+            [0.33, 0.66, 1].forEach(r => { ctx.beginPath(); ctx.arc(w / 2, h / 2, maxR * r, 0, Math.PI * 2); ctx.stroke(); });
+            const ang = p * Math.PI * 3.5;
+            ctx.fillStyle = "rgba(34,197,94,0.38)";
+            ctx.beginPath(); ctx.moveTo(w / 2, h / 2); ctx.arc(w / 2, h / 2, maxR, ang - 0.6, ang); ctx.closePath(); ctx.fill();
+            animRaf = requestAnimationFrame(loop);
+          })(t0);
+        } else if (animId === "cyber_hex") {
+          (function loop(now) {
+            const p = Math.min(1, (now - t0) / 650);
+            ctx.clearRect(0, 0, w, h);
+            const sz = 54, dx = sz * 1.6, dy = sz * 1.4;
+            for (let y = 0; y < h + dy; y += dy) for (let x = 0; x < w + dx; x += dx) {
+              const dist = Math.hypot(x - w / 2, y - h / 2) / Math.hypot(w / 2, h / 2);
+              if (dist <= p * 1.35) {
+                ctx.strokeStyle = dist > p * 1.1 ? "#ec4899" : "#22d3ee"; ctx.lineWidth = 2;
+                ctx.beginPath();
+                for (let k = 0; k < 6; k++) { const a = (Math.PI / 3) * k; const px = x + Math.cos(a) * sz * 0.55, py = y + Math.sin(a) * sz * 0.55; if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+                ctx.closePath(); ctx.stroke();
+              }
+            }
+            animRaf = requestAnimationFrame(loop);
+          })(t0);
+        } else if (animId === "tornado") {
+          const pts = Array.from({ length: 110 }, (_, i) => ({ a: i * 0.4, y: (i / 110) * h, r: 20 + (1 - i / 110) * 260, spd: 8 + Math.random() * 5 }));
+          let last = t0;
+          (function loop(now) {
+            const dt = Math.min(0.05, (now - last) / 1000); last = now;
+            ctx.fillStyle = "rgba(4,6,14,0.28)"; ctx.fillRect(0, 0, w, h);
+            for (const p of pts) {
+              p.a += p.spd * dt;
+              const x = w / 2 + Math.cos(p.a) * p.r, y = p.y;
+              ctx.fillStyle = p.r > 130 ? "#38bdf8" : "#e0f2fe";
+              ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+            }
+            animRaf = requestAnimationFrame(loop);
+          })(last);
+        } else if (animId === "earthquake") {
+          const cracks = Array.from({ length: 12 }, (_, i) => {
+            const a = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.3;
+            const pts = [{ x: w / 2, y: h / 2 }];
+            for (let k = 1; k <= 6; k++) pts.push({ x: w / 2 + Math.cos(a + (Math.random() - 0.5) * 0.4) * k * 110, y: h / 2 + Math.sin(a + (Math.random() - 0.5) * 0.4) * k * 110 });
+            return pts;
+          });
+          (function loop(now) {
+            const p = Math.min(1, (now - t0) / 620);
+            ctx.clearRect(0, 0, w, h);
+            ctx.save(); ctx.translate((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);
+            ctx.strokeStyle = "#f97316"; ctx.shadowColor = "#ef4444"; ctx.shadowBlur = 18; ctx.lineWidth = 5;
+            cracks.forEach(arr => {
+              const lim = Math.max(2, Math.ceil(arr.length * p));
+              ctx.beginPath(); ctx.moveTo(arr[0].x, arr[0].y);
+              for (let k = 1; k < lim; k++) ctx.lineTo(arr[k].x, arr[k].y);
+              ctx.stroke();
+            });
+            ctx.restore(); animRaf = requestAnimationFrame(loop);
+          })(t0);
+        } else if (animId === "neon_rain") {
+          const drops = Array.from({ length: 100 }, () => ({ x: Math.random() * w * 1.2, y: Math.random() * h, spd: 1100 + Math.random() * 700, col: Math.random() > 0.5 ? "#ec4899" : "#22d3ee" }));
+          let last = t0;
+          (function loop(now) {
+            const dt = Math.min(0.05, (now - last) / 1000); last = now;
+            ctx.fillStyle = "rgba(4,6,14,0.35)"; ctx.fillRect(0, 0, w, h);
+            for (const d of drops) {
+              d.x -= 220 * dt; d.y += d.spd * dt; if (d.y > h) { d.y = -30; d.x = Math.random() * w * 1.2; }
+              ctx.strokeStyle = d.col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x + 8, d.y - 32); ctx.stroke();
+            }
+            animRaf = requestAnimationFrame(loop);
+          })(last);
+        } else if (animId === "aurora") {
+          (function loop(now) {
+            const p = (now - t0) / 400;
+            ctx.clearRect(0, 0, w, h);
+            [["#22c55e", 0.35], ["#06b6d4", 0.5], ["#a855f7", 0.65]].forEach(([col, yf], idx) => {
+              ctx.strokeStyle = col; ctx.lineWidth = 90; ctx.globalAlpha = 0.45;
+              ctx.beginPath();
+              for (let x = 0; x <= w; x += 24) {
+                const y = h * yf + Math.sin(x * 0.008 + p + idx) * 70;
+                if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+              }
+              ctx.stroke();
+            });
+            ctx.globalAlpha = 1; animRaf = requestAnimationFrame(loop);
+          })(t0);
+        } else if (animId === "starburst") {
+          const pts = Array.from({ length: 48 }, (_, i) => { const a = (Math.PI * 2 * i) / 48; return { a, sp: 650 + (i % 2) * 500 }; });
+          (function loop(now) {
+            const p = (now - t0) / 1000; ctx.clearRect(0, 0, w, h);
+            for (const s of pts) {
+              const d = p * s.sp;
+              ctx.strokeStyle = "#fde047"; ctx.lineWidth = 4;
+              ctx.beginPath(); ctx.moveTo(cx + Math.cos(s.a) * d * 0.4, cy + Math.sin(s.a) * d * 0.4);
+              ctx.lineTo(cx + Math.cos(s.a) * d, cy + Math.sin(s.a) * d); ctx.stroke();
+            }
+            animRaf = requestAnimationFrame(loop);
+          })(t0);
+        } else if (animId === "spiral") {
+          (function loop(now) {
+            const rot = (now - t0) * 0.012;
+            ctx.clearRect(0, 0, w, h); ctx.lineWidth = 5;
+            for (let arm = 0; arm < 2; arm++) {
+              ctx.strokeStyle = arm === 0 ? "#ec4899" : "#38bdf8";
+              ctx.beginPath();
+              for (let i = 0; i < 140; i++) {
+                const a = i * 0.25 + rot + arm * Math.PI, r = i * 4.2;
+                const x = w / 2 + Math.cos(a) * r, y = h / 2 + Math.sin(a) * r;
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+              }
+              ctx.stroke();
+            }
+            animRaf = requestAnimationFrame(loop);
+          })(t0);
+        } else if (animId === "bubbles") {
+          const bs = Array.from({ length: 45 }, () => ({ x: Math.random() * w, y: h + Math.random() * 200, r: 12 + Math.random() * 34, spd: 550 + Math.random() * 650, col: ["#38bdf8", "#ec4899", "#a855f7", "#34d399"][Math.floor(Math.random() * 4)] }));
+          let last = t0;
+          (function loop(now) {
+            const dt = Math.min(0.05, (now - last) / 1000); last = now; ctx.clearRect(0, 0, w, h);
+            for (const b of bs) {
+              b.y -= b.spd * dt; ctx.strokeStyle = b.col; ctx.lineWidth = 3;
+              ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke();
+            }
+            animRaf = requestAnimationFrame(loop);
+          })(last);
+        } else if (animId === "synth_grid") {
+          (function loop(now) {
+            const p = ((now - t0) * 0.004) % 1;
+            ctx.clearRect(0, 0, w, h);
+            const hy = h * 0.45;
+            const sg = ctx.createLinearGradient(0, hy - 140, 0, hy); sg.addColorStop(0, "#fde047"); sg.addColorStop(1, "#ec4899");
+            ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(w / 2, hy, 120, Math.PI, 0); ctx.fill();
+            ctx.strokeStyle = "#ec4899"; ctx.lineWidth = 2;
+            for (let i = -8; i <= 8; i++) { ctx.beginPath(); ctx.moveTo(w / 2 + i * 30, hy); ctx.lineTo(w / 2 + i * 190, h); ctx.stroke(); }
+            for (let j = 0; j < 7; j++) { const y = hy + Math.pow((j + p) / 7, 2) * (h - hy); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+            animRaf = requestAnimationFrame(loop);
+          })(t0);
+        } else if (animId === "snow_blast") {
+          const fl = Array.from({ length: 120 }, () => ({ x: -Math.random() * 200, y: Math.random() * h, r: 2 + Math.random() * 4.5, spd: 1100 + Math.random() * 900 }));
+          let last = t0;
+          (function loop(now) {
+            const dt = Math.min(0.05, (now - last) / 1000); last = now; ctx.clearRect(0, 0, w, h); ctx.fillStyle = "rgba(224,242,254,0.9)";
+            for (const f of fl) { f.x += f.spd * dt; f.y += 160 * dt; if (f.x > w) f.x = -20; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill(); }
+            animRaf = requestAnimationFrame(loop);
+          })(last);
+        } else if (animId === "confetti_cannon") {
+          const cols = ["#f43f5e", "#fbbf24", "#22c55e", "#38bdf8", "#a855f7", "#fff"];
+          const pts = [];
+          [[w * 0.25, h * 0.42], [w * 0.75, h * 0.42]].forEach(([bx, by]) => {
+            for (let i = 0; i < 45; i++) { const a = (Math.PI * 2 * i) / 45, sp = 180 + Math.random() * 520; pts.push({ x: bx, y: by, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, col: cols[i % cols.length] }); }
+          });
+          let last = t0;
+          (function loop(now) {
+            const dt = Math.min(0.05, (now - last) / 1000); last = now; ctx.clearRect(0, 0, w, h);
+            for (const p of pts) { p.vy += 320 * dt; p.x += p.vx * dt; p.y += p.vy * dt; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); ctx.fill(); }
+            animRaf = requestAnimationFrame(loop);
+          })(last);
+        } else if (animId === "sniper_scope") {
+          (function loop(now) {
+            const p = Math.min(1, (now - t0) / 560), ease = 1 - Math.pow(1 - p, 3);
+            const sx = w * 0.8 * (1 - ease) + cx * ease, sy = h * 0.2 * (1 - ease) + cy * ease;
+            ctx.clearRect(0, 0, w, h);
+            ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(sx, sy, 85 - p * 45, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(sx - 110, sy); ctx.lineTo(sx + 110, sy); ctx.moveTo(sx, sy - 110); ctx.lineTo(sx, sy + 110); ctx.stroke();
+            animRaf = requestAnimationFrame(loop);
+          })(t0);
+        } else if (animId === "dna_helix") {
+          (function loop(now) {
+            const ph = (now - t0) * 0.012; ctx.clearRect(0, 0, w, h);
+            for (let i = 0; i < 24; i++) {
+              const x = (w / 24) * i + 20, y1 = h / 2 + Math.sin(i * 0.5 + ph) * 85, y2 = h / 2 + Math.sin(i * 0.5 + ph + Math.PI) * 85;
+              ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y2); ctx.stroke();
+              ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(x, y1, 7, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = "#ec4899"; ctx.beginPath(); ctx.arc(x, y2, 7, 0, Math.PI * 2); ctx.fill();
+            }
+            animRaf = requestAnimationFrame(loop);
+          })(t0);
+        } else if (animId === "time_warp") {
+          (function loop(now) {
+            const p = (now - t0) / 1000; ctx.clearRect(0, 0, w, h);
+            const r = Math.min(w, h) * 0.28;
+            ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2); ctx.stroke();
+            ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(w / 2, h / 2); ctx.lineTo(w / 2 + Math.cos(p * 18) * r * 0.8, h / 2 + Math.sin(p * 18) * r * 0.8); ctx.stroke();
+            ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(w / 2, h / 2); ctx.lineTo(w / 2 + Math.cos(p * 4) * r * 0.55, h / 2 + Math.sin(p * 4) * r * 0.55); ctx.stroke();
+            animRaf = requestAnimationFrame(loop);
+          })(t0);
+        } else if (animId === "coin_shower") {
+          const pts = Array.from({ length: 50 }, () => ({ x: Math.random() * w, y: -Math.random() * 200, spd: 850 + Math.random() * 600, sz: 22 + Math.random() * 16 }));
+          let last = t0;
+          (function loop(now) {
+            const dt = Math.min(0.05, (now - last) / 1000); last = now; ctx.clearRect(0, 0, w, h);
+            for (const p of pts) { p.y += p.spd * dt; ctx.font = `${Math.round(p.sz)}px system-ui`; ctx.fillText("🪙", p.x, p.y); }
+            animRaf = requestAnimationFrame(loop);
+          })(last);
+        } else if (animId === "ghost_swarm") {
+          const pts = Array.from({ length: 28 }, (_, i) => ({ x: -60 - Math.random() * 240, y: 60 + Math.random() * (h - 120), spd: 1100 + Math.random() * 600, ph: i }));
+          let last = t0;
+          (function loop(now) {
+            const dt = Math.min(0.05, (now - last) / 1000); last = now; ctx.clearRect(0, 0, w, h);
+            for (const p of pts) { p.x += p.spd * dt; ctx.font = "36px system-ui"; ctx.fillText("👻", p.x, p.y + Math.sin(p.x * 0.02 + p.ph) * 28); }
             animRaf = requestAnimationFrame(loop);
           })(last);
         }
@@ -18162,7 +18387,7 @@ function startHubStream() {
           "polygon(0 100%, 0 50%, 50% 50%)", "polygon(0 50%, 0 0, 50% 50%)"
         ];
         const vecs = [[-120,-180],[120,-180],[220,-90],[220,90],[120,180],[-120,180],[-220,90],[-220,-90]];
-        fxEl.innerHTML = clips.map((cl, i) => `<div class="lafx-shard" style="clip-path:${cl};"></div>`).join("");
+        fxEl.innerHTML = clips.map(cl => `<div class="lafx-shard" style="clip-path:${cl};"></div>`).join("");
         requestAnimationFrame(() => {
           fxEl.querySelectorAll(".lafx-shard").forEach((el, i) => {
             el.style.transform = `translate(${vecs[i][0]}px, ${vecs[i][1]}px) rotate(${(i % 2 ? 1 : -1) * 28}deg) scale(0.85)`;
@@ -18184,93 +18409,84 @@ function startHubStream() {
           `<div class="lafx-ring" style="left:${cx}px;top:${cy}px;width:${maxD}px;height:${maxD}px;border-color:${i === 1 ? "#ec4899" : "#38bdf8"};animation-delay:${d}ms;"></div>`
         ).join("") + `<div class="lafx-title-tag">▶ ${escapeHtml(title)}</div>`;
       } else if (animId === "curtain") {
-        fxEl.innerHTML = `
-          <div class="lafx-door" id="laDoorL" style="left:0;transform:translateX(-100%);"></div>
-          <div class="lafx-door" id="laDoorR" style="right:0;transform:translateX(100%);"></div>
-          <div class="lafx-title-tag">▶ ${escapeHtml(title)}</div>`;
-        requestAnimationFrame(() => {
-          document.getElementById("laDoorL").style.transform = "translateX(0)";
-          document.getElementById("laDoorR").style.transform = "translateX(0)";
-        });
-        animTimers.push(setTimeout(() => {
-          const l = document.getElementById("laDoorL"), r = document.getElementById("laDoorR");
-          if (l) l.style.transform = "translateX(-105%)";
-          if (r) r.style.transform = "translateX(105%)";
-        }, 380));
+        fxEl.innerHTML = `<div class="lafx-door" id="laDoorL" style="left:0;transform:translateX(-100%);"></div><div class="lafx-door" id="laDoorR" style="right:0;transform:translateX(100%);"></div><div class="lafx-title-tag">▶ ${escapeHtml(title)}</div>`;
+        requestAnimationFrame(() => { document.getElementById("laDoorL").style.transform = "translateX(0)"; document.getElementById("laDoorR").style.transform = "translateX(0)"; });
+        animTimers.push(setTimeout(() => { const l = document.getElementById("laDoorL"), r = document.getElementById("laDoorR"); if (l) l.style.transform = "translateX(-105%)"; if (r) r.style.transform = "translateX(105%)"; }, 380));
         totalDur = 760;
       } else if (animId === "iris") {
         fxEl.innerHTML = `<div class="lafx-iris" style="left:${cx}px;top:${cy}px;"></div>`;
       } else if (animId === "flip3d") {
         fxEl.style.background = "rgba(4,6,14,0.65)";
         fxEl.innerHTML = cardBadge("lafx-flip");
+      } else if (animId === "cube3d") {
+        fxEl.style.background = "rgba(4,6,14,0.65)";
+        fxEl.innerHTML = cardBadge("lafx-cube");
       } else if (animId === "blackhole") {
         fxEl.style.background = "rgba(4,6,14,0.55)";
         fxEl.innerHTML = `<div class="lafx-hole"></div>` + cardBadge();
       } else if (animId === "blinds") {
         const count = 8;
-        fxEl.innerHTML = Array.from({ length: count }, (_, i) =>
-          `<div class="lafx-blind" style="top:${(i * 100) / count}vh;height:${100 / count + 0.5}vh;transform:scaleY(0);"></div>`
-        ).join("");
-        requestAnimationFrame(() => {
-          fxEl.querySelectorAll(".lafx-blind").forEach((el, i) => {
-            el.style.transitionDelay = (i * 22) + "ms";
-            el.style.transform = "scaleY(1)";
-          });
-        });
-        animTimers.push(setTimeout(() => {
-          fxEl.querySelectorAll(".lafx-blind").forEach(el => { el.style.transform = "scaleY(0)"; });
-        }, 390));
+        fxEl.innerHTML = Array.from({ length: count }, (_, i) => `<div class="lafx-blind" style="top:${(i * 100) / count}vh;height:${100 / count + 0.5}vh;transform:scaleY(0);"></div>`).join("");
+        requestAnimationFrame(() => { fxEl.querySelectorAll(".lafx-blind").forEach((el, i) => { el.style.transitionDelay = (i * 22) + "ms"; el.style.transform = "scaleY(1)"; }); });
+        animTimers.push(setTimeout(() => { fxEl.querySelectorAll(".lafx-blind").forEach(el => { el.style.transform = "scaleY(0)"; }); }, 390));
         totalDur = 760;
       } else if (animId === "diamond") {
         fxEl.style.background = "rgba(4,6,14,0.5)";
-        fxEl.innerHTML = `<div class="lafx-dia"></div>` + `<div class="lafx-title-tag">▶ ${escapeHtml(title)}</div>`;
+        fxEl.innerHTML = `<div class="lafx-dia"></div><div class="lafx-title-tag">▶ ${escapeHtml(title)}</div>`;
       } else if (animId === "laser") {
         fxEl.style.background = "rgba(4,6,14,0.68)";
-        fxEl.innerHTML = `
-          <div class="lafx-laser" id="laLas1" style="top:0;transition:top 0.58s ease-in-out;"></div>
-          <div class="lafx-laser" id="laLas2" style="bottom:0;background:#38bdf8;box-shadow:0 0 24px 6px #38bdf8;transition:bottom 0.58s ease-in-out;"></div>
-          <div class="lafx-title-tag">▶ ${escapeHtml(title)}</div>`;
-        requestAnimationFrame(() => {
-          document.getElementById("laLas1").style.top = "100vh";
-          document.getElementById("laLas2").style.bottom = "100vh";
-        });
+        fxEl.innerHTML = `<div class="lafx-laser" id="laLas1" style="top:0;transition:top 0.58s ease-in-out;"></div><div class="lafx-laser" id="laLas2" style="bottom:0;background:#38bdf8;box-shadow:0 0 24px 6px #38bdf8;transition:bottom 0.58s ease-in-out;"></div><div class="lafx-title-tag">▶ ${escapeHtml(title)}</div>`;
+        requestAnimationFrame(() => { document.getElementById("laLas1").style.top = "100vh"; document.getElementById("laLas2").style.bottom = "100vh"; });
       } else if (animId === "pixel") {
         const cols = 6, rows = 4, blocks = [];
         for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
           blocks.push(`<div style="position:fixed;left:${(c * 100) / cols}vw;top:${(r * 100) / rows}vh;width:${100 / cols + 0.6}vw;height:${100 / rows + 0.6}vh;background:#0a0f24;border:1px solid rgba(56,189,248,0.22);transform:scale(0);transition:transform 0.22s;" data-px="${(r + c) * 26}"></div>`);
         }
         fxEl.innerHTML = blocks.join("");
-        requestAnimationFrame(() => {
-          fxEl.querySelectorAll("[data-px]").forEach(el => {
-            setTimeout(() => { el.style.transform = "scale(1)"; }, Number(el.dataset.px));
-          });
-        });
+        requestAnimationFrame(() => { fxEl.querySelectorAll("[data-px]").forEach(el => { setTimeout(() => { el.style.transform = "scale(1)"; }, Number(el.dataset.px)); }); });
+      } else if (animId === "blood_moon") {
+        fxEl.style.background = "rgba(12, 2, 4, 0.78)";
+        fxEl.innerHTML = `<div class="lafx-bmoon"><div class="lafx-bmoon-sh" id="laMoonSh"></div></div><div class="lafx-title-tag">▶ ${escapeHtml(title)}</div>`;
+        requestAnimationFrame(() => { document.getElementById("laMoonSh").style.transform = "translateX(0)"; });
+      } else if (animId === "rainbow_wipe") {
+        const cols = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#3b82f6", "#a855f7"];
+        fxEl.innerHTML = cols.map((c, i) => `<div style="position:fixed;left:0;right:0;top:${(i * 100) / 7}vh;height:${100 / 7 + 0.6}vh;background:${c};transform:translateX(-100%);transition:transform 0.34s ease-out ${i * 28}ms;" class="lafx-rb"></div>`).join("");
+        requestAnimationFrame(() => { fxEl.querySelectorAll(".lafx-rb").forEach(el => { el.style.transform = "translateX(0)"; }); });
+        totalDur = 740;
+      } else if (animId === "rocket_trail") {
+        fxEl.style.background = "rgba(4,6,14,0.72)";
+        fxEl.innerHTML = `<div class="lafx-ufo">🛸</div><div class="lafx-beam" id="laUfoBeam"></div>` + cardBadge();
+        requestAnimationFrame(() => { document.getElementById("laUfoBeam").style.transform = "translateX(-50%) scaleX(1.3)"; });
+      } else if (animId === "checker_wipe") {
+        const cols = 8, rows = 5, blocks = [];
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+          const dark = (r + c) % 2 === 0;
+          blocks.push(`<div style="position:fixed;left:${(c * 100) / cols}vw;top:${(r * 100) / rows}vh;width:${100 / cols + 0.6}vw;height:${100 / rows + 0.6}vh;background:${dark ? "#050914" : "#f8fafc"};transform:rotateY(90deg);transition:transform 0.24s ease ${(r + c) * 24}ms;" class="lafx-chk"></div>`);
+        }
+        fxEl.innerHTML = blocks.join("");
+        requestAnimationFrame(() => { fxEl.querySelectorAll(".lafx-chk").forEach(el => { el.style.transform = "rotateY(0deg)"; }); });
+      } else if (animId === "atomic_flash") {
+        fxEl.style.background = "rgba(4, 16, 10, 0.72)";
+        fxEl.innerHTML = `<div class="lafx-core"></div>` + cardBadge();
       }
 
       return new Promise(resolve => {
         const midAt = Math.round(totalDur * 0.68);
-        animTimers.push(setTimeout(() => {
-          resolve();
-          fxEl.classList.add("fade");
-        }, midAt));
+        animTimers.push(setTimeout(() => { resolve(); fxEl.classList.add("fade"); }, midAt));
         animTimers.push(setTimeout(cleanupFx, totalDur + 260));
-        // Hard failsafe
         animTimers.push(setTimeout(cleanupFx, 1500));
       });
     }
 
-    // ---- Wrap launchItem ----
+    // ---- Wrap launchItem (speelt voor iedereen ongeacht Windows Reduced Motion) ----
     const _origLaunchAnim = window.launchItem;
     if (typeof _origLaunchAnim === "function") {
       window.launchItem = function(item) {
         if (!item) return;
-        const noMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const noEmbed = typeof isNoEmbedItem === "function" && isNoEmbedItem(item);
-
         if (activeAnim === "standard" || noEmbed || animBusy) {
           return _origLaunchAnim.apply(this, arguments);
         }
-
         const args = arguments;
         playLaunchAnimation(item, activeAnim, false).then(() => {
           _origLaunchAnim.apply(this, args);
@@ -18278,7 +18494,7 @@ function startHubStream() {
       };
     }
 
-    // ---- Beheer -> Stijl: 🎬 Game-Start Animatie Kiezer ----
+    // ---- Beheer -> Stijl: 🎬 Game-Start Animatie Kiezer (46 opties) ----
     function injectAnimPickerInStijl() {
       const sec = document.getElementById("sec-stijl");
       if (!sec) return;
@@ -18292,7 +18508,7 @@ function startHubStream() {
 
       card.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-          <h4 style="margin:0;">🎬 Game-Start Animatie (Standaard + 20 Animaties)</h4>
+          <h4 style="margin:0;">🎬 Game-Start Animatie (Standaard + 45 Animaties)</h4>
           <div style="display:flex;gap:6px;">
             <button type="button" class="btn sm" id="laTestBtn">👁️ Test Nu</button>
             <button type="button" class="btn danger sm" id="laStdBtn">⚡ Standaard</button>
