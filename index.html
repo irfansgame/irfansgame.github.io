@@ -2375,6 +2375,8 @@
   
       function closePanel() {
         clearInterval(adminChatTimer);
+        chatWith = null;
+        const acb = document.getElementById("adminChatBox"); if (acb) acb.style.display = "none";
         document.getElementById("adminPanelModal").classList.remove("open");
       }
   
@@ -3561,9 +3563,15 @@
           if (!res.ok) return;
           const data = await res.json();
           const msgs = Object.values(data || {}).filter(m => m && typeof m.t === "number" && typeof m.text === "string").sort((a, b) => a.t - b.t);
-          const lastRead = Number(localStorage.getItem(VREAD_KEY) || 0), unread = msgs.filter(m => m.from === "a" && m.t > lastRead).length;
+   const realMsgs = msgs.filter(m => !m.text.startsWith("SHOP_GRANT|") && !m.text.startsWith("SHOP_REFUND|") && !m.text.startsWith("COINGIFT|"));
+          const lastRead = Number(localStorage.getItem(VREAD_KEY) || 0), unread = realMsgs.filter(m => m.from === "a" && m.t > lastRead).length;
           const badge = document.getElementById("chatBadge"); badge.textContent = unread; badge.style.display = unread && !chatOpen ? "flex" : "none";
-          if (chatOpen) { renderThread("chatMsgs", msgs, "u"); if (msgs.length) localStorage.setItem(VREAD_KEY, String(Math.max(...msgs.map(m => m.t)))); }
+          if (chatOpen && window.igChatMode === "admin") {
+            renderThread("chatMsgs", msgs, "u");
+            if (realMsgs.length) localStorage.setItem(VREAD_KEY, String(Math.max(...realMsgs.map(m => m.t))));
+          } else if (typeof checkMessagesForGrant === "function") {
+            checkMessagesForGrant(msgs);
+          }}
         } catch (_) {}
       }
       function renderThread(elId, msgs, me) {
@@ -3590,6 +3598,7 @@
       }
       async function sendChat() {
         const input = document.getElementById("chatInput"), text = input.value.trim();
+        visitorName = visitorName || localStorage.getItem(VNAME_KEY) || "Bezoeker";
         if (!text || Date.now() - lastSendAt < 1500) return;
         lastSendAt = Date.now(); input.value = ""; const t = Date.now();
         try {
@@ -4987,7 +4996,7 @@
           { id:"fx_float",      type:"fx", cls:"fx-float",      icon:"🎈", name:"Zwevende Tegels",  desc:"Games zweven rustig op & neer", price:750 },
           { id:"fx_neonborder", type:"fx", cls:"fx-neonborder", icon:"🌈", name:"Neon Cyaan-Roze",  desc:"Felle neon hover-rand", price:850 },
           { id:"fx_goldhero",   type:"fx", cls:"fx-goldhero",   icon:"👑", name:"Gouden Hero Rand", desc:"Gouden gloed om Game v/d Dag", price:980 }
-        ];
+        ].map(x => ({ ...x, price: x.price * 15 }));
   
         let shopFilter = "all";
         let shop = { coins: 50, owned: ["bg_winter"], eqRing: "", eqTitle: "", eqBg: "", eqFx: [], snow: isDec, snowColor: "white" };
@@ -6347,6 +6356,8 @@
           const chatPanel = document.getElementById("chatPanel");
           const chatHead = chatPanel && chatPanel.querySelector(".chat-head");
           let chatMode = "lobby"; // 'lobby' | 'admin'
+          window.igChatMode = "lobby";
+window.igRefreshLobby = () => fetchLobby();
           let lobbyTimer = null, lastLobbySend = 0;
   
           if (chatPanel && chatHead && !document.getElementById("chatTabsBar")) {
@@ -6363,6 +6374,7 @@
   
           function switchChatTab(m) {
             chatMode = m;
+            window.igChatMode = m;
             document.querySelectorAll("#chatTabsBar .chat-tab").forEach(b => b.classList.toggle("active", b.dataset.cm === m));
             const title = chatPanel.querySelector(".chat-head b");
             if (title) title.textContent = m === "lobby" ? "🌍 Wereldchat (Iedereen)" : "🔒 Chat met de beheerder";
@@ -6999,7 +7011,7 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
             { ico: "🎧", name: "Koptelefoon", price: 40 },
             { ico: "🧙‍♂️", name: "Tovenaar", price: 80 },
             { ico: "🎀", name: "Strikje", price: 30 }
-          ];
+          ].map(x => ({ ...x, price: x.price * 15 }));
           let pet = { ico: "🦊", name: "Vossie", xp: 0, hunger: 85, happy: 90, hat: "", ownedHats: ["", "🕶️"], hidden: false };
           try { const sp = JSON.parse(localStorage.getItem(PET_KEY) || "null"); if (sp) pet = { ...pet, ...sp }; } catch (_) {}
           function savePet() { try { localStorage.setItem(PET_KEY, JSON.stringify(pet)); } catch (_) {} }
@@ -10129,7 +10141,7 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
           { a: "🐱", b: "⚡", res: "⚡🐱", name: "Bliksemkat", cost: 80 },
           { a: "🦄", b: "🌌", res: "🦄✨", name: "Kosmos Eenhoorn", cost: 140 },
           { a: "🦈", b: "🦖", res: "🦖🦈", name: "Mega Dino-Haai", cost: 150 }
-        ];
+        ].map(x => ({ ...x, cost: x.cost * 15 }));
         function renderFusion() {
           const box = document.getElementById("petTab-fusion");
           box.innerHTML = `
@@ -10162,7 +10174,7 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
           { id: "pizza", ico: "🍕", name: "Pizza Snack", price: 40,  x: "32%", y: "68%" },
           { id: "plant", ico: "🪴", name: "Kamerplant",  price: 50,  x: "82%", y: "48%" },
           { id: "cup",   ico: "🏆", name: "Gouden Beker",price: 150, x: "22%", y: "18%" }
-        ];
+        ].map(x => ({ ...x, price: x.price * 15 }));
         function renderRoom() {
           const box = document.getElementById("petTab-room");
           const p = getPetObj();
@@ -12007,7 +12019,7 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
         id: "celestial", name: "Celestial Diamond", icon: "💎", desc: "Zeldzaamste regenboog-kristal cursor", price: 2200, trail: "rgb", center: true,
         svg: `<svg width="32" height="32" viewBox="0 0 32 32"><defs><linearGradient id="igCelCur" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="50%" stop-color="#e879f9"/><stop offset="100%" stop-color="#fde047"/></linearGradient></defs><polygon points="16,2 28,16 16,30 4,16" fill="url(#igCelCur)" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/></svg>`
       }
-    ];
+    ].map(x => ({ ...x, price: x.price * 15 }));
 
     let curState = { owned: ["default"], eq: "default" };
     try {
@@ -12436,12 +12448,12 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
           const target = card.dataset.clan;
           if (myClan.team === target) return;
           if (myClan.team && !isInfCoins()) {
-            if (getCoins() < 100) {
-              if (typeof showToast === "function") showToast("Wisselen van team kost 100 🪙!");
+            if (getCoins() < 1500) {
+              if (typeof showToast === "function") showToast("Wisselen van team kost 1500 🪙!");
               return;
             }
-            if (!confirm("Wil je 100 🪙 betalen om van Team te wisselen?")) return;
-            payOrAddCoins(-100);
+            if (!confirm("Wil je 1500 🪙 betalen om van Team te wisselen?")) return;
+            payOrAddCoins(-1500);
           }
           myClan.team = target;
           saveMyClan();
@@ -12596,7 +12608,7 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
       { id: "ice",     cls: "cs-ice",    ico: "❄️", name: "Frost Ice",      desc: "IJsblauwe wintergloed",         price: 340 },
       { id: "glitch",  cls: "cs-glitch", ico: "⚡", name: "Electric Glitch",desc: "Cyaan-roze cyber glitch",       price: 450 },
       { id: "rgb",     cls: "cs-rgb",    ico: "🌈", name: "Rainbow RGB",    desc: "Regenboog naam + RGB rand",     price: 750 }
-    ];
+    ].map(x => ({ ...x, price: x.price * 15 }));
 
     let chatStyleState = readJson(CHATSTYLE_KEY, { owned: ["default"], eq: "default" });
     if (!Array.isArray(chatStyleState.owned)) chatStyleState.owned = ["default"];
@@ -17347,6 +17359,239 @@ function startHubStream() {
     applyWholeLayout(activeDesign);
   } catch (err) {
     console.error("Whole Website Layout Switcher fout:", err);
+  }
+})();
+</script>
+        <!-- === #12 IRFANCOIN STOCK MARKET SIMULATOR === -->
+<script>
+(function(){
+  try {
+    const STK_KEY = "irfanhub_stocks_v1";
+    const TICK_MS = 10000;
+
+    const STOCKS = [
+      { id: "IRFN", ico: "🪙", name: "IrfanCoin",  base: 450,  amp: 260, freq: 0.23, seed: 1.1, col: "#38bdf8" },
+      { id: "PXGM", ico: "💎", name: "PixelGem",   base: 1400, amp: 900, freq: 0.31, seed: 2.7, col: "#c084fc" },
+      { id: "MEME", ico: "🚀", name: "MemeToken",  base: 180,  amp: 150, freq: 0.52, seed: 4.3, col: "#4ade80" },
+      { id: "GOLD", ico: "👑", name: "RoyalGold",  base: 3800, amp: 1600,freq: 0.14, seed: 5.9, col: "#fbbf24" }
+    ];
+
+    let portfolio = readJson(STK_KEY, {});
+    if (!portfolio || typeof portfolio !== "object") portfolio = {};
+
+    function savePort() {
+      try { localStorage.setItem(STK_KEY, JSON.stringify(portfolio)); } catch (_) {}
+    }
+
+    function isInfCoins() {
+      return Boolean(typeof isAdmin !== "undefined" && isAdmin && ((typeof isMaster !== "undefined" && isMaster) || typeof AUTH_ON === "undefined" || !AUTH_ON));
+    }
+    function getCoins() {
+      try { return Number(JSON.parse(localStorage.getItem("irfanhub_shop_v1") || "{}").coins) || 0; } catch (_) { return 0; }
+    }
+    function changeCoins(delta) {
+      if (isInfCoins()) return;
+      if (typeof window.addHubCoins === "function") window.addHubCoins(delta, true);
+      else {
+        try {
+          const sd = JSON.parse(localStorage.getItem("irfanhub_shop_v1") || "{}");
+          sd.coins = Math.max(0, (Number(sd.coins) || 50) + Number(delta || 0));
+          localStorage.setItem("irfanhub_shop_v1", JSON.stringify(sd));
+          const c1 = document.getElementById("coinCount"); if (c1 && c1.textContent !== "∞") c1.textContent = sd.coins;
+        } catch (_) {}
+      }
+    }
+
+    // Deterministic shared market price per 10s tick (same for all players!)
+    function priceAt(s, tick) {
+      const wave = Math.sin(tick * s.freq + s.seed) * 0.55
+                 + Math.sin(tick * (s.freq * 2.17) + s.seed * 1.7) * 0.30
+                 + Math.cos(tick * (s.freq * 0.43) + s.seed * 0.9) * 0.15;
+      const noise = Math.sin(Math.sin(tick * 12.9898 + s.seed * 78.233) * 43758.5453) * 0.18;
+      return Math.max(15, Math.round(s.base + s.amp * (wave + noise)));
+    }
+
+    const st = document.createElement("style");
+    st.textContent = `
+      #stockModal { z-index: 122; }
+      .stk-card {
+        background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+        border-radius: 16px; padding: 12px 14px; margin-bottom: 10px;
+      }
+      .stk-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+      .stk-chart { width: 120px; height: 34px; border-radius: 8px; background: rgba(0,0,0,0.35); }
+      .stk-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+      .stk-acts .btn { padding: 5px 10px; font-size: 0.78rem; }
+      .stk-pos { color: #4ade80; font-weight: 800; }
+      .stk-neg { color: #f87171; font-weight: 800; }
+    `;
+    document.head.appendChild(st);
+
+    const sm = document.createElement("div");
+    sm.className = "overlay"; sm.id = "stockModal";
+    sm.onclick = function(e) { if (e.target === sm) sm.classList.remove("open"); };
+    sm.innerHTML = `
+      <div class="dialog" style="max-width:580px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
+          <h3 style="margin:0;">📈 IrfanCoin Beurs</h3>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="shop-bal">🪙 <span id="stkBalVal">50</span></span>
+            <button type="button" class="admin-x" onclick="document.getElementById('stockModal').classList.remove('open')">✕</button>
+          </div>
+        </div>
+        <p class="admin-note" style="margin-bottom:10px;">
+          Koop laag, verkoop hoog! Koersen vernieuwen elke 10s voor iedereen (<b id="stkCountdown">10s</b>).
+        </p>
+        <div id="stkList" style="max-height:58vh;overflow-y:auto;"></div>
+      </div>`;
+    document.body.appendChild(sm);
+
+    function drawSpark(canvas, vals, col) {
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d"), w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const min = Math.min(...vals), max = Math.max(...vals), span = Math.max(1, max - min);
+      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath();
+      vals.forEach((v, i) => {
+        const x = (i / (vals.length - 1)) * (w - 6) + 3;
+        const y = h - 4 - ((v - min) / span) * (h - 8);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function renderStocks() {
+      if (!sm.classList.contains("open")) return;
+      const tick = Math.floor(Date.now() / TICK_MS);
+      const balEl = document.getElementById("stkBalVal");
+      const inf = isInfCoins();
+      const myCoins = getCoins();
+      if (balEl) balEl.textContent = inf ? "∞" : myCoins.toLocaleString("nl-NL");
+
+      const cdEl = document.getElementById("stkCountdown");
+      if (cdEl) cdEl.textContent = Math.max(1, Math.ceil((TICK_MS - (Date.now() % TICK_MS)) / 1000)) + "s";
+
+      const box = document.getElementById("stkList");
+      box.innerHTML = STOCKS.map(s => {
+        const cur = priceAt(s, tick);
+        const prev = priceAt(s, tick - 1);
+        const pct = (((cur - prev) / prev) * 100).toFixed(1);
+        const up = cur >= prev;
+        const pos = portfolio[s.id] || { qty: 0, avg: 0 };
+        const pl = pos.qty > 0 ? Math.round((cur - pos.avg) * pos.qty) : 0;
+
+        return `
+          <div class="stk-card">
+            <div class="stk-top">
+              <div>
+                <b style="font-size:1rem;">${s.ico} ${s.name} <small style="color:var(--muted);">(${s.id})</small></b>
+                <div style="font-size:0.86rem;margin-top:2px;">
+                  Koers: <b>${cur.toLocaleString("nl-NL")} 🪙</b>
+                  <span class="${up ? "stk-pos" : "stk-neg"}">${up ? "▲ +" : "▼ "}${pct}%</span>
+                </div>
+                <small style="color:var(--muted);">
+                  In bezit: <b>${pos.qty}</b>${pos.qty > 0 ? ` (gem. ${Math.round(pos.avg).toLocaleString("nl-NL")} 🪙 · <span class="${pl >= 0 ? "stk-pos" : "stk-neg"}">${pl >= 0 ? "+" : ""}${pl.toLocaleString("nl-NL")} 🪙</span>)` : ""}
+                </small>
+              </div>
+              <canvas class="stk-chart" id="spark-${s.id}" width="120" height="34"></canvas>
+            </div>
+            <div class="stk-acts">
+              <button type="button" class="btn pri" onclick="stkBuy('${s.id}',1)">Koop 1</button>
+              <button type="button" class="btn pri" onclick="stkBuy('${s.id}',5)">Koop 5</button>
+              <button type="button" class="btn pri" onclick="stkBuy('${s.id}',-1)">Koop MAX</button>
+              <button type="button" class="btn" ${pos.qty < 1 ? "disabled" : ""} onclick="stkSell('${s.id}',1)">Verkoop 1</button>
+              <button type="button" class="btn danger" ${pos.qty < 1 ? "disabled" : ""} onclick="stkSell('${s.id}',-1)">Verkoop Alles</button>
+            </div>
+          </div>`;
+      }).join("");
+
+      STOCKS.forEach(s => {
+        const hist = [];
+        for (let i = 19; i >= 0; i--) hist.push(priceAt(s, tick - i));
+        drawSpark(document.getElementById("spark-" + s.id), hist, s.col);
+      });
+    }
+
+    window.stkBuy = function(id, amt) {
+      const s = STOCKS.find(x => x.id === id); if (!s) return;
+      const price = priceAt(s, Math.floor(Date.now() / TICK_MS));
+      const inf = isInfCoins();
+      const myCoins = getCoins();
+      const qty = amt === -1 ? (inf ? 10 : Math.floor(myCoins / price)) : amt;
+      if (qty < 1) return typeof showToast === "function" && showToast("Niet genoeg Hub Coins! 🪙");
+      const cost = qty * price;
+      if (!inf && myCoins < cost) return typeof showToast === "function" && showToast(`Je hebt ${cost.toLocaleString("nl-NL")} 🪙 nodig!`);
+
+      changeCoins(-cost);
+      const cur = portfolio[id] || { qty: 0, avg: 0 };
+      const newQty = cur.qty + qty;
+      portfolio[id] = { qty: newQty, avg: ((cur.qty * cur.avg) + cost) / newQty };
+      savePort(); renderStocks();
+      if (typeof showToast === "function") showToast(`📈 ${qty}x ${s.name} gekocht voor ${cost.toLocaleString("nl-NL")} 🪙!`);
+    };
+
+    window.stkSell = function(id, amt) {
+      const s = STOCKS.find(x => x.id === id); if (!s) return;
+      const cur = portfolio[id]; if (!cur || cur.qty < 1) return;
+      const qty = amt === -1 ? cur.qty : Math.min(cur.qty, amt);
+      const price = priceAt(s, Math.floor(Date.now() / TICK_MS));
+      const earned = qty * price;
+      const profit = Math.round((price - cur.avg) * qty);
+
+      changeCoins(earned);
+      cur.qty -= qty;
+      if (cur.qty <= 0) delete portfolio[id]; else portfolio[id] = cur;
+      savePort(); renderStocks();
+      if (typeof showToast === "function") {
+        showToast(`💰 Verkocht voor +${earned.toLocaleString("nl-NL")} 🪙 (${profit >= 0 ? "Winst: +" : "Verlies: "}${profit.toLocaleString("nl-NL")} 🪙)`);
+      }
+    };
+
+    window.openStockModal = function() {
+      sm.classList.add("open");
+      renderStocks();
+    };
+
+    setInterval(renderStocks, 1000);
+
+    // Voeg [📈 Beurs] tab toe in Winkel/Rad/Krasloten/Pass/Code/Stuur
+    ["openShopModal", "openWheelModal", "openScratchModal", "openRedeemModal", "openPassModal", "openGiftCoinsModal", "openStockModal"].forEach(fn => {
+      const orig = window[fn];
+      if (typeof orig === "function") {
+        window[fn] = function() {
+          orig.apply(this, arguments);
+          setTimeout(() => {
+            document.querySelectorAll(".hub-subtabs").forEach(bar => {
+              if (!bar.querySelector("[data-st='stocks']")) {
+                const b = document.createElement("button");
+                b.type = "button"; b.className = "hub-subtab"; b.dataset.st = "stocks";
+                b.textContent = "📈 Beurs";
+                b.onclick = () => {
+                  bar.closest(".overlay")?.classList.remove("open");
+                  window.openStockModal();
+                };
+                bar.appendChild(b);
+              }
+            });
+            if (sm.classList.contains("open") && !sm.querySelector(".hub-subtabs")) {
+              const firstBar = document.querySelector("#shopModal .hub-subtabs") || document.querySelector(".hub-subtabs");
+              const dlg = sm.querySelector(".dialog");
+              const bar = document.createElement("div");
+              bar.className = "hub-subtabs";
+              bar.innerHTML = `
+                <button type="button" class="hub-subtab" onclick="document.getElementById('stockModal').classList.remove('open');openShopModal()">🛍️ Winkel</button>
+                <button type="button" class="hub-subtab" onclick="document.getElementById('stockModal').classList.remove('open');openWheelModal()">🎡 Rad</button>
+                <button type="button" class="hub-subtab" onclick="document.getElementById('stockModal').classList.remove('open');openScratchModal()">🎟️ Krasloten</button>
+                <button type="button" class="hub-subtab" onclick="document.getElementById('stockModal').classList.remove('open');openPassModal()">🎖️ Pass</button>
+                <button type="button" class="hub-subtab active">📈 Beurs</button>`;
+              dlg.insertBefore(bar, dlg.children[1]);
+            }
+          }, 30);
+        };
+      }
+    });
+  } catch (err) {
+    console.error("Stock Market fout:", err);
   }
 })();
 </script>
