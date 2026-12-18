@@ -14262,25 +14262,69 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
   }
 })();
 </script>
-    <!-- === ANTI-COPY, ANTI-INSPECT & GAME HTML SHIELD === -->
+    <!-- === 🛡️ TOGGLEABLE ANTI-THEFT & ANTI-INSPECT SHIELD === -->
 <script>
 (function(){
   try {
-    // 1. Anti-Embed: voorkom dat anderen jouw hele site in een iframe zetten
-    if (window.top !== window.self) {
+    const THEFT_KEY = "irfanhub_antitheft_v1";
+    let theftCfg = readJson(THEFT_KEY, { on: true, strict: true, hideStorage: true });
+    if (!theftCfg || typeof theftCfg !== "object") theftCfg = { on: true, strict: true, hideStorage: true };
+
+    const st = document.createElement("style");
+    st.textContent = `
+      body.ig-theft-on .wrap { -webkit-user-select: none; user-select: none; }
+      body.ig-theft-on input, body.ig-theft-on textarea { -webkit-user-select: text !important; user-select: text !important; }
+      #igDevtoolsBlocker {
+        display: none; position: fixed; inset: 0; z-index: 999999;
+        background: #04060e; align-items: center; justify-content: center; padding: 24px; text-align: center;
+      }
+      #igDevtoolsBlocker.open { display: flex; }
+      .ig-dt-box {
+        max-width: 440px; padding: 28px; border-radius: 24px;
+        background: #0b1222; border: 2px solid #ef4444; box-shadow: 0 25px 70px rgba(0,0,0,0.9);
+      }
+    `;
+    document.head.appendChild(st);
+
+    const dtBlock = document.createElement("div");
+    dtBlock.id = "igDevtoolsBlocker";
+    dtBlock.innerHTML = `
+      <div class="ig-dt-box">
+        <div style="font-size:3rem;margin-bottom:8px;">🛡️</div>
+        <h3 style="color:#f87171;margin-bottom:8px;">Inspecteren Geblokkeerd</h3>
+        <p style="color:#cbd5e1;font-size:0.94rem;line-height:1.5;margin-bottom:14px;">
+          Developer Tools (Inspect) is uitgeschakeld op deze website. Sluit Developer Tools om weer verder te spelen!
+        </p>
+        <button type="button" class="btn pri" onclick="location.reload()">↻ Opnieuw laden</button>
+      </div>`;
+    document.body.appendChild(dtBlock);
+
+    function shieldActive() {
+      return Boolean(theftCfg.on && (typeof isAdmin === "undefined" || !isAdmin));
+    }
+
+    // 1. Anti-Embed
+    if (window.top !== window.self && shieldActive()) {
       try { window.top.location = window.location.href; } catch (_) {}
       document.documentElement.innerHTML = "";
     }
 
-    // 2. Blokkeer DevTools sneltoetsen, View Source (Ctrl+U) & Opslaan (Ctrl+S) voor bezoekers
+    // 2. Blokkeer DevTools sneltoetsen, View Source, Opslaan & Ctrl+C (buiten inputs)
+    function isTypingTarget(el) {
+      if (!el) return false;
+      const tag = el.tagName;
+      return tag === "INPUT" || tag === "TEXTAREA" || el.isContentEditable;
+    }
+
     function isBlockedKey(e) {
-      if (typeof isAdmin !== "undefined" && isAdmin) return false;
+      if (!shieldActive()) return false;
       const k = (e.key || "").toUpperCase();
       const ctrlOrCmd = e.ctrlKey || e.metaKey;
       if (k === "F12") return true;
-      if (ctrlOrCmd && e.shiftKey && (k === "I" || k === "J" || k === "C" || k === "K")) return true;
+      if (ctrlOrCmd && e.shiftKey && (k === "I" || k === "J" || k === "C" || k === "K" || k === "S")) return true;
       if (ctrlOrCmd && (k === "U" || k === "S")) return true;
       if (e.metaKey && e.altKey && (k === "I" || k === "J" || k === "C" || k === "U")) return true;
+      if (ctrlOrCmd && (k === "C" || k === "X" || k === "A") && !isTypingTarget(e.target)) return true;
       return false;
     }
 
@@ -14288,34 +14332,61 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
       if (isBlockedKey(e)) {
         e.preventDefault();
         e.stopPropagation();
-        if (typeof showToast === "function") showToast("🔒 Inspecteren & opslaan is uitgeschakeld.");
+        if (typeof showToast === "function") showToast("🛡️ Diefstal-beveiliging: kopiëren & inspecteren staat uit.");
         return false;
       }
     }
 
     document.addEventListener("keydown", blockKeys, true);
 
-    // Blokkeer rechtermuisknop voor bezoekers (behalve in typvakken)
-    document.addEventListener("contextmenu", function(e) {
-      if (typeof isAdmin !== "undefined" && isAdmin) return;
-      const tag = e.target && e.target.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA") return;
-      e.preventDefault();
+    document.addEventListener("copy", function(e) {
+      if (shieldActive() && !isTypingTarget(e.target)) {
+        e.preventDefault();
+        if (typeof showToast === "function") showToast("🛡️ Kopiëren is geblokkeerd.");
+      }
     }, true);
 
-    // Blokkeer drag-and-drop van afbeeldingen/teksten
+    document.addEventListener("contextmenu", function(e) {
+      if (shieldActive() && !isTypingTarget(e.target)) e.preventDefault();
+    }, true);
+
     document.addEventListener("dragstart", function(e) {
-      if (typeof isAdmin !== "undefined" && isAdmin) return;
-      if (e.target && e.target.tagName === "IMG") e.preventDefault();
+      if (shieldActive() && e.target && (e.target.tagName === "IMG" || e.target.tagName === "A")) e.preventDefault();
     });
 
-    // 3. Bescherm HTML-games: verberg ruwe srcdoc-code + blokkeer inspecteren in de game
+    function syncShieldBody() {
+      document.body.classList.toggle("ig-theft-on", shieldActive());
+      if (!shieldActive() || !theftCfg.strict) dtBlock.classList.remove("open");
+    }
+
+    // 3. Bescherm HTML-games (Blob URL + injectie van Anti-Copy/Anti-Inspect in game HTML)
+    function injectGameShield(html) {
+      const inject = `
+        <style>*{-webkit-user-select:none!important;user-select:none!important;}input,textarea{user-select:text!important;-webkit-user-select:text!important;}</style>
+        <script>
+        (function(){
+          function okEl(t){return t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable);}
+          document.addEventListener("contextmenu",function(e){if(!okEl(e.target))e.preventDefault();},true);
+          document.addEventListener("copy",function(e){if(!okEl(e.target))e.preventDefault();},true);
+          document.addEventListener("keydown",function(e){
+            var k=(e.key||"").toUpperCase(), c=e.ctrlKey||e.metaKey;
+            if(k==="F12"||(c&&e.shiftKey&&"IJCKS".indexOf(k)>=0)||(c&&(k==="U"||k==="S"))||(c&&(k==="C"||k==="X")&&!okEl(e.target))){
+              e.preventDefault(); e.stopPropagation();
+            }
+          },true);
+        })();
+        <\/script>`;
+      if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, m => m + inject);
+      return inject + html;
+    }
+
     function lockFrameDoc(frame) {
-      if (typeof isAdmin !== "undefined" && isAdmin) return;
+      if (!shieldActive()) return;
       try {
         const doc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
         if (!doc) return;
-        doc.addEventListener("contextmenu", function(e) { e.preventDefault(); }, true);
+        doc.addEventListener("contextmenu", function(e) { if (!isTypingTarget(e.target)) e.preventDefault(); }, true);
+        doc.addEventListener("copy", function(e) { if (!isTypingTarget(e.target)) e.preventDefault(); }, true);
         doc.addEventListener("keydown", blockKeys, true);
       } catch (_) {}
     }
@@ -14326,20 +14397,21 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
         _origLaunchSec.apply(this, arguments);
         const frame = document.getElementById("frame");
         const ntb = document.getElementById("newTabBtn");
-        const adminNow = (typeof isAdmin !== "undefined" && isAdmin);
+        const on = shieldActive();
 
-        if (ntb) ntb.style.display = (!adminNow && item && item.type === "html") ? "none" : "";
+        if (ntb) ntb.style.display = (on && item && item.type === "html") ? "none" : "";
 
-        if (!adminNow && frame && item && item.type === "html" && item.html) {
-          const blobUrl = URL.createObjectURL(new Blob([item.html], { type: "text/html" }));
+        if (on && frame && item && item.type === "html" && item.html) {
+          const shieldedHtml = injectGameShield(item.html);
+          const blobUrl = URL.createObjectURL(new Blob([shieldedHtml], { type: "text/html" }));
           frame.removeAttribute("srcdoc");
           frame.src = blobUrl;
           frame.addEventListener("load", function onSecLoad() {
             frame.removeEventListener("load", onSecLoad);
-            setTimeout(function() { URL.revokeObjectURL(blobUrl); }, 350);
+            setTimeout(function() { URL.revokeObjectURL(blobUrl); }, 500);
             lockFrameDoc(frame);
           });
-        } else if (!adminNow && frame) {
+        } else if (on && frame) {
           frame.addEventListener("load", function onLinkLoad() {
             frame.removeEventListener("load", onLinkLoad);
             lockFrameDoc(frame);
@@ -14351,20 +14423,127 @@ const amount = isMaster ? Math.max(1, Math.min(9000000000000000, Math.floor(rawA
     const _origNewTabSec = window.openCurrentInNewTab;
     if (typeof _origNewTabSec === "function") {
       window.openCurrentInNewTab = function() {
-        if ((typeof isAdmin === "undefined" || !isAdmin) && typeof currentPlayerItem !== "undefined" && currentPlayerItem && currentPlayerItem.type === "html") {
+        if (shieldActive() && typeof currentPlayerItem !== "undefined" && currentPlayerItem && currentPlayerItem.type === "html") {
           return;
         }
         return _origNewTabSec.apply(this, arguments);
       };
     }
 
-    // 4. Maak de console stil voor gewone bezoekers
-    setTimeout(function() {
-      if (typeof isAdmin === "undefined" || !isAdmin) {
-        try { console.clear(); } catch (_) {}
+    // 4. Strict DevTools Detector (vangt ook Chrome ⋮ menu Inspect!)
+    const bait = document.createElement("div");
+    let baitTripped = false;
+    try {
+      Object.defineProperty(bait, "id", {
+        get: function() { baitTripped = true; return "ig_shield"; }
+      });
+    } catch (_) {}
+
+    setInterval(function() {
+      syncShieldBody();
+      if (!shieldActive() || !theftCfg.strict) return;
+      baitTripped = false;
+      try { console.debug(bait); console.clear(); } catch (_) {}
+
+      const t0 = performance.now();
+      try { (function(){}).constructor("debugger")(); } catch (_) {}
+      const paused = (performance.now() - t0) > 120;
+
+      if (baitTripped || paused) {
+        if (typeof closePlayer === "function" && document.getElementById("player")?.classList.contains("open")) {
+          closePlayer();
+        }
+        dtBlock.classList.add("open");
+      } else {
+        dtBlock.classList.remove("open");
       }
-    }, 1500);
-  } catch (_) {}
+    }, 1800);
+
+    // 5. Verberg ruwe game HTML uit localStorage voor bezoekers
+    function scrubVisitorStorage() {
+      if (shieldActive() && theftCfg.hideStorage && typeof CLOUD_ON !== "undefined" && CLOUD_ON && typeof STORAGE_KEY !== "undefined") {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      }
+    }
+
+    // 6. Beheer -> Instellingen: 🛡️ Diefstal-Beveiliging (AAN / UIT)
+    function renderTheftSettingsCard() {
+      const sec = document.getElementById("sec-instellingen");
+      if (!sec) return;
+      let card = document.getElementById("igTheftAdminCard");
+      if (!card) {
+        card = document.createElement("div");
+        card.id = "igTheftAdminCard";
+        card.className = "box-card";
+        sec.insertBefore(card, sec.firstChild);
+      }
+
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <h4 style="margin:0;">🛡️ Diefstal-Beveiliging (Anti-Theft)</h4>
+          <span class="chip ${theftCfg.on ? "ok" : "off"}">${theftCfg.on ? "🛡️ AAN" : "Uit"}</span>
+        </div>
+        <p class="admin-note">Blokkeert <b>Ctrl+C</b>, <b>Ctrl+Shift+I</b>, <b>F12</b>, <b>Ctrl+U</b> en rechtermuisknop voor bezoekers zodat vrienden je game-HTML niet kunnen kopiëren. (Jij als Admin wordt nooit geblokkeerd.)</p>
+        <div style="display:flex;flex-direction:column;gap:9px;">
+          <label class="sw"><input type="checkbox" class="toggle" id="thProtOn" ${theftCfg.on ? "checked" : ""}> 🛡️ Diefstal-Beveiliging Aan (Anti-Copy &amp; Anti-Inspect)</label>
+          <label class="sw"><input type="checkbox" class="toggle" id="thProtStrict" ${theftCfg.strict ? "checked" : ""} ${theftCfg.on ? "" : "disabled"}> 🚨 Strict DevTools Shield (Sluit game direct als Inspect open is)</label>
+          <label class="sw"><input type="checkbox" class="toggle" id="thProtHideLs" ${theftCfg.hideStorage ? "checked" : ""} ${theftCfg.on ? "" : "disabled"}> 🔒 Verberg HTML-games uit LocalStorage voor bezoekers</label>
+        </div>`;
+
+      async function saveTheft() {
+        if (typeof isAdmin === "undefined" || !isAdmin) return;
+        theftCfg = {
+          on: Boolean(document.getElementById("thProtOn")?.checked),
+          strict: Boolean(document.getElementById("thProtStrict")?.checked),
+          hideStorage: Boolean(document.getElementById("thProtHideLs")?.checked)
+        };
+        localStorage.setItem(THEFT_KEY, JSON.stringify(theftCfg));
+        syncShieldBody();
+        renderTheftSettingsCard();
+        if (typeof logAction === "function") logAction(`Diefstal-beveiliging: ${theftCfg.on ? "AAN" : "UIT"}`);
+        if (typeof CLOUD_ON !== "undefined" && CLOUD_ON && typeof pushCloudNow === "function") await pushCloudNow();
+        if (typeof showToast === "function") showToast(theftCfg.on ? "🛡️ Diefstal-beveiliging staat AAN voor iedereen!" : "⚠️ Diefstal-beveiliging UITGEZET.");
+      }
+
+      document.getElementById("thProtOn").onchange = saveTheft;
+      document.getElementById("thProtStrict").onchange = saveTheft;
+      document.getElementById("thProtHideLs").onchange = saveTheft;
+    }
+
+    const _origOpenTheft = window.openPanel;
+    if (typeof _origOpenTheft === "function") {
+      window.openPanel = function(section) {
+        const res = _origOpenTheft.apply(this, arguments);
+        if (section === "instellingen") renderTheftSettingsCard();
+        return res;
+      };
+    }
+
+    const _origBuildTheft = window.buildPublicState;
+    window.buildPublicState = function() {
+      const stObj = _origBuildTheft ? _origBuildTheft.apply(this, arguments) : {};
+      stObj.antiTheft = theftCfg;
+      return stObj;
+    };
+
+    const _origApplyTheft = window.applyCloudState;
+    window.applyCloudState = function(d) {
+      if (_origApplyTheft) _origApplyTheft.apply(this, arguments);
+      if (d && d.antiTheft && typeof d.antiTheft === "object") {
+        theftCfg = Object.assign({ on: true, strict: true, hideStorage: true }, d.antiTheft);
+        localStorage.setItem(THEFT_KEY, JSON.stringify(theftCfg));
+      }
+      scrubVisitorStorage();
+      syncShieldBody();
+      if (document.getElementById("sec-instellingen")?.style.display === "block") renderTheftSettingsCard();
+    };
+
+    new MutationObserver(syncShieldBody).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    syncShieldBody();
+    renderTheftSettingsCard();
+  } catch (err) {
+    console.error("Anti-Theft Shield fout:", err);
+  }
 })();
 </script>
     <!-- === 👑 MASTER ADMIN NOTIFICATIE BIJ KRASLOT / WINKEL ADMIN WIN === -->
