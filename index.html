@@ -18585,5 +18585,778 @@ function startHubStream() {
   }
 })();
 </script>
+    <!-- === ✨ MEGA ANIMATION PACK (#11, #21-#30, #31, #32, #37) === -->
+<script>
+(function(){
+  try {
+    // ---------- Helpers ----------
+    function isInfCoins() {
+      return Boolean(typeof isAdmin !== "undefined" && isAdmin && ((typeof isMaster !== "undefined" && isMaster) || typeof AUTH_ON === "undefined" || !AUTH_ON));
+    }
+    function getCoins() {
+      try { return Number(JSON.parse(localStorage.getItem("irfanhub_shop_v1") || "{}").coins) || 0; } catch (_) { return 0; }
+    }
+    function changeCoins(delta) {
+      if (isInfCoins()) return;
+      if (typeof window.addHubCoins === "function") {
+        window.addHubCoins(delta, true);
+      } else {
+        try {
+          const sd = JSON.parse(localStorage.getItem("irfanhub_shop_v1") || "{}");
+          sd.coins = Math.max(0, (Number(sd.coins) || 50) + Number(delta || 0));
+          localStorage.setItem("irfanhub_shop_v1", JSON.stringify(sd));
+          const c1 = document.getElementById("coinCount"); if (c1 && c1.textContent !== "∞") c1.textContent = sd.coins;
+        } catch (_) {}
+      }
+    }
+    function grantHubXp(n) {
+      try {
+        const s = JSON.parse(localStorage.getItem("irfanhub_xp_v1") || "{}");
+        s.xp = (Number(s.xp) || 0) + n;
+        localStorage.setItem("irfanhub_xp_v1", JSON.stringify(s));
+        if (typeof updateLevelChip === "function") updateLevelChip();
+      } catch (_) {}
+    }
+    function grantPetXp(n) {
+      try {
+        const p = JSON.parse(localStorage.getItem("irfanhub_pet_v1") || "{}");
+        p.xp = (Number(p.xp) || 0) + n;
+        localStorage.setItem("irfanhub_pet_v1", JSON.stringify(p));
+        const lvlEl = document.getElementById("petLvl");
+        if (lvlEl) lvlEl.textContent = "Lv" + (1 + Math.floor(Math.sqrt(p.xp / 30)));
+      } catch (_) {}
+    }
+    function popSparkles() {
+      const c = document.getElementById("confettiCanvas"); if (!c) return;
+      const ctx = c.getContext("2d");
+      c.width = window.innerWidth; c.height = window.innerHeight; c.style.display = "block";
+      const cols = ["#fbbf24", "#34d399", "#38bdf8", "#ec4899", "#ffffff"];
+      const pts = Array.from({ length: 75 }, () => ({
+        x: Math.random() * c.width, y: -20 - Math.random() * 120,
+        vx: (Math.random() - 0.5) * 4.5, vy: 3 + Math.random() * 5,
+        sz: 5 + Math.random() * 6, col: cols[Math.floor(Math.random() * cols.length)], r: Math.random() * 6
+      }));
+      let f = 0;
+      (function step() {
+        ctx.clearRect(0, 0, c.width, c.height);
+        for (const p of pts) {
+          p.x += p.vx; p.y += p.vy; p.r += 0.1;
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+          ctx.fillStyle = p.col; ctx.fillRect(-p.sz / 2, -p.sz / 2, p.sz, p.sz * 0.6); ctx.restore();
+        }
+        if (++f < 120) requestAnimationFrame(step); else c.style.display = "none";
+      })();
+    }
+
+    // ---------- CSS ----------
+    const st = document.createElement("style");
+    st.textContent = `
+      /* #11 Music-Reactive Header & Hero */
+      body.lofi-reactive header.top {
+        box-shadow: 0 18px 50px -14px rgba(0,0,0,0.9), 0 0 calc(10px + var(--beat, 0) * 32px) color-mix(in srgb, var(--acc) 70%, #34d399) !important;
+      }
+      body.lofi-reactive .gotd-hero {
+        box-shadow: 0 30px 80px -24px rgba(0,0,0,0.85), 0 0 calc(14px + var(--beat, 0) * 44px) color-mix(in srgb, var(--acc) 65%, #a855f7) !important;
+      }
+      body.lofi-reactive .brand-logo {
+        transform: scale(calc(1 + var(--beat, 0) * 0.12)) !important;
+      }
+
+      /* #21-#30 Animated Background Canvas */
+      #igAnimBgCanvas {
+        display: none; position: fixed; inset: 0; width: 100%; height: 100%;
+        z-index: 0; pointer-events: none;
+      }
+      .abg-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-top: 8px; }
+      .abg-btn {
+        padding: 8px 10px; border-radius: 11px; border: 1px solid var(--border);
+        background: #050914; color: #e2e8f0; font-weight: 700; font-size: 0.8rem;
+        text-align: left; cursor: pointer; transition: 0.15s;
+      }
+      .abg-btn:hover { border-color: var(--acc); }
+      .abg-btn.active { border-color: #22c55e; background: rgba(34,197,94,0.16); color: #fff; }
+
+      /* #31 CS:GO Case-Opening Spinner */
+      #crateSpinModal { z-index: 135; }
+      .cs-viewport {
+        position: relative; width: 100%; height: 132px; overflow: hidden;
+        border-radius: 18px; background: #040712; border: 2px solid rgba(251,191,36,0.45);
+        box-shadow: inset 0 0 36px rgba(0,0,0,0.9); margin: 12px 0 16px;
+      }
+      .cs-needle {
+        position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; z-index: 5;
+        transform: translateX(-50%); background: #ef4444; box-shadow: 0 0 14px #ef4444;
+      }
+      .cs-needle::before {
+        content: "▼"; position: absolute; top: -2px; left: 50%; transform: translateX(-50%);
+        color: #ef4444; font-size: 14px;
+      }
+      .cs-reel {
+        display: flex; align-items: center; gap: 10px; height: 100%; padding: 10px 0;
+        will-change: transform;
+      }
+      .cs-slot {
+        width: 110px; height: 104px; flex-shrink: 0; border-radius: 14px;
+        background: rgba(255,255,255,0.05); border: 2px solid var(--border);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; padding: 6px;
+      }
+      .cs-slot.rar-common   { border-color: #64748b; background: rgba(100,116,139,0.12); }
+      .cs-slot.rar-rare     { border-color: #38bdf8; background: rgba(56,189,248,0.15); }
+      .cs-slot.rar-epic     { border-color: #a855f7; background: rgba(168,85,247,0.18); }
+      .cs-slot.rar-mythic   { border-color: #fbbf24; background: rgba(251,191,36,0.20); box-shadow: 0 0 18px rgba(251,191,36,0.35); }
+      .cs-slot i { font-style: normal; font-size: 2rem; line-height: 1.1; }
+      .cs-slot b { font-size: 0.72rem; margin-top: 4px; color: #f8fafc; line-height: 1.15; }
+
+      /* #32 Epic Level-Up Banner */
+      #igLvlUpBanner {
+        position: fixed; top: -140px; left: 50%; transform: translateX(-50%); z-index: 282;
+        pointer-events: none; opacity: 0;
+        width: min(460px, calc(100vw - 24px));
+        padding: 14px 20px; border-radius: 22px;
+        background: linear-gradient(135deg, rgba(22, 26, 48, 0.97), rgba(45, 22, 62, 0.97));
+        border: 2px solid #fbbf24;
+        box-shadow: 0 22px 60px rgba(0,0,0,0.9), 0 0 40px rgba(251,191,36,0.45);
+        display: flex; align-items: center; gap: 14px;
+        transition: top 0.52s cubic-bezier(0.2, 0.9, 0.25, 1.2), opacity 0.35s;
+      }
+      #igLvlUpBanner.show { top: 20px; opacity: 1; }
+      .lu-emblem {
+        width: 54px; height: 54px; border-radius: 50%; flex-shrink: 0;
+        background: linear-gradient(135deg, #fbbf24, #f97316);
+        color: #1a0f02; font: 900 1.45rem 'Outfit', sans-serif;
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 0 24px rgba(251,191,36,0.75);
+        animation: luPulse 0.8s ease-in-out infinite alternate;
+      }
+      @keyframes luPulse { from { transform: scale(1); } to { transform: scale(1.1); } }
+
+      /* #37 Walking, Flipping & Heart-Bursting Pet */
+      #petDock { transition: transform 1.8s ease-in-out; }
+      #petBtn.pet-flip { animation: petFlip360 0.65s ease-out !important; }
+      @keyframes petFlip360 {
+        0%   { transform: translateY(0) rotate(0deg) scale(1); }
+        45%  { transform: translateY(-28px) rotate(180deg) scale(1.18); }
+        100% { transform: translateY(0) rotate(360deg) scale(1); }
+      }
+      #petIco { display: inline-block; transition: transform 0.2s; }
+      #petIco.face-left { transform: scaleX(-1); }
+      .pet-heart-fx {
+        position: fixed; z-index: 165; pointer-events: none; font-size: 1.25rem;
+        animation: petHeartUp 1.05s ease-out forwards;
+      }
+      @keyframes petHeartUp {
+        0%   { transform: translate(-50%, 0) scale(0.6); opacity: 1; }
+        100% { transform: translate(var(--hx, -50%), -68px) scale(1.3); opacity: 0; }
+      }
+    `;
+    document.head.appendChild(st);
+
+    // =========================================================================
+    // #11 MUSIC-REACTIVE HEADER & HERO GLOW
+    // =========================================================================
+    const lofiVizEl = document.getElementById("lofiViz");
+    const lofiToggleBtn = document.getElementById("lofiToggleBtn");
+    let beatSmooth = 0;
+
+    (function beatLoop() {
+      const playing = lofiToggleBtn && lofiToggleBtn.classList.contains("playing");
+      document.body.classList.toggle("lofi-reactive", Boolean(playing));
+
+      if (playing && lofiVizEl) {
+        let energy = 0.25;
+        try {
+          const vctx = lofiVizEl.getContext("2d", { willReadFrequently: true });
+          const data = vctx.getImageData(0, 0, lofiVizEl.width, 13).data;
+          let lit = 0;
+          for (let i = 3; i < data.length; i += 16) {
+            if (data[i] > 100) lit++;
+          }
+          energy = Math.min(1, lit / 40);
+        } catch (_) {}
+        beatSmooth = beatSmooth * 0.65 + energy * 0.35;
+        document.documentElement.style.setProperty("--beat", beatSmooth.toFixed(3));
+      } else if (beatSmooth > 0.01) {
+        beatSmooth = 0;
+        document.documentElement.style.setProperty("--beat", "0");
+      }
+      requestAnimationFrame(beatLoop);
+    })();
+
+    // =========================================================================
+    // #21-#30: 10 LIVE ANIMATED BACKGROUNDS (IN 🎨 DESIGN)
+    // =========================================================================
+    const ABG_KEY = "irfanhub_anim_bg_v1";
+    const ANIM_BGS = [
+      { id: "none",          name: "❌ Geen animatie" },
+      { id: "constellation", name: "🕸️ Spiderweb Nodes (#21)" },
+      { id: "fireflies",     name: "✨ Fireflies (#22)" },
+      { id: "spaceflight",   name: "🚀 3D Space Flight (#23)" },
+      { id: "lavalamp",      name: "🫧 Lava Lamp Blobs (#24)" },
+      { id: "cyberrain",     name: "🌧️ Cyber Neon Rain (#25)" },
+      { id: "psshapes",      name: "🎮 PS5 Shapes (#26)" },
+      { id: "matrixbg",      name: "💚 Chill Matrix (#27)" },
+      { id: "shootingstars", name: "🌠 Shooting Stars (#28)" },
+      { id: "sakura",        name: "🌸 Sakura Petals (#29)" },
+      { id: "aurora_bg",     name: "🌌 Aurora Ribbons (#30)" }
+    ];
+
+    let curAnimBg = localStorage.getItem(ABG_KEY) || "none";
+    if (!ANIM_BGS.some(x => x.id === curAnimBg)) curAnimBg = "none";
+
+    let bgCanvas = document.getElementById("igAnimBgCanvas");
+    if (!bgCanvas) {
+      bgCanvas = document.createElement("canvas");
+      bgCanvas.id = "igAnimBgCanvas";
+      document.body.insertBefore(bgCanvas, document.body.firstChild);
+    }
+    const bgCtx = bgCanvas.getContext("2d");
+    let bgRaf = null;
+    let mousePt = { x: -9999, y: -9999 };
+    window.addEventListener("mousemove", e => { mousePt.x = e.clientX; mousePt.y = e.clientY; }, { passive: true });
+    window.addEventListener("resize", () => {
+      if (bgCanvas) { bgCanvas.width = window.innerWidth; bgCanvas.height = window.innerHeight; }
+    });
+
+    function startAnimBg() {
+      cancelAnimationFrame(bgRaf);
+      bgRaf = null;
+      const glow = document.querySelector(".glow");
+
+      if (!curAnimBg || curAnimBg === "none") {
+        bgCanvas.style.display = "none";
+        if (glow && !document.getElementById("userBgLayer")?.style.backgroundImage?.includes("url")) {
+          // Laat standaard applyUserTheme glow herstellen indien nodig
+        }
+        return;
+      }
+
+      if (glow) glow.style.display = "none";
+      bgCanvas.style.display = "block";
+      let w = bgCanvas.width = window.innerWidth;
+      let h = bgCanvas.height = window.innerHeight;
+      const t0 = performance.now();
+      let last = t0;
+
+      // Particle pools per type
+      const nodes = Array.from({ length: 65 }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - 0.5) * 45, vy: (Math.random() - 0.5) * 45 }));
+      const flies = Array.from({ length: 50 }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - 0.5) * 28, vy: (Math.random() - 0.5) * 28, ph: Math.random() * 6, c: Math.random() > 0.35 ? "#fde047" : "#38bdf8" }));
+      const stars3d = Array.from({ length: 140 }, () => ({ x: (Math.random() - 0.5) * 2, y: (Math.random() - 0.5) * 2, z: Math.random() }));
+      const blobs = Array.from({ length: 6 }, (_, i) => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - 0.5) * 55, vy: (Math.random() - 0.5) * 55, r: 120 + Math.random() * 140, c: ["#1f6fe5", "#a855f7", "#ec4899", "#06b6d4", "#8b5cf6", "#3b82f6"][i] }));
+      const rain = Array.from({ length: 85 }, () => ({ x: Math.random() * w, y: Math.random() * h, spd: 380 + Math.random() * 340, c: Math.random() > 0.5 ? "rgba(236,72,153,0.42)" : "rgba(56,189,248,0.42)" }));
+      const shapes = Array.from({ length: 26 }, (_, i) => ({ x: Math.random() * w, y: Math.random() * h, vy: -(18 + Math.random() * 25), rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.8, kind: i % 4, c: ["#38bdf8", "#ec4899", "#a855f7", "#34d399"][i % 4] }));
+      const mCols = Math.ceil(w / 20), mDrops = Array(mCols).fill(0).map(() => Math.random() * h / 20);
+      const comets = [];
+      const petals = Array.from({ length: 42 }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: 35 + Math.random() * 35, vy: 45 + Math.random() * 55, rot: Math.random() * 6, sz: 7 + Math.random() * 7 }));
+
+      function tick(now) {
+        if (curAnimBg === "none") return;
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        if (document.getElementById("player")?.classList.contains("open")) { bgRaf = requestAnimationFrame(tick); return; }
+        if (w !== window.innerWidth || h !== window.innerHeight) { w = bgCanvas.width = window.innerWidth; h = bgCanvas.height = window.innerHeight; }
+
+        if (curAnimBg === "matrixbg") {
+          bgCtx.fillStyle = "rgba(4, 6, 12, 0.14)";
+          bgCtx.fillRect(0, 0, w, h);
+          bgCtx.fillStyle = "rgba(34, 197, 94, 0.36)";
+          bgCtx.font = "15px monospace";
+          for (let i = 0; i < mDrops.length; i++) {
+            const ch = "01IRFAN"[Math.floor(Math.random() * 7)];
+            bgCtx.fillText(ch, i * 20, mDrops[i] * 20);
+            if (mDrops[i] * 20 > h && Math.random() > 0.97) mDrops[i] = 0;
+            mDrops[i] += 0.38;
+          }
+        } else {
+          bgCtx.clearRect(0, 0, w, h);
+
+          if (curAnimBg === "constellation") {
+            for (const p of nodes) {
+              p.x += p.vx * dt; p.y += p.vy * dt;
+              if (p.x < 0 || p.x > w) p.vx *= -1;
+              if (p.y < 0 || p.y > h) p.vy *= -1;
+            }
+            for (let i = 0; i < nodes.length; i++) {
+              const a = nodes[i];
+              const md = Math.hypot(a.x - mousePt.x, a.y - mousePt.y);
+              if (md < 170) {
+                bgCtx.strokeStyle = `rgba(56, 189, 248, ${(1 - md / 170) * 0.55})`;
+                bgCtx.lineWidth = 1.4; bgCtx.beginPath(); bgCtx.moveTo(a.x, a.y); bgCtx.lineTo(mousePt.x, mousePt.y); bgCtx.stroke();
+              }
+              for (let j = i + 1; j < nodes.length; j++) {
+                const b = nodes[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+                if (d < 130) {
+                  bgCtx.strokeStyle = `rgba(147, 197, 253, ${(1 - d / 130) * 0.25})`;
+                  bgCtx.lineWidth = 1; bgCtx.beginPath(); bgCtx.moveTo(a.x, a.y); bgCtx.lineTo(b.x, b.y); bgCtx.stroke();
+                }
+              }
+              bgCtx.fillStyle = "rgba(186,230,253,0.75)";
+              bgCtx.beginPath(); bgCtx.arc(a.x, a.y, 2.2, 0, Math.PI * 2); bgCtx.fill();
+            }
+          } else if (curAnimBg === "fireflies") {
+            for (const f of flies) {
+              f.x += f.vx * dt; f.y += f.vy * dt; f.ph += dt * 2.4;
+              if (f.x < 0) f.x = w; if (f.x > w) f.x = 0; if (f.y < 0) f.y = h; if (f.y > h) f.y = 0;
+              const a = 0.2 + 0.75 * (0.5 + 0.5 * Math.sin(f.ph));
+              bgCtx.globalAlpha = a; bgCtx.fillStyle = f.c; bgCtx.shadowColor = f.c; bgCtx.shadowBlur = 14;
+              bgCtx.beginPath(); bgCtx.arc(f.x, f.y, 3, 0, Math.PI * 2); bgCtx.fill();
+            }
+            bgCtx.shadowBlur = 0; bgCtx.globalAlpha = 1;
+          } else if (curAnimBg === "spaceflight") {
+            for (const s of stars3d) {
+              s.z -= dt * 0.35; if (s.z <= 0.02) { s.z = 1; s.x = (Math.random() - 0.5) * 2; s.y = (Math.random() - 0.5) * 2; }
+              const sx = w / 2 + (s.x / s.z) * w * 0.45, sy = h / 2 + (s.y / s.z) * h * 0.45;
+              const r = (1 - s.z) * 2.8;
+              bgCtx.fillStyle = `rgba(255,255,255,${1 - s.z * 0.7})`;
+              bgCtx.beginPath(); bgCtx.arc(sx, sy, r, 0, Math.PI * 2); bgCtx.fill();
+            }
+          } else if (curAnimBg === "lavalamp") {
+            bgCtx.filter = "blur(55px)";
+            for (const b of blobs) {
+              b.x += b.vx * dt; b.y += b.vy * dt;
+              if (b.x < -80 || b.x > w + 80) b.vx *= -1;
+              if (b.y < -80 || b.y > h + 80) b.vy *= -1;
+              bgCtx.globalAlpha = 0.34; bgCtx.fillStyle = b.c;
+              bgCtx.beginPath(); bgCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2); bgCtx.fill();
+            }
+            bgCtx.filter = "none"; bgCtx.globalAlpha = 1;
+          } else if (curAnimBg === "cyberrain") {
+            for (const r of rain) {
+              r.y += r.spd * dt; if (r.y > h + 20) { r.y = -30; r.x = Math.random() * w; }
+              bgCtx.strokeStyle = r.c; bgCtx.lineWidth = 1.8;
+              bgCtx.beginPath(); bgCtx.moveTo(r.x, r.y); bgCtx.lineTo(r.x, r.y - 22); bgCtx.stroke();
+            }
+          } else if (curAnimBg === "psshapes") {
+            for (const s of shapes) {
+              s.y += s.vy * dt; s.rot += s.vr * dt;
+              if (s.y < -40) { s.y = h + 40; s.x = Math.random() * w; }
+              bgCtx.save(); bgCtx.translate(s.x, s.y); bgCtx.rotate(s.rot);
+              bgCtx.strokeStyle = s.c; bgCtx.globalAlpha = 0.36; bgCtx.lineWidth = 2.4;
+              if (s.kind === 0) { bgCtx.beginPath(); bgCtx.arc(0, 0, 11, 0, Math.PI * 2); bgCtx.stroke(); }
+              else if (s.kind === 1) { bgCtx.strokeRect(-10, -10, 20, 20); }
+              else if (s.kind === 2) { bgCtx.beginPath(); bgCtx.moveTo(0, -12); bgCtx.lineTo(11, 9); bgCtx.lineTo(-11, 9); bgCtx.closePath(); bgCtx.stroke(); }
+              else { bgCtx.beginPath(); bgCtx.moveTo(-9, -9); bgCtx.lineTo(9, 9); bgCtx.moveTo(9, -9); bgCtx.lineTo(-9, 9); bgCtx.stroke(); }
+              bgCtx.restore();
+            }
+            bgCtx.globalAlpha = 1;
+          } else if (curAnimBg === "shootingstars") {
+            for (const s of stars3d) {
+              bgCtx.fillStyle = "rgba(255,255,255,0.45)";
+              bgCtx.fillRect((s.x * 0.5 + 0.5) * w, (s.y * 0.5 + 0.5) * h, 1.5, 1.5);
+            }
+            if (Math.random() < 0.03) comets.push({ x: Math.random() * w * 1.2, y: -20, spd: 820, life: 1 });
+            for (let i = comets.length - 1; i >= 0; i--) {
+              const c = comets[i]; c.x -= c.spd * dt; c.y += c.spd * 0.55 * dt; c.life -= dt * 1.1;
+              if (c.life <= 0) { comets.splice(i, 1); continue; }
+              bgCtx.strokeStyle = `rgba(186,230,253,${c.life})`; bgCtx.lineWidth = 2.5;
+              bgCtx.beginPath(); bgCtx.moveTo(c.x, c.y); bgCtx.lineTo(c.x + 70, c.y - 38); bgCtx.stroke();
+            }
+          } else if (curAnimBg === "sakura") {
+            for (const p of petals) {
+              p.x += p.vx * dt; p.y += p.vy * dt; p.rot += dt * 1.8;
+              if (p.y > h + 20) { p.y = -20; p.x = Math.random() * w; }
+              if (p.x > w + 20) p.x = -20;
+              bgCtx.save(); bgCtx.translate(p.x, p.y); bgCtx.rotate(p.rot);
+              bgCtx.fillStyle = "rgba(244, 114, 182, 0.65)";
+              bgCtx.beginPath(); bgCtx.ellipse(0, 0, p.sz, p.sz * 0.55, 0, 0, Math.PI * 2); bgCtx.fill();
+              bgCtx.restore();
+            }
+          } else if (curAnimBg === "aurora_bg") {
+            const p = (now - t0) / 1400;
+            bgCtx.filter = "blur(36px)";
+            [["rgba(34,197,94,0.32)", 0.22], ["rgba(6,182,212,0.28)", 0.36], ["rgba(168,85,247,0.30)", 0.48]].forEach(([col, yf], idx) => {
+              bgCtx.strokeStyle = col; bgCtx.lineWidth = 95;
+              bgCtx.beginPath();
+              for (let x = 0; x <= w; x += 36) {
+                const y = h * yf + Math.sin(x * 0.004 + p + idx * 1.4) * 55;
+                if (x === 0) bgCtx.moveTo(x, y); else bgCtx.lineTo(x, y);
+              }
+              bgCtx.stroke();
+            });
+            bgCtx.filter = "none";
+          }
+        }
+        bgRaf = requestAnimationFrame(tick);
+      }
+      bgRaf = requestAnimationFrame(tick);
+    }
+
+    function injectAnimBgInThemeModal() {
+      const pBox = document.getElementById("thPresets");
+      if (!pBox) return;
+      let wrap = document.getElementById("abgPickerWrap");
+      if (!wrap) {
+        wrap = document.createElement("div");
+        wrap.id = "abgPickerWrap";
+        wrap.className = "field";
+        wrap.style.marginTop = "10px";
+        pBox.parentElement.insertAdjacentElement("afterend", wrap);
+      }
+      wrap.innerHTML = `<label>✨ Geanimeerde Achtergronden (10)</label><div class="abg-grid">` +
+        ANIM_BGS.map(a => `<button type="button" class="abg-btn ${curAnimBg === a.id ? "active" : ""}" data-abg="${a.id}">${a.name}</button>`).join("") +
+        `</div>`;
+      wrap.querySelectorAll("[data-abg]").forEach(b => {
+        b.onclick = () => {
+          curAnimBg = b.dataset.abg;
+          localStorage.setItem(ABG_KEY, curAnimBg);
+          if (curAnimBg !== "none" && typeof window.applyUserTheme === "function") {
+            const g = document.querySelector(".glow");
+            if (g) g.style.display = "none";
+          } else if (curAnimBg === "none" && typeof window.applyUserTheme === "function") {
+            window.applyUserTheme();
+          }
+          startAnimBg();
+          injectAnimBgInThemeModal();
+        };
+      });
+    }
+
+    const _origOpenTheme = window.openThemeModal;
+    if (typeof _origOpenTheme === "function") {
+      window.openThemeModal = function() {
+        _origOpenTheme.apply(this, arguments);
+        injectAnimBgInThemeModal();
+      };
+    }
+    document.getElementById("thResetBtn")?.addEventListener("click", () => {
+      curAnimBg = "none"; localStorage.setItem(ABG_KEY, "none"); startAnimBg(); injectAnimBgInThemeModal();
+    });
+    startAnimBg();
+
+    // =========================================================================
+    // #31 CS:GO / ROBLOX CASE-OPENING SPINNER (🎰 Crates in Shop)
+    // =========================================================================
+    const CRATES = [
+      { id: "bronze", name: "🥉 Bronze Crate", price: 1500,  col: "#f59e0b", desc: "Win 500–4.500 🪙, XP of zeldzame items!" },
+      { id: "gold",   name: "🥇 Gold Crate",   price: 7500,  col: "#fbbf24", desc: "Win 3.000–25.000 🪙, Pass XP of Epic items!" },
+      { id: "mythic", name: "💎 Mythic Crate", price: 25000, col: "#ec4899", desc: "Win 10.000–120.000 🪙 + Mythic Titels!" }
+    ];
+
+    const CRATE_LOOT_POOLS = {
+      bronze: [
+        { ico:"🪙", name:"+500 Coins",     t:"coins", v:500,   rar:"common", w:35 },
+        { ico:"🪙", name:"+1.500 Coins",   t:"coins", v:1500,  rar:"rare",   w:28 },
+        { ico:"⚡", name:"+150 Hub XP",    t:"xp",    v:150,   rar:"common", w:18 },
+        { ico:"🐾", name:"+100 Pet XP",    t:"petxp", v:100,   rar:"rare",   w:10 },
+        { ico:"🪙", name:"+4.500 Coins!",  t:"coins", v:4500,  rar:"epic",   w:7 },
+        { ico:"🎰", name:"Titel: Lucky Roller", t:"ctitle", v:"🎰 Lucky Roller", rar:"mythic", w:2 }
+      ],
+      gold: [
+        { ico:"🪙", name:"+3.000 Coins",   t:"coins", v:3000,  rar:"common", w:32 },
+        { ico:"🪙", name:"+7.500 Coins",   t:"coins", v:7500,  rar:"rare",   w:26 },
+        { ico:"⚡", name:"+450 Hub XP",    t:"xp",    v:450,   rar:"rare",   w:15 },
+        { ico:"⚡", name:"15m 2x Coins!",  t:"boost", v:15,    rar:"epic",   w:12 },
+        { ico:"🪙", name:"+25.000 Coins!", t:"coins", v:25000, rar:"epic",   w:10 },
+        { ico:"💎", name:"Titel: Case King", t:"ctitle", v:"💎 Case King", rar:"mythic", w:5 }
+      ],
+      mythic: [
+        { ico:"🪙", name:"+10.000 Coins",  t:"coins", v:10000,  rar:"common", w:30 },
+        { ico:"🪙", name:"+25.000 Coins",  t:"coins", v:25000,  rar:"rare",   w:26 },
+        { ico:"⚡", name:"30m 2x Coins!",  t:"boost", v:30,     rar:"epic",   w:16 },
+        { ico:"🪙", name:"+60.000 Coins!", t:"coins", v:60000,  rar:"epic",   w:15 },
+        { ico:"👑", name:"Titel: Mythic Unboxer", t:"ctitle", v:"🔥 Mythic Unboxer", rar:"mythic", w:8 },
+        { ico:"💰", name:"+120.000 JACKPOT!!", t:"coins", v:120000, rar:"mythic", w:5 }
+      ]
+    };
+
+    const cm = document.createElement("div");
+    cm.className = "overlay"; cm.id = "crateSpinModal";
+    cm.innerHTML = `
+      <div class="dialog" style="max-width:560px;text-align:center;">
+        <h3 id="csTitle" style="margin-bottom:4px;">🎰 Crate Openen...</h3>
+        <small id="csSub" style="color:var(--muted);">Even draaien...</small>
+        <div class="cs-viewport">
+          <div class="cs-needle"></div>
+          <div class="cs-reel" id="csReel"></div>
+        </div>
+        <div id="csResultBox" style="min-height:48px;font-weight:800;font-size:1.05rem;"></div>
+        <div class="dialog-actions" style="justify-content:center;margin-top:12px;">
+          <button type="button" class="btn pri" id="csCloseBtn" disabled onclick="document.getElementById('crateSpinModal').classList.remove('open')">Sluiten</button>
+        </div>
+      </div>`;
+    document.body.appendChild(cm);
+
+    function pickWeighted(pool) {
+      const sum = pool.reduce((a, b) => a + b.w, 0);
+      let r = Math.random() * sum;
+      for (const it of pool) { r -= it.w; if (r <= 0) return it; }
+      return pool[0];
+    }
+
+    function playTickSound() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        const ac = new AC(); if (ac.state === "suspended") ac.resume().catch(() => {});
+        const o = ac.createOscillator(), g = ac.createGain(), now = ac.currentTime;
+        o.frequency.setValueAtTime(680, now); g.gain.setValueAtTime(0.05, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+        o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.05);
+      } catch (_) {}
+    }
+
+    let crateSpinning = false;
+    window.spinHubCrate = function(crateId) {
+      if (crateSpinning) return;
+      const cr = CRATES.find(c => c.id === crateId); if (!cr) return;
+      const inf = isInfCoins();
+      if (!inf && getCoins() < cr.price) {
+        return typeof showToast === "function" && showToast(`Je hebt ${cr.price.toLocaleString("nl-NL")} 🪙 nodig!`);
+      }
+      changeCoins(-cr.price);
+      crateSpinning = true;
+
+      const pool = CRATE_LOOT_POOLS[crateId];
+      const winner = pickWeighted(pool);
+      const WIN_IDX = 28;
+      const items = [];
+      for (let i = 0; i < 36; i++) items.push(i === WIN_IDX ? winner : pickWeighted(pool));
+
+      document.getElementById("csTitle").textContent = `🎰 ${cr.name} Openen!`;
+      document.getElementById("csSub").textContent = "Draaien langs zeldzame prijzen...";
+      document.getElementById("csResultBox").textContent = "";
+      const closeBtn = document.getElementById("csCloseBtn");
+      closeBtn.disabled = true;
+
+      const reel = document.getElementById("csReel");
+      reel.style.transition = "none";
+      reel.style.transform = "translateX(0px)";
+      reel.innerHTML = items.map(it => `
+        <div class="cs-slot rar-${it.rar}">
+          <i>${it.ico}</i>
+          <b>${escapeHtml(it.name)}</b>
+        </div>`).join("");
+
+      cm.classList.add("open");
+      void reel.offsetWidth;
+
+      const vpWidth = reel.parentElement.clientWidth || 500;
+      const slotStep = 120; // 110px width + 10px gap
+      const jitter = (Math.random() - 0.5) * 64;
+      const targetX = -(WIN_IDX * slotStep + 55 - vpWidth / 2 + jitter);
+
+      reel.style.transition = "transform 4.1s cubic-bezier(0.08, 0.88, 0.14, 1)";
+      reel.style.transform = `translateX(${targetX}px)`;
+
+      // Tick geluiden die vertragen
+      let tSum = 0;
+      for (let k = 0; k < 22; k++) {
+        tSum += 75 + k * k * 0.95;
+        if (tSum < 3900) setTimeout(playTickSound, tSum);
+      }
+
+      setTimeout(() => {
+        crateSpinning = false;
+        closeBtn.disabled = false;
+        document.getElementById("csSub").textContent = "Unboxing voltooid!";
+
+        if (winner.t === "coins") changeCoins(winner.v);
+        else if (winner.t === "xp") grantHubXp(winner.v);
+        else if (winner.t === "petxp") grantPetXp(winner.v);
+        else if (winner.t === "boost") {
+          const cur = Math.max(Date.now(), Number(localStorage.getItem("irfanhub_2xboost_v1") || 0));
+          localStorage.setItem("irfanhub_2xboost_v1", String(cur + winner.v * 60000));
+        } else if (winner.t === "ctitle") {
+          const hn = document.getElementById("avHdrName"); if (hn) hn.textContent = winner.v;
+          localStorage.setItem("irfanhub_crate_title_v1", winner.v);
+        }
+
+        if (winner.rar === "epic" || winner.rar === "mythic") popSparkles();
+        document.getElementById("csResultBox").innerHTML = `🎉 Gewonnen: <span style="color:#4ade80;">${winner.ico} ${escapeHtml(winner.name)}</span>!`;
+        if (typeof showToast === "function") showToast(`🎰 Crate: ${winner.ico} ${winner.name}!`);
+        if (document.getElementById("shopTabCrates")?.classList.contains("active")) renderCrateShopGrid();
+      }, 4200);
+    };
+
+    function renderCrateShopGrid() {
+      const grid = document.getElementById("shopGrid");
+      const tabsEl = document.getElementById("shopTabs");
+      if (!grid || !tabsEl) return;
+      tabsEl.querySelectorAll(".shop-tab").forEach(t => t.classList.toggle("active", t.id === "shopTabCrates"));
+
+      const inf = isInfCoins(), myC = getCoins();
+      grid.innerHTML = CRATES.map(cr => `
+        <div class="shop-card" style="border-color:${cr.col}66;">
+          <div class="shop-card-top">
+            <div class="shop-ico" style="font-size:1.6rem;">${cr.name.split(" ")[0]}</div>
+            <div style="min-width:0;"><b>${cr.name}</b><small>${cr.desc}</small></div>
+          </div>
+          <div style="margin-top:auto;display:flex;justify-content:flex-end;">
+            <button type="button" class="btn sm pri" ${inf || myC >= cr.price ? "" : "disabled"} onclick="spinHubCrate('${cr.id}')">🎰 Open · ${cr.price.toLocaleString("nl-NL")} 🪙</button>
+          </div>
+        </div>`).join("");
+    }
+
+    function injectCratesTabInShop() {
+      const tabsEl = document.getElementById("shopTabs");
+      if (tabsEl && !document.getElementById("shopTabCrates")) {
+        const b = document.createElement("button");
+        b.type = "button"; b.id = "shopTabCrates"; b.className = "shop-tab";
+        b.textContent = "🎰 Crates (3)";
+        b.onclick = renderCrateShopGrid;
+        tabsEl.appendChild(b);
+      }
+    }
+
+    const _origOpenShopCr = window.openShopModal;
+    if (typeof _origOpenShopCr === "function") {
+      window.openShopModal = function() {
+        _origOpenShopCr.apply(this, arguments);
+        injectCratesTabInShop();
+      };
+    }
+    const _origSetFilterCr = window.setShopFilter;
+    if (typeof _origSetFilterCr === "function") {
+      window.setShopFilter = function() {
+        _origSetFilterCr.apply(this, arguments);
+        injectCratesTabInShop();
+      };
+    }
+
+    const savedCrateTitle = localStorage.getItem("irfanhub_crate_title_v1");
+    if (savedCrateTitle) {
+      const hn = document.getElementById("avHdrName"); if (hn) hn.textContent = savedCrateTitle;
+    }
+
+    // =========================================================================
+    // #32 CALL OF DUTY / FORTNITE LEVEL-UP & PASS TIER-UP EPIC BANNER
+    // =========================================================================
+    const luBan = document.createElement("div");
+    luBan.id = "igLvlUpBanner";
+    document.body.appendChild(luBan);
+
+    function playLevelFanfare() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        const ac = new AC(); if (ac.state === "suspended") ac.resume().catch(() => {});
+        const now = ac.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          const o = ac.createOscillator(), g = ac.createGain();
+          o.type = "triangle"; o.frequency.setValueAtTime(f, now + i * 0.08);
+          g.gain.setValueAtTime(0.09, now + i * 0.08); g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + 0.45);
+          o.connect(g); g.connect(ac.destination); o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.5);
+        });
+      } catch (_) {}
+    }
+
+    let luTimer = null;
+    window.showEpicLevelBanner = function(badgeTxt, title, sub) {
+      clearTimeout(luTimer);
+      luBan.innerHTML = `
+        <div class="lu-emblem">${escapeHtml(badgeTxt)}</div>
+        <div style="min-width:0;">
+          <div style="font-size:0.72rem;font-weight:900;letter-spacing:0.12em;color:#fbbf24;">PROMOTIE BEHAALD!</div>
+          <div style="font:900 1.25rem 'Outfit',sans-serif;color:#fff;">${escapeHtml(title)}</div>
+          <div style="font-size:0.84rem;color:#cbd5e1;">${escapeHtml(sub)}</div>
+        </div>`;
+      luBan.classList.add("show");
+      playLevelFanfare();
+      popSparkles();
+      luTimer = setTimeout(() => luBan.classList.remove("show"), 4200);
+    };
+
+    function readCurLevels() {
+      let hubLvl = 1, passTier = 0, petLvl = 1;
+      try {
+        const xp = Number(JSON.parse(localStorage.getItem("irfanhub_xp_v1") || "{}").xp) || 0;
+        hubLvl = 1 + Math.floor(Math.sqrt(xp / 100));
+      } catch (_) {}
+      try {
+        const pxp = Number(JSON.parse(localStorage.getItem("irfanhub_season_pass_v1") || "{}").xp) || 0;
+        passTier = Math.min(25, Math.floor(pxp / 100));
+      } catch (_) {}
+      try {
+        const petxp = Number(JSON.parse(localStorage.getItem("irfanhub_pet_v1") || "{}").xp) || 0;
+        petLvl = 1 + Math.floor(Math.sqrt(petxp / 30));
+      } catch (_) {}
+      return { hubLvl, passTier, petLvl };
+    }
+
+    let prevLvls = readCurLevels();
+    setInterval(() => {
+      const cur = readCurLevels();
+      if (cur.hubLvl > prevLvls.hubLvl) {
+        window.showEpicLevelBanner(String(cur.hubLvl), `LEVEL ${cur.hubLvl} BEREIKT!`, "Je hebt een nieuw Hub Level vrijgespeeld!");
+      } else if (cur.passTier > prevLvls.passTier) {
+        window.showEpicLevelBanner(`T${cur.passTier}`, `SEASON PASS TIER ${cur.passTier}!`, "Ga naar 🎖️ Pass om je beloning te claimen!");
+      } else if (cur.petLvl > prevLvls.petLvl) {
+        window.showEpicLevelBanner(`🐾`, `HUISDIER LEVEL ${cur.petLvl}!`, "Jouw Hub Huisdier is sterker geworden!");
+      }
+      prevLvls = cur;
+    }, 900);
+
+    const _origOpenLvlMod = window.openLevelCard;
+    if (typeof _origOpenLvlMod === "function") {
+      window.openLevelCard = function() {
+        _origOpenLvlMod.apply(this, arguments);
+        const act = document.querySelector("#levelModal .dialog-actions");
+        if (act && !document.getElementById("testLvlBannerBtn")) {
+          const b = document.createElement("button");
+          b.type = "button"; b.id = "testLvlBannerBtn"; b.className = "btn";
+          b.textContent = "🎉 Test Level-Up";
+          b.onclick = () => window.showEpicLevelBanner("⭐", "LEVEL UP TEST!", "Zo ziet jouw Level-Up animatie eruit!");
+          act.insertBefore(b, act.firstChild);
+        }
+      };
+    }
+
+    // =========================================================================
+    // #37 WALKING, FLIPPING & HEART-BURSTING HUB PET
+    // =========================================================================
+    const petDock = document.getElementById("petDock");
+    const petBtn = document.getElementById("petBtn");
+    const petIco = document.getElementById("petIco");
+
+    function burstPetHearts() {
+      if (!petBtn) return;
+      const r = petBtn.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + 8;
+      for (let i = 0; i < 7; i++) {
+        const h = document.createElement("span");
+        h.className = "pet-heart-fx";
+        h.textContent = i % 3 === 0 ? "💖" : (i % 2 === 0 ? "❤️" : "✨");
+        h.style.left = (cx + (Math.random() - 0.5) * 28) + "px";
+        h.style.top = cy + "px";
+        h.style.setProperty("--hx", Math.round((Math.random() - 0.5) * 50) + "px");
+        document.body.appendChild(h);
+        setTimeout(() => h.remove(), 1100);
+      }
+    }
+
+    function flipPet() {
+      if (!petBtn) return;
+      petBtn.classList.remove("pet-flip");
+      void petBtn.offsetWidth;
+      petBtn.classList.add("pet-flip");
+      setTimeout(() => petBtn.classList.remove("pet-flip"), 680);
+    }
+
+    // Pet patting & feeding bursts hearts!
+    document.getElementById("petLoveBtn")?.addEventListener("click", () => { burstPetHearts(); flipPet(); });
+    document.getElementById("petFeedBtn")?.addEventListener("click", () => { burstPetHearts(); flipPet(); });
+    petBtn?.addEventListener("click", () => { flipPet(); });
+
+    // Pet wandelt rustig heen & weer langs zijn plek
+    let walkX = 0;
+    setInterval(() => {
+      if (!petDock || !petIco || petDock.style.display === "none" || document.hidden) return;
+      if (document.getElementById("petModal")?.classList.contains("open")) return;
+      const nextX = walkX === 0 ? (Math.random() > 0.5 ? 28 : -14) : 0;
+      petIco.classList.toggle("face-left", nextX < walkX);
+      walkX = nextX;
+      petDock.style.transform = `translateX(${walkX}px)`;
+    }, 5200);
+
+    // Flip wanneer een game start!
+    const _origLaunchPetFx = window.launchItem;
+    if (typeof _origLaunchPetFx === "function") {
+      window.launchItem = function() {
+        flipPet();
+        return _origLaunchPetFx.apply(this, arguments);
+      };
+    }
+  } catch (err) {
+    console.error("Mega Animation Pack fout:", err);
+  }
+})();
+</script>
   </body>
   </html>
