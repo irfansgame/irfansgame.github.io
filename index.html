@@ -19358,5 +19358,255 @@ function startHubStream() {
   }
 })();
 </script>
+    <!-- === ✨ CLEAN COINS & SHOP NAVIGATION === -->
+<script>
+(function(){
+  try {
+    const st = document.createElement("style");
+    st.textContent = `
+      /* Verberg de oude drukke sub-tabs & dubbele knoppen alleen in de Coin-modals */
+      #shopModal .hub-subtabs,
+      #wheelModal .hub-subtabs,
+      #scratchModal .hub-subtabs,
+      #redeemModal .hub-subtabs,
+      #passModal .hub-subtabs,
+      #giftCoinsModal .hub-subtabs,
+      #stockModal .hub-subtabs,
+      #shopScratchShortcut,
+      #shopGiftOpenBtn {
+        display: none !important;
+      }
+
+      /* Geef de smalle Coin-modals iets meer ademruimte */
+      #wheelModal .dialog,
+      #redeemModal .dialog {
+        max-width: 455px !important;
+      }
+
+      /* Nieuwe 1-rij gesegmenteerde navigatiebalk */
+      .ig-coins-nav {
+        display: flex; align-items: center; gap: 4px;
+        padding: 4px; margin: 0 0 14px;
+        border-radius: 14px;
+        background: rgba(255,255,255,0.045);
+        border: 1px solid rgba(255,255,255,0.10);
+        overflow-x: auto; scrollbar-width: none;
+      }
+      .ig-coins-nav::-webkit-scrollbar { display: none; }
+
+      .ig-cnav-btn {
+        position: relative; flex: 1; min-width: max-content;
+        padding: 8px 10px; border-radius: 10px; border: none;
+        background: transparent; color: #cbd5e1;
+        font-size: 0.78rem; font-weight: 700; white-space: nowrap;
+        cursor: pointer; transition: background 0.15s, color 0.15s;
+        text-align: center;
+      }
+      .ig-cnav-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+      .ig-cnav-btn.active {
+        background: #fff; color: #050914;
+        box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+      }
+      .ig-cnav-dot {
+        display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+        background: #22c55e; box-shadow: 0 0 6px #22c55e;
+        margin-left: 4px; vertical-align: middle;
+      }
+
+      /* Dropdown voor Meer (Beurs, Stuur, Code) */
+      #igCoinsMoreMenu {
+        display: none; position: fixed; z-index: 260; min-width: 220px; padding: 6px;
+        border-radius: 16px;
+        background: rgba(12, 15, 30, 0.98);
+        border: 1px solid rgba(255,255,255,0.18);
+        box-shadow: 0 22px 55px rgba(0,0,0,0.88);
+        backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+        flex-direction: column; gap: 3px;
+      }
+      #igCoinsMoreMenu.open { display: flex; }
+      .ig-cmore-item {
+        width: 100%; text-align: left; padding: 9px 11px; border-radius: 10px;
+        background: transparent; border: none; color: #f1f5f9;
+        cursor: pointer; display: flex; flex-direction: column; gap: 2px;
+      }
+      .ig-cmore-item:hover { background: rgba(255,255,255,0.09); }
+      .ig-cmore-item.active { background: color-mix(in srgb, var(--acc) 26%, rgba(255,255,255,0.06)); }
+      .ig-cmore-item b { font-size: 0.85rem; }
+      .ig-cmore-item small { font-size: 0.72rem; color: var(--muted); }
+
+      /* Winkel zelf opschonen: strakke 1-rij categorieën + compacte Admin-balk */
+      #shopTabs {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        scrollbar-width: none;
+        gap: 6px !important;
+        padding: 4px 0 8px !important;
+        margin: 6px 0 8px !important;
+      }
+      #shopTabs::-webkit-scrollbar { display: none; }
+      #shopTabs .shop-tab {
+        white-space: nowrap; flex-shrink: 0;
+        padding: 6px 11px !important; font-size: 0.78rem !important;
+      }
+      #shopAdminBuyBox {
+        padding: 10px 13px !important; margin: 6px 0 8px !important; border-radius: 14px !important;
+      }
+      #shopAdminBuyBox b { font-size: 0.9rem !important; }
+      #shopAdminBuyBox small { font-size: 0.74rem !important; }
+    `;
+    document.head.appendChild(st);
+
+    const MODALS = [
+      { id: "shopModal",      key: "shop",    fn: () => window.openShopModal && window.openShopModal() },
+      { id: "wheelModal",     key: "wheel",   fn: () => window.openWheelModal && window.openWheelModal() },
+      { id: "scratchModal",   key: "scratch", fn: () => window.openScratchModal && window.openScratchModal() },
+      { id: "passModal",      key: "pass",    fn: () => window.openPassModal && window.openPassModal() },
+      { id: "stockModal",     key: "stocks",  fn: () => window.openStockModal && window.openStockModal() },
+      { id: "giftCoinsModal", key: "gift",    fn: () => window.openGiftCoinsModal && window.openGiftCoinsModal() },
+      { id: "redeemModal",    key: "redeem",  fn: () => window.openRedeemModal && window.openRedeemModal() }
+    ];
+
+    const MORE_ITEMS = [
+      { key: "stocks", label: "📈 IrfanCoin Beurs", desc: "Koop & verkoop coins-aandelen" },
+      { key: "gift",   label: "💸 Coins Sturen",    desc: "Geef Hub Coins aan een vriend" },
+      { key: "redeem", label: "🎁 Code Inwisselen", desc: "Gebruik een geheime cadeaucode" }
+    ];
+
+    // Dropdown menu aanmaken
+    let moreMenu = document.getElementById("igCoinsMoreMenu");
+    if (!moreMenu) {
+      moreMenu = document.createElement("div");
+      moreMenu.id = "igCoinsMoreMenu";
+      document.body.appendChild(moreMenu);
+    }
+
+    function closeMoreMenu() {
+      moreMenu.classList.remove("open");
+    }
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#igCoinsMoreMenu") && !e.target.closest("[data-cnav='more']")) {
+        closeMoreMenu();
+      }
+    });
+
+    function switchToModal(targetKey) {
+      closeMoreMenu();
+      MODALS.forEach(m => {
+        if (m.key !== targetKey) document.getElementById(m.id)?.classList.remove("open");
+      });
+      const target = MODALS.find(m => m.key === targetKey);
+      if (target) target.fn();
+    }
+
+    function openMoreMenu(anchorBtn, activeKey) {
+      if (moreMenu.classList.contains("open")) {
+        closeMoreMenu();
+        return;
+      }
+      moreMenu.innerHTML = MORE_ITEMS.map(it => `
+        <button type="button" class="ig-cmore-item ${activeKey === it.key ? "active" : ""}" data-morekey="${it.key}">
+          <b>${it.label}</b>
+          <small>${it.desc}</small>
+        </button>
+      `).join("");
+      moreMenu.querySelectorAll("[data-morekey]").forEach(b => {
+        b.onclick = () => switchToModal(b.dataset.morekey);
+      });
+      const r = anchorBtn.getBoundingClientRect();
+      moreMenu.style.top = (r.bottom + 6) + "px";
+      moreMenu.style.right = Math.max(12, window.innerWidth - r.right) + "px";
+      moreMenu.style.left = "auto";
+      moreMenu.classList.add("open");
+    }
+
+    function renderCoinsNav(modalId, activeKey) {
+      const modal = document.getElementById(modalId);
+      const dlg = modal && modal.querySelector(".dialog");
+      if (!dlg) return;
+
+      let nav = dlg.querySelector(".ig-coins-nav");
+      if (!nav) {
+        nav = document.createElement("div");
+        nav.className = "ig-coins-nav";
+        dlg.insertBefore(nav, dlg.children[1] || null);
+      }
+
+      const wheelReady = document.getElementById("wheelBtn")?.classList.contains("ready");
+      const moreMatch = MORE_ITEMS.find(m => m.key === activeKey);
+      const moreLabel = moreMatch ? (moreMatch.label.split(" ").slice(0, 2).join(" ") + " ▾") : "⋯ Meer ▾";
+
+      nav.innerHTML = `
+        <button type="button" class="ig-cnav-btn ${activeKey === "shop" ? "active" : ""}" data-cnav="shop">🛍️ Winkel</button>
+        <button type="button" class="ig-cnav-btn ${activeKey === "wheel" ? "active" : ""}" data-cnav="wheel">🎡 Rad${wheelReady ? '<span class="ig-cnav-dot" title="Gratis draai klaar!"></span>' : ""}</button>
+        <button type="button" class="ig-cnav-btn ${activeKey === "scratch" ? "active" : ""}" data-cnav="scratch">🎟️ Loten</button>
+        <button type="button" class="ig-cnav-btn ${activeKey === "pass" ? "active" : ""}" data-cnav="pass">🎖️ Pass</button>
+        <button type="button" class="ig-cnav-btn ${moreMatch ? "active" : ""}" data-cnav="more">${moreLabel}</button>
+      `;
+
+      nav.querySelectorAll("[data-cnav]").forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const k = btn.dataset.cnav;
+          if (k === "more") openMoreMenu(btn, activeKey);
+          else if (k !== activeKey) switchToModal(k);
+        };
+      });
+    }
+
+    // Winkel-titel & categorie-knoppen opschonen
+    const SHOP_SHORT = {
+      "Alles (70)": "Alles",
+      "💍 Ringen (18)": "💍 Ringen",
+      "🏷️ Titels (18)": "🏷️ Titels",
+      "🖼️ Achtergronden (24)": "🖼️ BGs",
+      "✨ Effecten (10)": "✨ Effecten",
+      "🖱️ Cursors (20)": "🖱️ Cursors",
+      "💬 Chat Stijl (10)": "💬 Chat",
+      "🎰 Crates (3)": "🎰 Crates"
+    };
+
+    function cleanShopUI() {
+      const h3 = document.querySelector("#shopModal .dialog h3");
+      if (h3 && h3.textContent.includes("(70 Items)")) h3.textContent = "🪙 Hub Winkel";
+
+      const note = document.querySelector("#shopModal .dialog .admin-note");
+      if (note && note.textContent.includes("verzamel alle 70")) {
+        note.textContent = "Koop ringen, titels, achtergronden, cursors, chat-stijlen & crates met je Hub Coins!";
+      }
+
+      document.querySelectorAll("#shopTabs .shop-tab").forEach(b => {
+        const txt = b.textContent.trim();
+        if (SHOP_SHORT[txt]) b.textContent = SHOP_SHORT[txt];
+      });
+    }
+
+    const shopTabsEl = document.getElementById("shopTabs");
+    if (shopTabsEl) {
+      new MutationObserver(() => cleanShopUI()).observe(shopTabsEl, { childList: true });
+    }
+
+    // Watch alle 7 Coin-modals zodat de schone 1-rij navigatie altijd verschijnt
+    MODALS.forEach(m => {
+      const el = document.getElementById(m.id);
+      if (!el) return;
+      new MutationObserver(() => {
+        if (el.classList.contains("open")) {
+          renderCoinsNav(m.id, m.key);
+          if (m.key === "shop") {
+            cleanShopUI();
+            setTimeout(cleanShopUI, 40);
+          }
+        } else {
+          closeMoreMenu();
+        }
+      }).observe(el, { attributes: true, attributeFilter: ["class"] });
+    });
+
+    cleanShopUI();
+  } catch (err) {
+    console.error("Clean Coins UI fout:", err);
+  }
+})();
+</script>
   </body>
   </html>
