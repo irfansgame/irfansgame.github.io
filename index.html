@@ -19713,5 +19713,675 @@ function startHubStream() {
   }
 })();
 </script>
+    <!-- === ✨ TACTILE MOTION PACK: GLIDING TABS, SEARCH UNROLL, DRAGTILT, ELASTIC PULL & LIQUID HEART === -->
+<script>
+(function(){
+  try {
+    const st = document.createElement("style");
+    st.textContent = `
+      /* ===== 1. GLIDING TABS ===== */
+      #pillNav { position: relative; }
+      @media (min-width: 960px) {
+        body.wl-youtube #pillNav,
+        body.wl-steam #pillNav { position: fixed !important; }
+      }
+      #igNavGlide {
+        position: absolute; z-index: 0; pointer-events: none;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #ffffff, #dde4ff);
+        box-shadow: 0 8px 24px -6px color-mix(in srgb, var(--acc) 85%, transparent);
+        transition:
+          left 0.42s cubic-bezier(0.22, 1.22, 0.36, 1),
+          top 0.42s cubic-bezier(0.22, 1.22, 0.36, 1),
+          width 0.42s cubic-bezier(0.22, 1.22, 0.36, 1),
+          height 0.42s cubic-bezier(0.22, 1.22, 0.36, 1),
+          opacity 0.2s ease;
+        opacity: 0;
+      }
+      #pillNav .pill-btn { position: relative; z-index: 1; }
+      #pillNav.gliding-ready .pill-btn.active {
+        background: transparent !important;
+        box-shadow: none !important;
+        color: #0a0d1c !important;
+      }
+
+      /* Also glide inside the Coins Modal navigation bar */
+      .ig-coins-nav { position: relative; }
+      .ig-coins-glide {
+        position: absolute; z-index: 0; pointer-events: none;
+        border-radius: 10px; background: #fff;
+        box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+        transition:
+          left 0.36s cubic-bezier(0.22, 1.18, 0.36, 1),
+          top 0.36s cubic-bezier(0.22, 1.18, 0.36, 1),
+          width 0.36s cubic-bezier(0.22, 1.18, 0.36, 1),
+          height 0.36s cubic-bezier(0.22, 1.18, 0.36, 1),
+          opacity 0.18s ease;
+        opacity: 0;
+      }
+      .ig-coins-nav .ig-cnav-btn { position: relative; z-index: 1; }
+      .ig-coins-nav.gliding-ready .ig-cnav-btn.active {
+        background: transparent !important;
+        box-shadow: none !important;
+        color: #050914 !important;
+      }
+
+      /* ===== 2. SEARCH UNROLL ===== */
+      #igSearchBtn { display: none !important; }
+      #igSearchUnroll {
+        position: relative; height: 40px; width: 40px; border-radius: 999px;
+        border: 1px solid rgba(255,255,255,0.14);
+        background: rgba(255,255,255,0.06);
+        display: inline-flex; align-items: center; overflow: hidden; flex-shrink: 0;
+        transition:
+          width 0.42s cubic-bezier(0.22, 1.15, 0.36, 1),
+          border-color 0.2s, background 0.2s, box-shadow 0.2s;
+      }
+      #igSearchUnroll:hover { border-color: var(--acc); background: rgba(255,255,255,0.12); }
+      #igSearchUnroll.open {
+        width: 235px;
+        border-color: var(--acc);
+        background: rgba(12, 15, 30, 0.92);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 26%, transparent);
+      }
+      @media (max-width: 640px) {
+        #igSearchUnroll.open { width: min(175px, 42vw); }
+      }
+      #igSearchRollBtn {
+        width: 38px; height: 38px; flex-shrink: 0; border: none; background: transparent;
+        color: #fff; font-size: 1.05rem; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      #igSearchRollInput {
+        flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+        color: #fff; font-size: 0.86rem; font-weight: 600;
+        opacity: 0; pointer-events: none; transition: opacity 0.22s ease;
+      }
+      #igSearchUnroll.open #igSearchRollInput { opacity: 1; pointer-events: auto; }
+      #igSearchRollPal, #igSearchRollClose {
+        border: none; background: transparent; color: var(--muted); cursor: pointer;
+        padding: 0 6px; font-size: 0.75rem; font-weight: 800; flex-shrink: 0;
+        opacity: 0; pointer-events: none; transition: opacity 0.2s, color 0.15s;
+      }
+      #igSearchRollClose { padding-right: 10px; font-size: 0.85rem; }
+      #igSearchUnroll.open #igSearchRollPal,
+      #igSearchUnroll.open #igSearchRollClose { opacity: 1; pointer-events: auto; }
+      #igSearchRollPal:hover, #igSearchRollClose:hover { color: #fff; }
+
+      /* ===== 3. DRAGTILT ===== */
+      .ig-tilting {
+        box-shadow: 0 28px 64px rgba(0, 0, 0, 0.85), 0 0 28px color-mix(in srgb, var(--acc) 35%, transparent) !important;
+      }
+      #petBtn.ig-tilting { animation: none !important; }
+      .dialog h3, .ai-head { cursor: grab; user-select: none; }
+      .dialog h3:active, .ai-head:active { cursor: grabbing; }
+      #igAiFab, #chatFab { touch-action: none; }
+
+      /* ===== 4. ELASTIC PULL ===== */
+      .wrap { will-change: transform; }
+
+      /* ===== 5. LIQUID HEART FAVORITES ===== */
+      .tile-fav, #heroFavBtn {
+        overflow: visible !important;
+      }
+      .ig-lheart {
+        width: 19px; height: 19px; display: block; overflow: visible;
+        pointer-events: none;
+      }
+      #heroFavBtn .ig-lheart { width: 24px; height: 24px; }
+      .ig-lh-outline {
+        fill: rgba(255,255,255,0.08);
+        stroke: rgba(255,255,255,0.78);
+        stroke-width: 1.85;
+        transition: stroke 0.25s ease, fill 0.25s ease;
+      }
+      .liked .ig-lh-outline {
+        stroke: #fb7185;
+        fill: rgba(244, 63, 94, 0.16);
+      }
+      .ig-lh-liquid {
+        transform: translateY(24px);
+        transition: transform 0.62s cubic-bezier(0.22, 1.15, 0.36, 1);
+      }
+      .liked .ig-lh-liquid {
+        transform: translateY(0px);
+      }
+      .ig-lh-wave {
+        animation: igWaveSlosh 2.4s ease-in-out infinite alternate;
+      }
+      @keyframes igWaveSlosh {
+        0%   { transform: translateX(-3px); }
+        100% { transform: translateX(3px); }
+      }
+      .ig-lh-pop {
+        animation: igLiquidJelly 0.56s cubic-bezier(0.22, 1.3, 0.36, 1) !important;
+      }
+      @keyframes igLiquidJelly {
+        0%   { transform: scale(1, 1); }
+        25%  { transform: scale(1.34, 0.76); }
+        50%  { transform: scale(0.84, 1.22); }
+        75%  { transform: scale(1.09, 0.94); }
+        100% { transform: scale(1, 1); }
+      }
+      .ig-lh-drop {
+        position: fixed; z-index: 299; pointer-events: none;
+        width: 7px; height: 7px; border-radius: 50%;
+        background: radial-gradient(circle, #fda4af, #f43f5e);
+        box-shadow: 0 0 8px #fb7185;
+        animation: igDropSplash 0.62s cubic-bezier(0.16, 0.85, 0.3, 1) forwards;
+      }
+      @keyframes igDropSplash {
+        0%   { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        100% { transform: translate(var(--dx), var(--dy)) scale(0.15); opacity: 0; }
+      }
+    `;
+    document.head.appendChild(st);
+
+    // =========================================================================
+    // 1. GLIDING TABS (#pillNav & .ig-coins-nav)
+    // =========================================================================
+    function syncGlideIn(container, glideId, activeSelector, readyClass) {
+      if (!container) return;
+      let glide = document.getElementById(glideId);
+      if (!glide) {
+        glide = document.createElement("span");
+        glide.id = glideId;
+        glide.className = readyClass === "gliding-ready" && glideId !== "igNavGlide" ? "ig-coins-glide" : "";
+        glide.setAttribute("aria-hidden", "true");
+        container.insertBefore(glide, container.firstChild);
+      }
+      const active = container.querySelector(activeSelector);
+      if (!active || active.offsetWidth === 0) {
+        glide.style.opacity = "0";
+        container.classList.remove("gliding-ready");
+        return;
+      }
+      container.classList.add("gliding-ready");
+      glide.style.left = active.offsetLeft + "px";
+      glide.style.top = active.offsetTop + "px";
+      glide.style.width = active.offsetWidth + "px";
+      glide.style.height = active.offsetHeight + "px";
+      glide.style.opacity = "1";
+    }
+
+    const pillNav = document.getElementById("pillNav");
+    function updateMainGlide() {
+      syncGlideIn(pillNav, "igNavGlide", ".pill-btn.active", "gliding-ready");
+    }
+    if (pillNav) {
+      new MutationObserver(() => requestAnimationFrame(updateMainGlide))
+        .observe(pillNav, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+      window.addEventListener("resize", updateMainGlide);
+      const _origSetTab = window.setTab;
+      if (typeof _origSetTab === "function") {
+        window.setTab = function() {
+          const r = _origSetTab.apply(this, arguments);
+          requestAnimationFrame(updateMainGlide);
+          return r;
+        };
+      }
+      setTimeout(updateMainGlide, 60);
+    }
+
+    // Also glide inside any open .ig-coins-nav
+    document.addEventListener("click", (e) => {
+      if (e.target.closest(".ig-cnav-btn")) {
+        setTimeout(() => {
+          document.querySelectorAll(".ig-coins-nav").forEach((nav, idx) => {
+            if (nav.closest(".overlay.open")) syncGlideIn(nav, "igCoinsGlide_" + idx, ".ig-cnav-btn.active", "gliding-ready");
+          });
+        }, 30);
+      }
+    });
+
+    // =========================================================================
+    // 2. SEARCH UNROLL
+    // =========================================================================
+    const hdrRight = document.querySelector(".header-right");
+    const oldSrchBtn = document.getElementById("igSearchBtn");
+    const hiddenSrchInput = document.getElementById("search");
+
+    if (hdrRight && !document.getElementById("igSearchUnroll")) {
+      const box = document.createElement("div");
+      box.id = "igSearchUnroll";
+      box.innerHTML = `
+        <button type="button" id="igSearchRollBtn" title="Zoeken / Search">🔍</button>
+        <input type="search" id="igSearchRollInput" placeholder="Search games..." autocomplete="off">
+        <button type="button" id="igSearchRollPal" title="Quick Search (Ctrl+K)">⌘K</button>
+        <button type="button" id="igSearchRollClose" title="Close">✕</button>
+      `;
+      if (oldSrchBtn && oldSrchBtn.parentNode === hdrRight) hdrRight.insertBefore(box, oldSrchBtn);
+      else hdrRight.insertBefore(box, hdrRight.firstChild);
+
+      const rollBtn = document.getElementById("igSearchRollBtn");
+      const rollIn = document.getElementById("igSearchRollInput");
+      const rollPal = document.getElementById("igSearchRollPal");
+      const rollClose = document.getElementById("igSearchRollClose");
+
+      function openRoll() {
+        box.classList.add("open");
+        setTimeout(() => rollIn.focus(), 80);
+      }
+      function closeRoll(clearText) {
+        if (clearText) {
+          rollIn.value = "";
+          if (hiddenSrchInput && hiddenSrchInput.value !== "") {
+            hiddenSrchInput.value = "";
+            if (typeof render === "function") render();
+          }
+        }
+        box.classList.remove("open");
+      }
+
+      rollBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (!box.classList.contains("open")) openRoll();
+        else rollIn.focus();
+      };
+      rollIn.oninput = () => {
+        if (hiddenSrchInput) {
+          hiddenSrchInput.value = rollIn.value;
+          if (typeof render === "function") render();
+        }
+      };
+      rollIn.onkeydown = (e) => {
+        if (e.key === "Escape") { e.stopPropagation(); closeRoll(true); }
+        else if (e.key === "Enter" && typeof openPalette === "function") {
+          e.preventDefault();
+          openPalette();
+          const pIn = document.getElementById("paletteInput");
+          if (pIn) { pIn.value = rollIn.value; if (typeof renderPalette === "function") renderPalette(); }
+        }
+      };
+      rollPal.onclick = (e) => {
+        e.stopPropagation();
+        if (typeof openPalette === "function") openPalette();
+      };
+      rollClose.onclick = (e) => { e.stopPropagation(); closeRoll(true); };
+
+      document.addEventListener("click", (e) => {
+        if (box.classList.contains("open") && !box.contains(e.target) && !rollIn.value.trim()) {
+          closeRoll(false);
+        }
+      });
+
+      const _origVis = window.applySearchVisible;
+      window.applySearchVisible = function() {
+        if (_origVis) _origVis.apply(this, arguments);
+        box.style.display = localStorage.getItem("irfanhub_search_visible_v1") === "0" ? "none" : "inline-flex";
+      };
+      window.applySearchVisible();
+    }
+
+    // =========================================================================
+    // 3. DRAGTILT (for existing draggable widgets + AI/Chat FABs + Open Dialogs)
+    // =========================================================================
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+    function attachDragTilt(targetEl, handleEl, opts = {}) {
+      if (!targetEl || !handleEl || handleEl.dataset.igTiltWired) return;
+      handleEl.dataset.igTiltWired = "1";
+
+      let active = false, moved = false;
+      let sx = 0, sy = 0, lx = 0, ly = 0, vx = 0, vy = 0;
+      let baseTx = 0, baseTy = 0, curTx = 0, curTy = 0;
+      let origLeft = 0, origTop = 0, decayRaf = null;
+
+      function applyTransform(rx, ry, rz, sc) {
+        const prefix = opts.freeMove ? `translate3d(${curTx}px, ${curTy}px, 0) ` : "";
+        targetEl.style.transform = `${prefix}perspective(760px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) scale(${sc})`;
+      }
+
+      function settleTilt() {
+        targetEl.classList.remove("ig-tilting");
+        targetEl.style.transition = "transform 0.44s cubic-bezier(0.22, 1.32, 0.36, 1)";
+        if (opts.freeMove) {
+          targetEl.style.transform = (curTx || curTy) ? `translate3d(${curTx}px, ${curTy}px, 0)` : "";
+        } else {
+          targetEl.style.transform = "";
+        }
+        setTimeout(() => { if (!active) targetEl.style.transition = ""; }, 460);
+      }
+
+      handleEl.addEventListener("pointerdown", (e) => {
+        if (e.button && e.button !== 0) return;
+        if (e.target.closest("button, input, select, textarea, a") && e.target.closest("button") !== handleEl) return;
+        active = true; moved = false;
+        sx = lx = e.clientX; sy = ly = e.clientY;
+        vx = 0; vy = 0;
+        baseTx = curTx; baseTy = curTy;
+        if (opts.repositionFixed) {
+          const r = targetEl.getBoundingClientRect();
+          origLeft = r.left; origTop = r.top;
+        }
+        targetEl.style.transition = "none";
+        cancelAnimationFrame(decayRaf);
+        (function decayLoop() {
+          if (!active) return;
+          vx *= 0.82; vy *= 0.82;
+          if (moved) {
+            targetEl.classList.add("ig-tilting");
+            const ry = clamp(vx * 0.9, -18, 18);
+            const rx = clamp(-vy * 0.9, -18, 18);
+            const rz = clamp(vx * 0.32, -7, 7);
+            applyTransform(rx, ry, rz, 1.03);
+          }
+          decayRaf = requestAnimationFrame(decayLoop);
+        })();
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!active) return;
+        const dx = e.clientX - sx, dy = e.clientY - sy;
+        if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
+        if (!moved) return;
+
+        vx = vx * 0.45 + (e.clientX - lx) * 0.55;
+        vy = vy * 0.45 + (e.clientY - ly) * 0.55;
+        lx = e.clientX; ly = e.clientY;
+
+        if (opts.repositionFixed) {
+          const nx = clamp(origLeft + dx, 6, window.innerWidth - targetEl.offsetWidth - 6);
+          const ny = clamp(origTop + dy, 6, window.innerHeight - targetEl.offsetHeight - 6);
+          targetEl.style.left = nx + "px";
+          targetEl.style.top = ny + "px";
+          targetEl.style.right = "auto";
+          targetEl.style.bottom = "auto";
+        } else if (opts.freeMove) {
+          curTx = baseTx + dx;
+          curTy = baseTy + dy;
+        }
+      }, { passive: true });
+
+      function endDrag() {
+        if (!active) return;
+        active = false;
+        cancelAnimationFrame(decayRaf);
+        if (moved) {
+          if (opts.clickGuard) {
+            targetEl._igJustDragged = true;
+            setTimeout(() => { targetEl._igJustDragged = false; }, 140);
+          }
+          if (opts.saveKey) {
+            try {
+              const all = JSON.parse(localStorage.getItem("irfanhub_winpos_v1") || "{}");
+              all[opts.saveKey] = { x: parseFloat(targetEl.style.left) || 0, y: parseFloat(targetEl.style.top) || 0 };
+              localStorage.setItem("irfanhub_winpos_v1", JSON.stringify(all));
+            } catch (_) {}
+          }
+        }
+        settleTilt();
+      }
+      window.addEventListener("pointerup", endDrag);
+      window.addEventListener("pointercancel", endDrag);
+
+      if (opts.clickGuard) {
+        handleEl.addEventListener("click", (e) => {
+          if (targetEl._igJustDragged) { e.stopImmediatePropagation(); e.preventDefault(); }
+        }, true);
+      }
+
+      if (opts.resetOnOverlayClose) {
+        const ov = targetEl.closest(".overlay");
+        if (ov) {
+          new MutationObserver(() => {
+            if (!ov.classList.contains("open")) {
+              curTx = 0; curTy = 0; baseTx = 0; baseTy = 0;
+              targetEl.style.transform = "";
+            }
+          }).observe(ov, { attributes: true, attributeFilter: ["class"] });
+        }
+      }
+    }
+
+    // 3a. Existing draggable floating panels -> add 3D DragTilt
+    attachDragTilt(document.getElementById("lofiBar"), document.querySelector("#lofiBar .lofi-top"));
+    attachDragTilt(document.getElementById("chatPanel"), document.querySelector("#chatPanel .chat-head"));
+    attachDragTilt(document.getElementById("petBtn"), document.getElementById("petBtn"));
+
+    // 3b. Make Irfan AI pill & Chat FAB draggable with DragTilt!
+    const savedPos = readJson("irfanhub_winpos_v1", {});
+    const aiFab = document.getElementById("igAiFab");
+    if (aiFab) {
+      if (savedPos.aifab) {
+        aiFab.style.left = savedPos.aifab.x + "px"; aiFab.style.top = savedPos.aifab.y + "px";
+        aiFab.style.right = "auto"; aiFab.style.bottom = "auto";
+      }
+      attachDragTilt(aiFab, aiFab, { repositionFixed: true, clickGuard: true, saveKey: "aifab" });
+    }
+    const chatFab = document.getElementById("chatFab");
+    if (chatFab) {
+      if (savedPos.chatfab) {
+        chatFab.style.left = savedPos.chatfab.x + "px"; chatFab.style.top = savedPos.chatfab.y + "px";
+        chatFab.style.right = "auto"; chatFab.style.bottom = "auto";
+      }
+      attachDragTilt(chatFab, chatFab, { repositionFixed: true, clickGuard: true, saveKey: "chatfab" });
+    }
+
+    // 3c. Make ALL Modal Dialogs & Irfan AI Panel draggable by their header with DragTilt!
+    function wireAllDialogs() {
+      document.querySelectorAll(".overlay .dialog").forEach(dlg => {
+        const head = dlg.querySelector("h3");
+        if (head) attachDragTilt(dlg, head, { freeMove: true, resetOnOverlayClose: true });
+      });
+      const aiPanel = document.querySelector("#aiModal .ai-panel");
+      const aiHead = document.querySelector("#aiModal .ai-head");
+      if (aiPanel && aiHead) attachDragTilt(aiPanel, aiHead, { freeMove: true, resetOnOverlayClose: true });
+    }
+    wireAllDialogs();
+    setTimeout(wireAllDialogs, 400);
+
+    // =========================================================================
+    // 4. ELASTIC PULL ON SCROLL END
+    // =========================================================================
+    const wrapEl = document.querySelector(".wrap");
+    if (wrapEl) {
+      let rawPull = 0, snapTimer = null, touchLastY = null, pullingTouch = false;
+
+      function isScrollBlocked() {
+        if (document.querySelector(".overlay.open")) return true;
+        if (document.getElementById("player")?.classList.contains("open")) return true;
+        if (document.getElementById("lockoutScreen")?.classList.contains("active")) return true;
+        if (document.getElementById("igMaintTakeover")?.classList.contains("open")) return true;
+        if (document.body.classList.contains("abuse-flip")) return true;
+        return false;
+      }
+
+      function insideNestedScrollable(target, dx, dy) {
+        let el = target && target.nodeType === 1 ? target : null;
+        while (el && el !== document.body && el !== document.documentElement) {
+          const cs = getComputedStyle(el);
+          if ((cs.overflowY === "auto" || cs.overflowY === "scroll") && el.scrollHeight > el.clientHeight + 2) {
+            if (dy < 0 && el.scrollTop > 0) return true;
+            if (dy > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 2) return true;
+          }
+          if ((cs.overflowX === "auto" || cs.overflowX === "scroll") && el.scrollWidth > el.clientWidth + 2 && Math.abs(dx) > Math.abs(dy)) {
+            return true;
+          }
+          el = el.parentElement;
+        }
+        return false;
+      }
+
+      function applyElastic(raw) {
+        const offset = Math.sign(raw) * 66 * (1 - Math.exp(-Math.abs(raw) / 210));
+        const stretch = 1 + Math.min(0.022, Math.abs(offset) * 0.00032);
+        wrapEl.style.transition = "none";
+        wrapEl.style.transformOrigin = offset >= 0 ? "50% 0%" : "50% 100%";
+        wrapEl.style.transform = `translate3d(0, ${offset.toFixed(1)}px, 0) scaleY(${stretch.toFixed(4)})`;
+      }
+
+      function snapElasticBack() {
+        if (rawPull === 0) return;
+        rawPull = 0;
+        wrapEl.style.transition = "transform 0.54s cubic-bezier(0.22, 1.42, 0.36, 1)";
+        wrapEl.style.transform = "translate3d(0, 0, 0) scaleY(1)";
+        setTimeout(() => {
+          if (rawPull === 0) {
+            wrapEl.style.transition = "";
+            wrapEl.style.transform = "";
+            wrapEl.style.transformOrigin = "";
+          }
+        }, 560);
+      }
+
+      window.addEventListener("wheel", (e) => {
+        if (isScrollBlocked() || insideNestedScrollable(e.target, e.deltaX, e.deltaY)) return;
+        const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const atTop = window.scrollY <= 1;
+        const atBottom = window.scrollY >= maxY - 2;
+
+        if ((atTop && e.deltaY < 0) || (atBottom && e.deltaY > 0)) {
+          rawPull = clamp(rawPull - e.deltaY * 0.55, -520, 520);
+          applyElastic(rawPull);
+          clearTimeout(snapTimer);
+          snapTimer = setTimeout(snapElasticBack, 135);
+        } else if (rawPull !== 0) {
+          snapElasticBack();
+        }
+      }, { passive: true });
+
+      window.addEventListener("touchstart", (e) => {
+        if (e.touches && e.touches.length === 1) {
+          touchLastY = e.touches[0].clientY;
+          pullingTouch = false;
+        }
+      }, { passive: true });
+
+      window.addEventListener("touchmove", (e) => {
+        if (touchLastY === null || !e.touches || !e.touches.length || isScrollBlocked()) return;
+        const cy = e.touches[0].clientY;
+        const dy = cy - touchLastY; // positive = finger moving down (pulling page down)
+        touchLastY = cy;
+        if (insideNestedScrollable(e.target, 0, -dy)) return;
+
+        const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const atTop = window.scrollY <= 1;
+        const atBottom = window.scrollY >= maxY - 2;
+
+        if ((atTop && dy > 0) || (atBottom && dy < 0) || pullingTouch) {
+          pullingTouch = true;
+          rawPull = clamp(rawPull + dy * 0.85, -520, 520);
+          applyElastic(rawPull);
+        }
+      }, { passive: true });
+
+      window.addEventListener("touchend", () => {
+        touchLastY = null;
+        if (pullingTouch) { pullingTouch = false; snapElasticBack(); }
+      }, { passive: true });
+    }
+
+    // =========================================================================
+    // 5. LIQUID HEART (Favorites Button)
+    // =========================================================================
+    let heartUid = 0;
+    let justHeartId = null;
+    let justHeartLiked = false;
+
+    function spawnHeartSplash(rect) {
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      for (let i = 0; i < 7; i++) {
+        const drop = document.createElement("div");
+        drop.className = "ig-lh-drop";
+        const ang = (Math.PI * 2 * i) / 7 + (Math.random() - 0.5) * 0.4;
+        const dist = 22 + Math.random() * 20;
+        drop.style.left = cx + "px";
+        drop.style.top = cy + "px";
+        drop.style.setProperty("--dx", Math.round(Math.cos(ang) * dist) + "px");
+        drop.style.setProperty("--dy", Math.round(Math.sin(ang) * dist) + "px");
+        document.body.appendChild(drop);
+        setTimeout(() => drop.remove(), 650);
+      }
+    }
+
+    function upgradeLiquidHeart(btn) {
+      if (!btn || btn.dataset.lhDone) return;
+      btn.dataset.lhDone = "1";
+      const cid = "igLhClip_" + (++heartUid);
+      const gid = "igLhGrad_" + heartUid;
+      btn.innerHTML = `
+        <svg class="ig-lheart" viewBox="0 0 24 24" aria-hidden="true">
+          <defs>
+            <clipPath id="${cid}">
+              <path d="M12 21.2C6 16.8 2.5 13.6 2.5 9.4A4.9 4.9 0 0 1 12 7.4a4.9 4.9 0 0 1 9.5 2c0 4.2-3.5 7.4-9.5 11.8z"/>
+            </clipPath>
+            <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fb7185"/>
+              <stop offset="50%" stop-color="#f43f5e"/>
+              <stop offset="100%" stop-color="#be123c"/>
+            </linearGradient>
+          </defs>
+          <path class="ig-lh-outline" d="M12 21.2C6 16.8 2.5 13.6 2.5 9.4A4.9 4.9 0 0 1 12 7.4a4.9 4.9 0 0 1 9.5 2c0 4.2-3.5 7.4-9.5 11.8z"/>
+          <g clip-path="url(#${cid})">
+            <g class="ig-lh-liquid">
+              <path class="ig-lh-wave" fill="url(#${gid})" d="M-8 3 Q -2 0.5 4 3 T 16 3 T 28 3 T 40 3 L 40 26 L -8 26 Z"/>
+            </g>
+          </g>
+        </svg>`;
+    }
+
+    function upgradeAllHearts() {
+      const heroFav = document.getElementById("heroFavBtn");
+      if (heroFav) upgradeLiquidHeart(heroFav);
+      document.querySelectorAll(".tile-fav").forEach(btn => {
+        upgradeLiquidHeart(btn);
+        if (justHeartId && justHeartLiked && btn.dataset.favid === justHeartId) {
+          btn.classList.remove("liked");
+          void btn.offsetWidth;
+          btn.classList.add("liked", "ig-lh-pop");
+          setTimeout(() => btn.classList.remove("ig-lh-pop"), 580);
+        }
+      });
+      if (justHeartId && justHeartLiked && heroFav && heroFav.classList.contains("liked")) {
+        heroFav.classList.remove("ig-lh-pop");
+        void heroFav.offsetWidth;
+        heroFav.classList.add("ig-lh-pop");
+        setTimeout(() => heroFav.classList.remove("ig-lh-pop"), 580);
+      }
+      justHeartId = null;
+      justHeartLiked = false;
+    }
+
+    const _origMakeTileLH = window.makeTile;
+    if (typeof _origMakeTileLH === "function") {
+      window.makeTile = function(item) {
+        const tile = _origMakeTileLH.apply(this, arguments);
+        const btn = tile && tile.querySelector(".tile-fav");
+        if (btn && item && item.id) btn.dataset.favid = item.id;
+        return tile;
+      };
+    }
+
+    const _origToggleFavLH = window.toggleFavorite;
+    if (typeof _origToggleFavLH === "function") {
+      window.toggleFavorite = function(id, e) {
+        const wasLiked = Array.isArray(favorites) && favorites.includes(id);
+        const btn = (e && e.currentTarget) || (e && e.target && e.target.closest(".tile-fav, #heroFavBtn"));
+        const rect = btn ? btn.getBoundingClientRect() : null;
+        justHeartId = id;
+        justHeartLiked = !wasLiked;
+        const res = _origToggleFavLH.apply(this, arguments);
+        if (!wasLiked && rect) spawnHeartSplash(rect);
+        return res;
+      };
+    }
+
+    const _origRenderLH = window.render;
+    if (typeof _origRenderLH === "function") {
+      window.render = function() {
+        const res = _origRenderLH.apply(this, arguments);
+        upgradeAllHearts();
+        return res;
+      };
+    }
+
+    upgradeAllHearts();
+  } catch (err) {
+    console.error("Tactile Motion Pack error:", err);
+  }
+})();
+</script>
   </body>
   </html>
