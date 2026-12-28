@@ -19608,5 +19608,110 @@ function startHubStream() {
   }
 })();
 </script>
+    <!-- === ✨ VISIBLE BOTTOM-RIGHT IRFAN AI PILL BUTTON === -->
+<script>
+(function(){
+  try {
+    if (typeof AI_ENDPOINT === "undefined" || !AI_ENDPOINT) return;
+
+    const st = document.createElement("style");
+    st.textContent = `
+      /* Hide the tiny hidden sparkle icon inside the top pill bar */
+      #pillNav [aria-label="Irfan AI"] { display: none !important; }
+
+      /* Sleek floating Irfan AI pill in bottom-right above Chat */
+      #igAiFab {
+        position: fixed; right: 18px; bottom: 84px; z-index: 39;
+        height: 44px; padding: 0 16px; border-radius: 999px;
+        display: inline-flex; align-items: center; gap: 8px;
+        cursor: pointer; border: 1.5px solid rgba(168, 85, 247, 0.55);
+        background:
+          linear-gradient(135deg, rgba(16, 20, 42, 0.94), rgba(28, 16, 48, 0.94));
+        color: #fff; font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+        font-size: 0.9rem; font-weight: 800; letter-spacing: 0.01em;
+        box-shadow:
+          0 12px 30px rgba(0, 0, 0, 0.65),
+          0 0 22px color-mix(in srgb, var(--acc) 45%, rgba(168, 85, 247, 0.45));
+        backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, opacity 0.2s ease, bottom 0.2s ease;
+        user-select: none;
+      }
+      #igAiFab:hover {
+        transform: translateY(-2px) scale(1.03);
+        border-color: #c084fc;
+        box-shadow:
+          0 16px 36px rgba(0, 0, 0, 0.75),
+          0 0 28px rgba(168, 85, 247, 0.7);
+      }
+      #igAiFab:active { transform: scale(0.97); }
+
+      #igAiFab .ig-ai-spark {
+        font-size: 1.1rem;
+        filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.75));
+        animation: igAiFloat 2.6s ease-in-out infinite;
+      }
+      @keyframes igAiFloat {
+        0%, 100% { transform: scale(1) rotate(0deg); }
+        50%      { transform: scale(1.14) rotate(8deg); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #igAiFab .ig-ai-spark { animation: none !important; }
+      }
+
+      /* If Chat FAB is hidden, drop AI pill neatly to the corner */
+      #igAiFab.no-chat { bottom: 18px; }
+
+      /* Desktop OS layout compatibility */
+      body.wl-desktop_os #igAiFab { bottom: 160px !important; }
+      body.wl-desktop_os #igAiFab.no-chat { bottom: 95px !important; }
+
+      /* Hide when playing a game or when Chat/AI/Lockout is open */
+      #igAiFab.hidden { opacity: 0; pointer-events: none; transform: translateY(10px); }
+
+      @media (max-width: 600px) {
+        #igAiFab { right: 14px; bottom: 80px; height: 40px; padding: 0 13px; font-size: 0.84rem; }
+        #igAiFab.no-chat { bottom: 16px; }
+      }
+    `;
+    document.head.appendChild(st);
+
+    let aiFab = document.getElementById("igAiFab");
+    if (!aiFab) {
+      aiFab = document.createElement("button");
+      aiFab.type = "button";
+      aiFab.id = "igAiFab";
+      aiFab.title = "Open Irfan AI";
+      aiFab.innerHTML = `<span class="ig-ai-spark">✨</span><span>Irfan AI</span>`;
+      aiFab.onclick = function() {
+        if (typeof openAi === "function") openAi();
+      };
+      document.body.appendChild(aiFab);
+    }
+
+    function syncAiFabState() {
+      const chatFab = document.getElementById("chatFab");
+      const chatVisible = chatFab && chatFab.style.display !== "none" && getComputedStyle(chatFab).display !== "none";
+      aiFab.classList.toggle("no-chat", !chatVisible);
+
+      const playerOpen = document.getElementById("player")?.classList.contains("open");
+      const aiOpen = document.getElementById("aiModal")?.classList.contains("open");
+      const chatOpen = document.getElementById("chatPanel")?.classList.contains("open");
+      const lockOpen = document.getElementById("lockoutScreen")?.classList.contains("active");
+      const maintOpen = document.getElementById("igMaintTakeover")?.classList.contains("open");
+
+      aiFab.classList.toggle("hidden", Boolean(playerOpen || aiOpen || chatOpen || lockOpen || maintOpen));
+    }
+
+    ["chatFab", "chatPanel", "aiModal", "player", "lockoutScreen", "igMaintTakeover"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) new MutationObserver(syncAiFabState).observe(el, { attributes: true, attributeFilter: ["class", "style"] });
+    });
+
+    syncAiFabState();
+  } catch (err) {
+    console.error("Irfan AI Corner FAB error:", err);
+  }
+})();
+</script>
   </body>
   </html>
